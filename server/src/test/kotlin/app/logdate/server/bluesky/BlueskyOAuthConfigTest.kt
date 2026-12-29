@@ -57,6 +57,58 @@ class BlueskyOAuthConfigTest {
                 ),
             )
         assertEquals("https://staging.logdate.app/oauth/client-metadata.json", staged.clientId)
+        val selfHosted =
+            assertNotNull(
+                BlueskyOAuthConfig.fromEnvironment(
+                    environment.plus(
+                        "LOGDATE_PUBLIC_ORIGIN" to "https://journal.example.org",
+                    )::get,
+                ),
+            )
+        assertEquals("https://journal.example.org/oauth/client-metadata.json", selfHosted.clientId)
+        assertEquals(listOf("https://journal.example.org/oauth/bluesky/callback"), selfHosted.redirectUris)
+    }
+
+    @Test
+    fun `granular scopes allow read-only appview rpc and site standard while blocking bsky writes`() {
+        val base = environment()
+        val configured =
+            assertNotNull(
+                BlueskyOAuthConfig.fromEnvironment(
+                    base.plus(
+                        BlueskyOAuthConfig.SCOPES_ENV to
+                            "atproto rpc:app.bsky.graph.getFollows?aud=* repo:site.standard.*",
+                    )::get,
+                ),
+            )
+        assertEquals("atproto rpc:app.bsky.graph.getFollows?aud=* repo:site.standard.*", configured.scope)
+
+        // include:app.logdate.authFull requires LOGDATE_EXTERNAL_PDS_ENABLED=true.
+        val withAuthFull =
+            base.plus(BlueskyOAuthConfig.SCOPES_ENV to "atproto include:app.logdate.authFull")
+        assertFailsWith<IllegalArgumentException> {
+            BlueskyOAuthConfig.fromEnvironment(withAuthFull::get)
+        }
+        val enabledAuthFull =
+            assertNotNull(
+                BlueskyOAuthConfig.fromEnvironment(
+                    withAuthFull.plus(BlueskyOAuthConfig.EXTERNAL_PDS_ENABLED_ENV to "true")::get,
+                ),
+            )
+        assertEquals("atproto include:app.logdate.authFull", enabledAuthFull.scope)
+
+        // Write scopes and missing atproto are rejected.
+        for (badScope in listOf(
+            "rpc:app.bsky.graph.getFollows?aud=*",
+            "atproto repo:app.bsky.feed.post",
+            "atproto repo:app.bsky.*",
+            "atproto transition:generic",
+            "atproto rpc:app.bsky.feed.createPost?aud=*",
+        )) {
+            assertFailsWith<IllegalArgumentException>(badScope) {
+                BlueskyOAuthConfig.fromEnvironment(base.plus(BlueskyOAuthConfig.SCOPES_ENV to badScope)::get)
+            }
+        }
     }
 
     @Test

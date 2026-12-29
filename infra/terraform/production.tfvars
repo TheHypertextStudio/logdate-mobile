@@ -23,7 +23,12 @@ github_repo        = "TheHypertextStudio/logdate-mobile"
 # Cloud Run host. Don't add it back without coordinating with the
 # hypertext.studio DNS owner.
 enable_domain_mapping = true
-domains               = ["cloud.logdate.app"]
+# Enable the global external Application Load Balancer alongside TRUSTED_PROXY_HOPS = "1" below
+# when turning on the public repository event stream. The load balancer routes
+# /xrpc/com.atproto.sync.subscribeRepos to the HTTP/1 `-repo-events` Cloud Run service so
+# WebSockets upgrade cleanly; see infra/terraform/main.tf and staging.tfvars.
+# enable_load_balancer  = true
+domains = ["cloud.logdate.app"]
 
 # REQUIRED before production can deploy. scripts/render-cloud-run-contract.sh accepts exactly
 # an `upload` and a `play_app_signing` certificate here, rejects the known debug certificate,
@@ -89,6 +94,12 @@ cloud_run_env = {
   ATPROTO_RECOVERY_KEYS_ENABLED            = "true"
   LOGDATE_PERSONAL_SPACE_ENABLED           = "true"
   LOGDATE_PERSONAL_SPACE_MIGRATION_ENABLED = "true"
+  # Public ATProto launch switches stay OFF until explicit launch flip.
+  # When flipping on: set enable_load_balancer = true above, raise TRUSTED_PROXY_HOPS to "1",
+  # and enable ATPROTO_FIREHOSE_ENABLED together with the opted-in relay list below.
+  ATPROTO_FIREHOSE_ENABLED              = "false"
+  LOGDATE_OAUTH_PASSKEY_SIGN_IN_ENABLED = "false"
+  # ATPROTO_RELAY_HOSTS                 = "bsky.network"
 }
 
 cloud_run_secret_env = {

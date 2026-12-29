@@ -518,3 +518,26 @@ object AccountSessionRevocationsTable : Table("account_session_revocations") {
 
     override val primaryKey = PrimaryKey(accountId)
 }
+
+@OptIn(ExperimentalUuidApi::class)
+object AccountBetaGrantsTable : Table("account_beta_grants") {
+    val accountId = javaUUID("account_id").references(AccountsTable.id)
+    val featureKey = varchar("feature_key", 64)
+    val grantedAt = timestamp("granted_at")
+    val grantedBy = varchar("granted_by", 128).nullable()
+    val expiresAt = timestamp("expires_at").nullable()
+    val revokedAt = timestamp("revoked_at").nullable()
+
+    override val primaryKey = PrimaryKey(accountId, featureKey)
+}
+
+@OptIn(ExperimentalUuidApi::class)
+object AtprotoMigrationStateTable : Table("atproto_migration_state") {
+    val accountId = javaUUID("account_id").references(AccountsTable.id)
+    val activated = bool("activated").default(true)
+    val deactivatedAt = timestamp("deactivated_at").nullable()
+    val deleteAfter = timestamp("delete_after").nullable()
+    val updatedAt = timestamp("updated_at")
+
+    override val primaryKey = PrimaryKey(accountId)
+}

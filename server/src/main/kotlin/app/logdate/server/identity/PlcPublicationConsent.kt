@@ -2,6 +2,8 @@ package app.logdate.server.identity
 
 import app.logdate.server.auth.Account
 import app.logdate.server.auth.AccountRepository
+import app.logdate.server.beta.AccountBetaAccessService
+import app.logdate.server.beta.AccountBetaFeature
 import app.logdate.server.database.PlcPublicationState
 import app.logdate.server.database.PlcPublicationWrites
 import app.logdate.shared.model.PasskeyAuthenticationOptions
@@ -28,8 +30,10 @@ internal class PlcPublicationConsent(
     private val pdsEndpoint: String,
     private val serverRotationDidKey: String,
     private val signingKeys: SigningKeyService,
+    private val betaAccess: AccountBetaAccessService? = null,
 ) {
     suspend fun status(accountId: Uuid): PlcPublicationStatus? {
+        if (!hasBetaGrant(accountId)) return null
         val account = accounts.findById(accountId) ?: return null
         val handle = account.handle ?: return null
         val did = account.did ?: return null
@@ -48,6 +52,7 @@ internal class PlcPublicationConsent(
     }
 
     suspend fun begin(accountId: Uuid): PlcPublicationPrompt? {
+        if (!hasBetaGrant(accountId)) return null
         val account = accounts.findById(accountId) ?: return null
         val handle = account.handle ?: return null
         val did = account.did ?: return null
@@ -75,6 +80,7 @@ internal class PlcPublicationConsent(
         challenge: String,
         credential: PasskeyAuthenticationResponse,
     ): Boolean {
+        if (!hasBetaGrant(accountId)) return false
         val saved = writes.readReview(accountId, reviewId) ?: return false
         val account = accounts.findById(accountId) ?: return false
         if (account.did != saved.did || account.handle != saved.handle) return false
@@ -97,6 +103,9 @@ internal class PlcPublicationConsent(
             }
         }
     }
+
+    private suspend fun hasBetaGrant(accountId: Uuid): Boolean =
+        betaAccess?.hasAccess(accountId, AccountBetaFeature.ATPROTO_PLC_PUBLICATION) ?: true
 
     private suspend fun prepareTransition(
         account: Account,

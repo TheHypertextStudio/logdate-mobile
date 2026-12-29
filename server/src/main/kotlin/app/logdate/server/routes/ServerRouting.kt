@@ -2,10 +2,12 @@ package app.logdate.server.routes
 
 import app.logdate.server.ServerDescriptorConfig
 import app.logdate.server.accountkeys.AccountKeyEnvelopeRepository
+import app.logdate.server.atproto.AtprotoMigrationStateStore
 import app.logdate.server.atproto.AtprotoPdsSessionService
 import app.logdate.server.atproto.AtprotoServiceAuth
 import app.logdate.server.atproto.AtprotoSessionTokenService
 import app.logdate.server.atproto.BlueskyPreferencesStore
+import app.logdate.server.atproto.RepoImportService
 import app.logdate.server.atproto.firehose.AtprotoFirehoseConfig
 import app.logdate.server.atproto.firehose.PublicRepoAccess
 import app.logdate.server.atproto.firehose.RepoEventStream
@@ -20,6 +22,7 @@ import app.logdate.server.auth.RefreshTokenRevocationRepository
 import app.logdate.server.auth.SessionManager
 import app.logdate.server.auth.TokenService
 import app.logdate.server.auth.storageModes
+import app.logdate.server.beta.AccountBetaAccessService
 import app.logdate.server.billing.CloudBillingService
 import app.logdate.server.billing.StripeWebhookHandler
 import app.logdate.server.billing.cloudBillingRoutes
@@ -39,6 +42,7 @@ import app.logdate.server.entitlements.PlanCatalogService
 import app.logdate.server.entitlements.UsageCalculator
 import app.logdate.server.identity.AtprotoIdentityConfig
 import app.logdate.server.identity.AtprotoIdentityService
+import app.logdate.server.identity.HostedPlcOperationRepository
 import app.logdate.server.identity.SigningKeyService
 import app.logdate.server.identity.adoption.IdentityAdoptionRuntime
 import app.logdate.server.logdate.CompositeLogDateMediaBlobRepository
@@ -88,6 +92,7 @@ import studio.hypertext.atproto.pds.PdsRepoService
 import studio.hypertext.atproto.pds.PdsSessionService
 import studio.hypertext.atproto.pds.PdsSyncService
 import studio.hypertext.atproto.pds.SessionResponse
+import studio.hypertext.atproto.repo.RepoBlockStore
 
 // The composition root: each function resolves what its routes need from Koin and hands it over
 // as explicit parameters, so the route files themselves stay container-free and testable with
@@ -117,6 +122,16 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
     val oauthPasskeySignIn = oauthPasskeySignInIfEnabled()
     val serviceAuth = AtprotoServiceAuth(accountRepository, signingKeyService)
     val preferencesStore by inject<BlueskyPreferencesStore>()
+    val blockStore by inject<RepoBlockStore>()
+    val hostedPlcOperations by inject<HostedPlcOperationRepository>()
+    val migrationStateStore by inject<AtprotoMigrationStateStore>()
+    val webAuthnService by inject<WebAuthnPasskeyService>()
+    val repoImportService =
+        RepoImportService(
+            blockStore = blockStore,
+            accountRepository = accountRepository,
+            signingKeyService = signingKeyService,
+        )
 
     routing {
         identityRoutes(atprotoIdentityService)
@@ -151,6 +166,24 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
             preferencesStore = preferencesStore,
             appPasswordLogin = passwordLogin,
         )
+        route("/xrpc") {
+            xrpcMigrationRoutes(
+                identityService = atprotoIdentityService,
+                accountRepository = accountRepository,
+                tokenService = tokenService,
+                atprotoSessionTokenService = atprotoSessionTokenService,
+                oauthAccessTokenService = oauthAccessTokenService,
+                oauthDpopVerifier = oauthDpopVerifier,
+                oauthNonceService = oauthNonceService,
+                publicOrigin = oauthConfig.normalizedResource,
+                repoImportService = repoImportService,
+                blobService = pdsBlobService,
+                signingKeyService = signingKeyService,
+                hostedPlcOperationRepository = hostedPlcOperations,
+                migrationStateStore = migrationStateStore,
+                passkeyStepUp = WebAuthnPasskeyStepUp(webAuthnService),
+            )
+        }
     }
     publicRepos?.let { firehoseRoutes(it) }
     personalSpaceRoutes()
@@ -281,6 +314,7 @@ internal fun Application.accountApiRoutes() {
                 newAccountStorageMode = descriptorConfig.newAccountStorageMode,
                 credentialMutationLock = getKoin().get(),
                 securityEventRepository = getKoin().get(),
+                betaAccessService = getKoin().getOrNull<AccountBetaAccessService>(),
             )
         }
     }
@@ -465,11 +499,13 @@ internal fun Application.blueskyAccountApiRoutes() {
             }
             getKoin().getOrNull<AtprotoConnectionService>()?.let { connection ->
                 atprotoConnectionRoutes(
-                    accounts,
-                    tokens,
-                    connection,
-                    getKoin().get<AuthMetricsRegistry>(),
-                    getKoin().get<AtprotoReconnectService>(),
+                    accounts = accounts,
+                    tokens = tokens,
+                    service = connection,
+                    metrics = getKoin().get<AuthMetricsRegistry>(),
+                    reconnect = getKoin().get<AtprotoReconnectService>(),
+                    betaAccess = getKoin().getOrNull<AccountBetaAccessService>(),
+                    externalPdsEnabled = runtime.externalPdsEnabled,
                 )
             }
         }

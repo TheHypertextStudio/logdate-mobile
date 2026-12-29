@@ -13,6 +13,7 @@ import app.logdate.server.auth.RefreshTokenRevocationRepository
 import app.logdate.server.auth.SecurityEventRepository
 import app.logdate.server.auth.SessionManager
 import app.logdate.server.auth.TokenService
+import app.logdate.server.beta.AccountBetaAccessService
 import app.logdate.server.bluesky.connection.AccountCredentialMutationLock
 import app.logdate.server.bluesky.connection.AccountSignInMethods
 import app.logdate.server.bluesky.connection.InProcessAccountCredentialMutationLock
@@ -47,6 +48,7 @@ fun Route.authV1Routes(
     newAccountStorageMode: AccountStorageMode = AccountStorageMode.LEGACY,
     credentialMutationLock: AccountCredentialMutationLock = InProcessAccountCredentialMutationLock(),
     securityEventRepository: SecurityEventRepository? = null,
+    betaAccessService: AccountBetaAccessService? = null,
 ) {
     val rateLimiter = InMemoryAuthRateLimiter()
 
@@ -91,6 +93,7 @@ fun Route.authV1Routes(
             tokenService,
             metrics,
             accessTokenVerifier,
+            betaAccessService,
         )
 
         registerUpdateProfileRoute(accountRepository, webAuthnService, atprotoIdentityService, tokenService, metrics)

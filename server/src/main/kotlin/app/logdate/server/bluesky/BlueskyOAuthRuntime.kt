@@ -40,6 +40,7 @@ internal class BlueskyOAuthRuntime(
     val sessionLock: OAuthSessionLock,
     val attempts: BlueskySignInAttemptStore? = null,
     val stagingBrowserReturn: Boolean = false,
+    val externalPdsEnabled: Boolean = false,
 ) : AutoCloseable {
     private val closed = AtomicBoolean()
 
@@ -93,7 +94,15 @@ internal fun createBlueskyOAuthRuntime(
         locks.validationTimeout = 2000
         val http = httpFactory()
         try {
-            return createBlueskyServices(config, source, cipher, locks, http, connectionEnabled)
+            return createBlueskyServices(
+                config = config,
+                source = source,
+                cipher = cipher,
+                locks = locks,
+                http = http,
+                connectionEnabled = connectionEnabled,
+                externalPdsEnabled = readEnv(BlueskyOAuthConfig.EXTERNAL_PDS_ENABLED_ENV) == "true",
+            )
         } catch (failure: Throwable) {
             http.close()
             throw failure
@@ -111,6 +120,7 @@ private fun createBlueskyServices(
     locks: HikariDataSource,
     http: HttpClient,
     connectionEnabled: Boolean,
+    externalPdsEnabled: Boolean = false,
 ): BlueskyOAuthRuntime {
     val sessions = PostgreSQLBlueskyOAuthSessionStore(source, cipher)
     val sessionLock = PostgreSQLBlueskyOAuthSessionLock(locks)
@@ -158,6 +168,7 @@ private fun createBlueskyServices(
             sessionLock,
             attempts,
             stagingBrowserReturn = config.clientUri == "https://cloud-staging.logdate.app",
+            externalPdsEnabled = externalPdsEnabled,
         )
     } catch (failure: Throwable) {
         client.close()
