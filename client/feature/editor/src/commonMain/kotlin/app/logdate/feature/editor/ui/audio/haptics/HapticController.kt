@@ -36,6 +36,12 @@ interface HapticController {
      * Should provide subtle release feedback.
      */
     fun onDragEnd()
+
+    /**
+     * Called when a live transcript clause settles into its refined form.
+     * Should emit a single low-amplitude tick and be debounced by the caller.
+     */
+    fun onClauseSettled() {}
 }
 
 /**
@@ -51,4 +57,6 @@ object NoOpHapticController : HapticController {
     override fun onSnapToSegment() {}
 
     override fun onDragEnd() {}
+
+    override fun onClauseSettled() {}
 }

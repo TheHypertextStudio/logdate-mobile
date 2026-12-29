@@ -31,7 +31,7 @@
     <string name="voice_notes_model_transcription_title">Transcription</string>
     <string
     name="audio_transcription_live_description"
-  >See speech as text while recording. An extra download can improve it afterward.</string>
+  >See speech as text while recording. An extra download refines each pause in place across 25 languages.</string>
     <string
     name="voice_notes_model_transcription_description"
   >Turn speech in your recordings into text.</string>
@@ -77,7 +77,7 @@
   >Your recording does not need to contain speech.</string>
     <string
     name="voice_notes_model_transcription_live_detail"
-  >See English speech as text while recording. An extra download can help improve the text after you finish.</string>
+  >See live English speech as text while recording. The enhanced download refines clauses after each pause and transcribes saved recordings across 25 languages.</string>
     <string
     name="voice_notes_model_transcription_file_detail"
   >Turn English speech in saved recordings into text. Audio is processed on your device.</string>

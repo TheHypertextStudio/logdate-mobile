@@ -158,6 +158,7 @@ internal fun AudioUiState.withTranscriptionResult(result: TranscriptionResult): 
                         timedTranscript = result.timedTranscript,
                         isFinal = result.isFinal,
                         isRefining = result.isRefining,
+                        liveFrame = result.liveFrame,
                     ),
             )
         }
