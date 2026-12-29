@@ -8,6 +8,7 @@ import app.logdate.feature.core.AppAuthState
 import app.logdate.feature.core.BiometricGatekeeper
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,9 +45,11 @@ class RecoveryPhraseViewModel(
     private val gatekeeper: BiometricGatekeeper,
     private val loadPhrase: suspend () -> List<String>?,
     private val recovery: AutomaticAccountRecovery? = null,
+    identityCustodyFactory: ((CoroutineScope) -> IdentityCustodyController)? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow<RecoveryPhraseUiState>(RecoveryPhraseUiState.Checking)
     val state: StateFlow<RecoveryPhraseUiState> = _state.asStateFlow()
+    private val identityCustodyController: IdentityCustodyController? = identityCustodyFactory?.invoke(viewModelScope)
     private var checkJob: Job? = null
     private var revealJob: Job? = null
     private var generation = 0L
@@ -54,6 +57,10 @@ class RecoveryPhraseViewModel(
     private var authenticatedWhileStopped = false
 
     val accountRecovery: StateFlow<AccountRecoveryUiState?> = recovery?.state ?: MutableStateFlow(null)
+    val identityCustody: StateFlow<IdentityCustodyUiState> =
+        identityCustodyController?.state ?: MutableStateFlow(IdentityCustodyUiState.Unavailable)
+    val identityCustodyActions: IdentityCustodyActions =
+        identityCustodyController?.actions() ?: IdentityCustodyActions()
 
     fun finishAccountRecoverySetup() {
         recovery?.finishWithPasskey()
@@ -64,6 +71,7 @@ class RecoveryPhraseViewModel(
     }
 
     init {
+        identityCustodyController?.start()
         check()
     }
 

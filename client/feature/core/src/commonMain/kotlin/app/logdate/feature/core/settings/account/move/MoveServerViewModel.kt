@@ -35,6 +35,7 @@ sealed interface MoveServerUiState {
         val survey: MoveSurvey,
         val isWorking: Boolean = false,
         val problem: MoveProblem? = null,
+        val migrationPlan: MigrationPlan = MigrationPlan(ServerMoveStrategy.FALLBACK_NEW_IDENTITY),
     ) : MoveServerUiState
 
     data class CreateAccount(
@@ -162,7 +163,12 @@ class MoveServerViewModel(
                         if (check.server.origin == choose.source.origin) {
                             choose.copy(problem = ChooseProblem.SameAsCurrent)
                         } else {
-                            MoveServerUiState.Review(source = choose.source, destination = check.server, survey = move.survey())
+                            MoveServerUiState.Review(
+                                source = choose.source,
+                                destination = check.server,
+                                survey = move.survey(),
+                                migrationPlan = move.migrationPlan(check.server),
+                            )
                         }
                     }
                 }
@@ -177,7 +183,16 @@ class MoveServerViewModel(
                 }
 
                 is MoveServerUiState.CreateAccount -> {
-                    if (state.isWorking) state else MoveServerUiState.Review(state.source, state.destination, state.survey)
+                    if (state.isWorking) {
+                        state
+                    } else {
+                        MoveServerUiState.Review(
+                            source = state.source,
+                            destination = state.destination,
+                            survey = state.survey,
+                            migrationPlan = move.migrationPlan(state.destination),
+                        )
+                    }
                 }
 
                 else -> {
@@ -260,7 +275,14 @@ class MoveServerViewModel(
                 watchUpload(record)
             }.onFailure { error ->
                 Napier.e("Moving to ${destination.origin} failed", error)
-                _state.value = MoveServerUiState.Review(source, destination, survey, problem = MoveProblem.SWITCH_FAILED)
+                _state.value =
+                    MoveServerUiState.Review(
+                        source = source,
+                        destination = destination,
+                        survey = survey,
+                        problem = MoveProblem.SWITCH_FAILED,
+                        migrationPlan = move.migrationPlan(destination),
+                    )
             }
     }
 

@@ -18,7 +18,10 @@ import app.logdate.feature.core.settings.account.StubPasskeyAccountRepository
 import app.logdate.feature.core.settings.ui.CheckedServer
 import app.logdate.shared.config.DefaultLogDateConfigRepository
 import app.logdate.shared.model.DeploymentKind
+import app.logdate.shared.model.LogDateAccount
+import app.logdate.shared.model.ServerCapability
 import app.logdate.shared.model.ServerDescriptor
+import app.logdate.shared.model.ServerProtocolFeature
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -173,10 +176,178 @@ class DefaultServerMoverTest {
             assertTrue(world.accounts.deletedOn.isEmpty())
         }
 
+    @Test
+    fun `move preserves portable DID when both servers advertise ATProto migration support`() =
+        runTest {
+            val migrated = mutableListOf<Triple<String, String, String>>()
+            val sourceDesc = atprotoDescriptor(serverA)
+            val destDesc = atprotoDescriptor(serverB)
+            val world =
+                World(
+                    scope = backgroundScope,
+                    sourceAccount = accountWithDid("did:plc:alice123"),
+                    migrateIdentity = { from, to, did ->
+                        migrated += Triple(from.origin, to.origin, did)
+                        Result.success(Unit)
+                    },
+                )
+            val dest = CheckedServer(origin = serverB, descriptor = destDesc, version = "1.4.0")
+            world.config.updateServerDescriptor(sourceDesc)
+
+            val plan = world.mover.migrationPlan(dest)
+            assertEquals(ServerMoveStrategy.PRESERVE_DID, plan.strategy)
+            assertEquals("did:plc:alice123", plan.didToPreserve)
+
+            val record = world.mover.commit(dest, world.accountOn(serverB, sessionB, destDesc), survey).getOrThrow()
+
+            assertEquals(ServerMoveStrategy.PRESERVE_DID, record.strategy)
+            assertEquals("did:plc:alice123", record.preservedDid)
+            assertFalse(record.fellBackFromDidPreservation)
+            assertNull(record.fallbackReason)
+            assertEquals(listOf(Triple(serverA, serverB, "did:plc:alice123")), migrated)
+        }
+
+    @Test
+    fun `move preserves DID without migrator when destination account already holds the same DID`() =
+        runTest {
+            val sourceDesc = atprotoDescriptor(serverA)
+            val destDesc = atprotoDescriptor(serverB)
+            val world =
+                World(
+                    scope = backgroundScope,
+                    sourceAccount = accountWithDid("did:plc:alice123"),
+                    destinationAccount = accountWithDid("did:plc:alice123"),
+                )
+            val dest = CheckedServer(origin = serverB, descriptor = destDesc, version = "1.4.0")
+            world.config.updateServerDescriptor(sourceDesc)
+
+            val record = world.mover.commit(dest, world.accountOn(serverB, sessionB, destDesc), survey).getOrThrow()
+
+            assertEquals(ServerMoveStrategy.PRESERVE_DID, record.strategy)
+            assertEquals("did:plc:alice123", record.preservedDid)
+            assertFalse(record.fellBackFromDidPreservation)
+        }
+
+    @Test
+    fun `move falls back explicitly when DID migration transport fails`() =
+        runTest {
+            val sourceDesc = atprotoDescriptor(serverA)
+            val destDesc = atprotoDescriptor(serverB)
+            val world =
+                World(
+                    scope = backgroundScope,
+                    sourceAccount = accountWithDid("did:plc:alice123"),
+                    migrateIdentity = { _, _, _ -> Result.failure(IllegalStateException("PLC refused")) },
+                )
+            val dest = CheckedServer(origin = serverB, descriptor = destDesc, version = "1.4.0")
+            world.config.updateServerDescriptor(sourceDesc)
+
+            val record = world.mover.commit(dest, world.accountOn(serverB, sessionB, destDesc), survey).getOrThrow()
+
+            assertEquals(ServerMoveStrategy.FALLBACK_NEW_IDENTITY, record.strategy)
+            assertNull(record.preservedDid)
+            assertTrue(record.fellBackFromDidPreservation)
+            assertEquals("did_migration_failed", record.fallbackReason)
+            assertEquals(serverB, world.config.getCurrentBackendUrl())
+        }
+
+    @Test
+    fun `move falls back without attempting DID migration when source lacks PLC publishing`() =
+        runTest {
+            var migratorCalls = 0
+            val sourceDesc =
+                descriptor(serverA).copy(
+                    capabilities = listOf(ServerCapability.ATPROTO_IDENTITY),
+                    protocolFeatures = emptyList(),
+                )
+            val destDesc = atprotoDescriptor(serverB)
+            val world =
+                World(
+                    scope = backgroundScope,
+                    sourceAccount = accountWithDid("did:plc:alice123"),
+                    migrateIdentity = { _, _, _ ->
+                        migratorCalls++
+                        Result.success(Unit)
+                    },
+                )
+            val dest = CheckedServer(origin = serverB, descriptor = destDesc, version = "1.4.0")
+            world.config.updateServerDescriptor(sourceDesc)
+
+            val plan = world.mover.migrationPlan(dest)
+            assertEquals(ServerMoveStrategy.FALLBACK_NEW_IDENTITY, plan.strategy)
+            assertEquals("source_unsupported", plan.fallbackReason)
+
+            val record = world.mover.commit(dest, world.accountOn(serverB, sessionB, destDesc), survey).getOrThrow()
+
+            assertEquals(0, migratorCalls)
+            assertEquals(ServerMoveStrategy.FALLBACK_NEW_IDENTITY, record.strategy)
+            assertFalse(record.fellBackFromDidPreservation)
+            assertEquals("source_unsupported", record.fallbackReason)
+        }
+
+    @Test
+    fun `move falls back without attempting DID migration when destination lacks ATPROTO_IDENTITY`() =
+        runTest {
+            var migratorCalls = 0
+            val sourceDesc = atprotoDescriptor(serverA)
+            val destDesc =
+                descriptor(serverB).copy(
+                    capabilities = emptyList(),
+                    protocolFeatures = listOf(ServerProtocolFeature.ATPROTO_PLC_PUBLISHING_V1),
+                )
+            val world =
+                World(
+                    scope = backgroundScope,
+                    sourceAccount = accountWithDid("did:plc:alice123"),
+                    migrateIdentity = { _, _, _ ->
+                        migratorCalls++
+                        Result.success(Unit)
+                    },
+                )
+            val dest = CheckedServer(origin = serverB, descriptor = destDesc, version = "1.4.0")
+            world.config.updateServerDescriptor(sourceDesc)
+
+            val record = world.mover.commit(dest, world.accountOn(serverB, sessionB, destDesc), survey).getOrThrow()
+
+            assertEquals(0, migratorCalls)
+            assertEquals(ServerMoveStrategy.FALLBACK_NEW_IDENTITY, record.strategy)
+            assertFalse(record.fellBackFromDidPreservation)
+            assertEquals("destination_unsupported", record.fallbackReason)
+        }
+
+    @Test
+    fun `move falls back when account DID is not portable`() =
+        runTest {
+            var migratorCalls = 0
+            val sourceDesc = atprotoDescriptor(serverA)
+            val destDesc = atprotoDescriptor(serverB)
+            val world =
+                World(
+                    scope = backgroundScope,
+                    sourceAccount = accountWithDid("did:web:alice.example.com"),
+                    migrateIdentity = { _, _, _ ->
+                        migratorCalls++
+                        Result.success(Unit)
+                    },
+                )
+            val dest = CheckedServer(origin = serverB, descriptor = destDesc, version = "1.4.0")
+            world.config.updateServerDescriptor(sourceDesc)
+
+            val record = world.mover.commit(dest, world.accountOn(serverB, sessionB, destDesc), survey).getOrThrow()
+
+            assertEquals(0, migratorCalls)
+            assertEquals(ServerMoveStrategy.FALLBACK_NEW_IDENTITY, record.strategy)
+            assertFalse(record.fellBackFromDidPreservation)
+            assertEquals("no_portable_did", record.fallbackReason)
+        }
+
     private inner class World(
         scope: CoroutineScope,
         enqueueResult: Result<EnqueueAllLocalDataUseCase.Counts> =
             Result.success(EnqueueAllLocalDataUseCase.Counts(journals = 1, notes = 3, associations = 1, drafts = 1)),
+        sourceAccount: LogDateAccount? = null,
+        destinationAccount: LogDateAccount? = null,
+        migrateIdentity: (suspend (from: MoveEndpoint, to: MoveEndpoint, did: String) -> Result<Unit>)? = null,
     ) {
         val config = DefaultLogDateConfigRepository(initialBackendUrl = serverA)
         val vault = MapVault().apply { sessions[serverA] = sessionA }
@@ -184,7 +355,7 @@ class DefaultServerMoverTest {
         val sync = PausingSyncManager()
         val media = RecordingMediaRefs()
         val store = ServerMoveStore(StringStorage())
-        val accounts = FakeScopedAccounts(vault)
+        val accounts = FakeScopedAccounts(vault, destinationAccount)
         val queuedWhilePaused = mutableListOf<Boolean>()
         val mover =
             DefaultServerMover(
@@ -192,7 +363,7 @@ class DefaultServerMoverTest {
                 scopedAccounts = accounts,
                 vault = vault,
                 sessionStorage = sessions,
-                accountRepository = FakeAccountRepository(),
+                accountRepository = FakeAccountRepository(sourceAccount),
                 syncManager = sync,
                 mediaSyncRefStore = media,
                 enqueueAllLocalData = {
@@ -201,16 +372,32 @@ class DefaultServerMoverTest {
                 },
                 localDataSurvey = { survey },
                 moveStore = store,
+                migrateIdentity = migrateIdentity,
             )
 
         suspend fun accountOn(
             origin: String,
             session: UserSession,
+            desc: ServerDescriptor = descriptor(origin),
         ): ServerScopedAccount {
             vault.sessions[origin] = session
-            return accounts.open(origin, descriptor(origin))
+            return accounts.open(origin, desc)
         }
     }
+
+    private fun accountWithDid(did: String) =
+        LogDateAccount(
+            id = Uuid.parse(owner),
+            username = "alice",
+            displayName = "Alice Chen",
+            did = did,
+        )
+
+    private fun atprotoDescriptor(origin: String) =
+        descriptor(origin).copy(
+            capabilities = listOf(ServerCapability.ATPROTO_IDENTITY),
+            protocolFeatures = listOf(ServerProtocolFeature.ATPROTO_PLC_PUBLISHING_V1),
+        )
 
     private fun descriptor(origin: String) =
         ServerDescriptor(
@@ -325,6 +512,7 @@ class DefaultServerMoverTest {
 
     private class FakeScopedAccounts(
         private val vault: MapVault,
+        private val destinationAccount: LogDateAccount? = null,
     ) : ServerScopedAccounts {
         val deletedOn = mutableListOf<String>()
 
@@ -333,11 +521,14 @@ class DefaultServerMoverTest {
             descriptor: ServerDescriptor?,
         ): ServerScopedAccount {
             val repository =
-                object : FakeAccountRepository() {
+                object : FakeAccountRepository(destinationAccount) {
                     override suspend fun deleteAccount(): Result<Unit> {
                         deletedOn += origin
                         return Result.success(Unit)
                     }
+
+                    override suspend fun getAccountInfo(): Result<LogDateAccount> =
+                        destinationAccount?.let { Result.success(it) } ?: super.getAccountInfo()
                 }
             return object : ServerScopedAccount {
                 override val origin: String = origin
@@ -350,7 +541,9 @@ class DefaultServerMoverTest {
         }
     }
 
-    private open class FakeAccountRepository : StubPasskeyAccountRepository()
+    private open class FakeAccountRepository(
+        account: LogDateAccount? = null,
+    ) : StubPasskeyAccountRepository(account = account, isAuthenticated = account != null)
 
     private class StringStorage : KeyValueStorage {
         private val strings = mutableMapOf<String, String>()

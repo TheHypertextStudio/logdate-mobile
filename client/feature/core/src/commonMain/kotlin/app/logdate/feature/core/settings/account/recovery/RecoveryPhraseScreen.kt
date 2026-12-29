@@ -99,6 +99,7 @@ fun RecoveryPhraseScreen(
     // Keep this cheap privacy snapshot observed through ON_STOP so it cannot retain secret text.
     val state by viewModel.state.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.CREATED)
     val accountRecovery by viewModel.accountRecovery.collectAsStateWithLifecycle()
+    val identityCustody by viewModel.identityCustody.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var started by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     var routeActive by remember { mutableStateOf(true) }
@@ -169,6 +170,8 @@ fun RecoveryPhraseScreen(
         accountRecovery = accountRecovery,
         onFinishAccountRecovery = viewModel::finishAccountRecoverySetup,
         onRetryAccountRecovery = viewModel::checkAccountRecovery,
+        identityCustody = identityCustody,
+        identityCustodyActions = viewModel.identityCustodyActions,
     )
 }
 
@@ -184,6 +187,8 @@ fun RecoveryPhraseContent(
     accountRecovery: AccountRecoveryUiState? = null,
     onFinishAccountRecovery: () -> Unit = {},
     onRetryAccountRecovery: () -> Unit = {},
+    identityCustody: IdentityCustodyUiState = IdentityCustodyUiState.Unavailable,
+    identityCustodyActions: IdentityCustodyActions = IdentityCustodyActions(),
 ) {
     var showInfo by remember { mutableStateOf(false) }
     val available = state as? RecoveryPhraseUiState.Available
@@ -357,6 +362,13 @@ fun RecoveryPhraseContent(
                         AccountRecoveryNotice(recovery, onFinishAccountRecovery, onRetryAccountRecovery)
                     }
                 }
+            }
+            item {
+                IdentityCustodySection(
+                    state = identityCustody,
+                    actions = identityCustodyActions,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+                )
             }
         }
     }

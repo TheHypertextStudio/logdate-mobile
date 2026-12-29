@@ -99,6 +99,8 @@ import logdate.client.feature.core.generated.resources.move_problem_username_tak
 import logdate.client.feature.core.generated.resources.move_review_continue
 import logdate.client.feature.core.generated.resources.move_review_drafts
 import logdate.client.feature.core.generated.resources.move_review_entries
+import logdate.client.feature.core.generated.resources.move_review_identity_preserved
+import logdate.client.feature.core.generated.resources.move_review_identity_separate
 import logdate.client.feature.core.generated.resources.move_review_journals
 import logdate.client.feature.core.generated.resources.move_review_media
 import logdate.client.feature.core.generated.resources.move_review_passkey
@@ -291,6 +293,20 @@ private fun ReviewStep(
                 }
             }
             SettingsSection(stringResource(Res.string.move_review_what_changes)) {
+                ContentSwap(
+                    targetState = state.migrationPlan.strategy,
+                    label = "move_review_identity_strategy",
+                ) { strategy ->
+                    Fact(
+                        stringResource(
+                            if (strategy == ServerMoveStrategy.PRESERVE_DID) {
+                                Res.string.move_review_identity_preserved
+                            } else {
+                                Res.string.move_review_identity_separate
+                            },
+                        ),
+                    )
+                }
                 Fact(stringResource(Res.string.move_review_passkey, destination))
                 Fact(stringResource(Res.string.move_review_recovery_phrase))
                 Fact(stringResource(Res.string.move_review_source_copy, state.source.name))
