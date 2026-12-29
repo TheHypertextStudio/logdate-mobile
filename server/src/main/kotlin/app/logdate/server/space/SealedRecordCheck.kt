@@ -28,7 +28,7 @@ internal fun checkSealedRecord(record: JsonObject): String? {
     if ((record["\$type"] as? JsonPrimitive)?.contentOrNull != Sealed.TYPE) {
         return "Only app.logdate.crypto.sealed records can be stored in a space"
     }
-    if (sealed.version != 1L) return "Envelope version ${sealed.version} isn't supported"
+    if (sealed.version != 1L && sealed.version != 2L) return "Envelope version ${sealed.version} isn't supported"
     if (sealed.keyId.isEmpty() || sealed.keyId.length > MAX_KEY_ID) return "keyId must be 1 to $MAX_KEY_ID characters"
     if (sealed.nonce.size != NONCE_BYTES) return "nonce must be $NONCE_BYTES bytes"
     if (!SealedPadding.isPaddedSize(sealed.ciphertext.size - TAG_BYTES)) return "ciphertext isn't padded to a size bucket"

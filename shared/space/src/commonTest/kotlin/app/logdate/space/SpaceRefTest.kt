@@ -9,10 +9,12 @@ import kotlin.test.assertNull
 
 class SpaceRefTest {
     @Test
-    fun `a personal space has the documented URI`() {
+    fun `a personal space formats as the standard ATProto Spaces URI and parses both v2 and legacy URIs`() {
         val space = SpaceRef.personal("did:plc:abc123")
-        assertEquals("at://did:plc:abc123/space/app.logdate.space.personal/self", space.uri)
+        assertEquals("at:space/did:plc:abc123/app.logdate.space.personal/self", space.uri)
+        assertEquals("at://did:plc:abc123/space/app.logdate.space.personal/self", space.legacyUri)
         assertEquals(space, SpaceRef.parse(space.uri))
+        assertEquals(space, SpaceRef.parse(space.legacyUri))
     }
 
     @Test
@@ -26,6 +28,10 @@ class SpaceRefTest {
     @Test
     fun `malformed space URIs are refused`() {
         assertNull(SpaceRef.parse("at://did:plc:abc123/app.logdate.space.personal/self"))
+        assertNull(SpaceRef.parse("at:space/alice/app.logdate.space.personal/self"))
+        assertNull(SpaceRef.parse("at:space/did:plc:abc123/notansid/self"))
+        assertNull(SpaceRef.parse("at:space/did:plc:abc123/app.logdate.space.personal/"))
+        assertNull(SpaceRef.parse("at:space/did:plc:abc123/space/app.logdate.space.personal/self"))
         assertNull(SpaceRef.parse("https://example.com/space/app.logdate.space.personal/self"))
         assertNull(SpaceRef.parse("at://alice/space/app.logdate.space.personal/self"))
         assertNull(SpaceRef.parse("at://did:plc:abc123/space/notansid/self"))

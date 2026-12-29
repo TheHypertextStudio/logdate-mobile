@@ -27,7 +27,8 @@ class SealedRecordCheckTest {
 
     @Test
     fun `accepts a padded envelope`() {
-        assertNull(checkSealedRecord(envelope()))
+        assertNull(checkSealedRecord(envelope(version = 1)))
+        assertNull(checkSealedRecord(envelope(version = 2)))
     }
 
     @Test
@@ -57,7 +58,8 @@ class SealedRecordCheckTest {
 
     @Test
     fun `rejects an unknown envelope version`() {
-        assertEquals("Envelope version 2 isn't supported", checkSealedRecord(envelope(version = 2)))
+        assertEquals("Envelope version 0 isn't supported", checkSealedRecord(envelope(version = 0)))
+        assertEquals("Envelope version 3 isn't supported", checkSealedRecord(envelope(version = 3)))
     }
 
     @Test
