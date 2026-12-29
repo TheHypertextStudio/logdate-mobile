@@ -16,7 +16,7 @@
   ],
   "inputs": {
     "description": "The lexicon and example files these fixtures were generated from. A client copies lexicons/ at this revision and checks each file's sha256. digest is the SHA-256 of the lines '<sha256>  <path>' for all files, sorted by path.",
-    "digest": "f3719906de5fca3c416d823c7fe1ed5b3063df8a54ecd2c4c91102997848729e",
+    "digest": "284afc94cd7c4dba5e207b866b35d1fe4413dff393ee92a2b9a0d2fffb6225a0",
     "files": {
       "lexicons/app/logdate/actor/profile.json": "f4c7b4672319cf885e5cb1c40e25eef5d2989557adbc882172f463ba3a85ddfc",
       "lexicons/app/logdate/actor/settings.json": "c607132ea5d1fb1e75411ef26b952b5fc386174d5f26ab3425703e29a17e5ccd",
@@ -24,7 +24,7 @@
       "lexicons/app/logdate/authShare.json": "0a4f15cead685296ff6652a19d30a8687ee0ae1941f6a2ff2c863c25731c0a04",
       "lexicons/app/logdate/craft/postcard.json": "58964c78156c6aa67b3d313a220f24605548752c0224c14901dbe561c7e60275",
       "lexicons/app/logdate/craft/sticker.json": "636ff7ad029f313e6a6c13eb9270f3a0da76e2dcbd0e5d384de1f58300a7416f",
-      "lexicons/app/logdate/crypto/keyDeclaration.json": "be5b269940e6a6d6db211366ee19494f010fbc7a79309c50057e8336f612c56d",
+      "lexicons/app/logdate/crypto/keyDeclaration.json": "3162d55ffd7a7b97fcbcf3180128ad7ec9a49be3b86ab64b879b410063c12d53",
       "lexicons/app/logdate/crypto/sealed.json": "721757309f9c1681aac2869dcb45e319d1111c357a1a14e6921e7bf922acc963",
       "lexicons/app/logdate/crypto/wrappedKey.json": "fbdd9679bd0c4d2be6389cb8d0f6f48e84f7044ca190da252ec96da3296f3ed7",
       "lexicons/app/logdate/defs.json": "86c3966ef7f286a91f9534b68aa30f9d0ef64073df87e7e6d62edcbfec927aab",
