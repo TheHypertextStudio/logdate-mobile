@@ -109,6 +109,7 @@ data class StoredAuthorizationRequest(
     val clientAuthKeyId: String?,
     val clientAuthKeyThumbprint: String?,
     val expiresAt: Instant,
+    val clientLogoUri: String? = null,
 )
 
 data class ActiveOAuthGrantSummary(
@@ -118,6 +119,7 @@ data class ActiveOAuthGrantSummary(
     val grantedAt: Instant,
     val expiresAt: Instant,
     val sessionCount: Int,
+    val clientLogoUri: String? = null,
 )
 
 data class StoredAuthorizationCode(
@@ -136,6 +138,7 @@ data class StoredAuthorizationCode(
     /** When the person approved the request this code came from. */
     val grantedAt: Instant,
     val clientName: String? = null,
+    val clientLogoUri: String? = null,
 )
 
 data class StoredRefreshToken(
@@ -152,6 +155,7 @@ data class StoredRefreshToken(
     val grantedAt: Instant,
     val revokedAt: Instant? = null,
     val clientName: String? = null,
+    val clientLogoUri: String? = null,
 )
 
 class InMemoryOAuthRuntimeStateRepository : OAuthRuntimeStateRepository {
@@ -279,11 +283,14 @@ class InMemoryOAuthRuntimeStateRepository : OAuthRuntimeStateRepository {
 internal fun Collection<StoredRefreshToken>.summarizeActiveGrants(): List<ActiveOAuthGrantSummary> =
     groupBy(StoredRefreshToken::clientId)
         .map { (clientId, tokens) ->
+            val orderedTokens = tokens.sortedByDescending(StoredRefreshToken::grantedAt)
             val label =
-                tokens
-                    .sortedByDescending(StoredRefreshToken::grantedAt)
+                orderedTokens
                     .firstNotNullOfOrNull { it.clientName?.trim()?.takeIf(String::isNotEmpty) }
                     ?: clientId
+            val logoUri =
+                orderedTokens
+                    .firstNotNullOfOrNull { sanitizeClientLogoUri(it.clientLogoUri) }
             val scopes =
                 tokens
                     .flatMap { OAuthScopes.parse(it.scope) }
@@ -297,5 +304,6 @@ internal fun Collection<StoredRefreshToken>.summarizeActiveGrants(): List<Active
                 grantedAt = tokens.minOf(StoredRefreshToken::grantedAt),
                 expiresAt = tokens.maxOf(StoredRefreshToken::expiresAt),
                 sessionCount = tokens.size,
+                clientLogoUri = logoUri,
             )
         }.sortedWith(compareByDescending<ActiveOAuthGrantSummary> { it.grantedAt }.thenBy { it.clientId })
