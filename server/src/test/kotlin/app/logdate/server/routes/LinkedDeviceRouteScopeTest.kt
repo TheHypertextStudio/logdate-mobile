@@ -234,6 +234,8 @@ class LinkedDeviceRouteScopeTest {
                 "GET /xrpc/com.atproto.sync.getRepo" to "?did=$SWEEP_DID",
                 "GET /xrpc/com.atproto.sync.getLatestCommit" to "?did=$SWEEP_DID",
                 "GET /xrpc/com.atproto.sync.getRepoStatus" to "?did=$SWEEP_DID",
+                "GET /xrpc/com.atproto.sync.listBlobs" to "?did=$SWEEP_DID",
+                "GET /xrpc/com.atproto.sync.getBlocks" to "?did=$SWEEP_DID&cids=$SWEEP_CID",
                 "GET /xrpc/com.atproto.sync.getBlob" to "?did=$SWEEP_DID&cid=$SWEEP_CID",
                 "GET /xrpc/com.atproto.repo.getRecord" to "?repo=$SWEEP_DID&collection=app.bsky.feed.post&rkey=sweep",
                 "GET /xrpc/com.atproto.repo.listRecords" to "?repo=$SWEEP_DID&collection=app.bsky.feed.post",

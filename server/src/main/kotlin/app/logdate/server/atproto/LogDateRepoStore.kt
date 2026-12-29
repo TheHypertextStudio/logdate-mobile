@@ -263,82 +263,112 @@ class LogDateRepoStore(
         runCatching {
             requireKnownRepo(repo)
             if (writes.isEmpty()) {
-                val head = canonicalEngine.loadHead(repo).getOrThrow()
-                if (swapCommit != null && head?.commitCid?.toString() != swapCommit) {
-                    throw InvalidSwapException(expectedCid = head?.commitCid?.toString(), providedCid = swapCommit)
-                }
-                return@runCatching RepoApplyWritesResult(
-                    commit = head?.let { RepoCommitMeta(it.commitCid, Tid.fromLong(it.revision)) },
-                    results = emptyList(),
-                )
+                return@runCatching emptyApplyWrites(repo, swapCommit)
             }
-            val allDirect = writes.all { isDirectMstCollection(repo, it.collection) }
-            if (allDirect) {
-                requirePublicRecordOwner(repo)
-                val normalized =
-                    writes.map { op ->
-                        when (op) {
-                            is RepoWriteOp.Create -> {
-                                requireMatchingType(value = op.value, collection = op.collection)
-                                publicRecords?.validate(op.collection, op.value)
-                                if (op.recordKey != null) {
-                                    requirePublicRecordKey(op.collection, op.recordKey!!)
-                                } else {
-                                    require(op.collection != PublicRepoPolicy.PROFILE) {
-                                        "A profile record's key is $PROFILE_RECORD_KEY"
-                                    }
-                                }
-                                op
-                            }
-
-                            is RepoWriteOp.Update -> {
-                                requireMatchingType(value = op.value, collection = op.collection)
-                                publicRecords?.validate(op.collection, op.value)
-                                requirePublicRecordKey(op.collection, op.recordKey)
-                                op
-                            }
-
-                            is RepoWriteOp.Delete -> {
-                                op
-                            }
-                        }
-                    }
-                return@runCatching canonicalEngine.applyWrites(repo, normalized, swapCommit).getOrThrow()
+            if (writes.all { isDirectMstCollection(repo, it.collection) }) {
+                return@runCatching applyDirectWrites(repo, writes, swapCommit)
             }
             if (writes.any { isDirectMstCollection(repo, it.collection) }) {
                 throw UnsupportedOperationException("Cannot mix public and journal collections in a single applyWrites batch")
             }
-            val currentHead = canonicalEngine.loadHead(repo).getOrThrow()
-            if (swapCommit != null && currentHead?.commitCid?.toString() != swapCommit) {
-                throw InvalidSwapException(expectedCid = currentHead?.commitCid?.toString(), providedCid = swapCommit)
-            }
-            requireJournalWritableInRepo(repo)
-            writes.forEach { requireSupportedCollection(it.collection) }
-            val results =
-                writes.map { op ->
-                    when (op) {
-                        is RepoWriteOp.Create -> {
-                            val written = createRecord(repo, op.collection, op.value, op.recordKey).getOrThrow()
-                            RepoWriteOpResult.Created(written.uri, written.cid, op.validationStatus)
-                        }
+            applyJournalWrites(repo, writes, swapCommit)
+        }
 
-                        is RepoWriteOp.Update -> {
-                            val written = putRecord(RepoRecordId(repo, op.collection, op.recordKey), op.value).getOrThrow()
-                            RepoWriteOpResult.Updated(written.uri, written.cid, op.validationStatus)
-                        }
+    private suspend fun emptyApplyWrites(
+        repo: AtprotoDid,
+        swapCommit: String?,
+    ): RepoApplyWritesResult {
+        val head = canonicalEngine.loadHead(repo).getOrThrow()
+        requireSwapCommit(head, swapCommit)
+        return RepoApplyWritesResult(
+            commit = head?.let { RepoCommitMeta(it.commitCid, Tid.fromLong(it.revision)) },
+            results = emptyList(),
+        )
+    }
 
-                        is RepoWriteOp.Delete -> {
-                            deleteRecord(RepoRecordId(repo, op.collection, op.recordKey)).getOrThrow()
-                            RepoWriteOpResult.Deleted
-                        }
+    private suspend fun applyDirectWrites(
+        repo: AtprotoDid,
+        writes: List<RepoWriteOp>,
+        swapCommit: String?,
+    ): RepoApplyWritesResult {
+        requirePublicRecordOwner(repo)
+        val normalized = writes.map(::validateDirectWriteOp)
+        return canonicalEngine.applyWrites(repo, normalized, swapCommit).getOrThrow()
+    }
+
+    private fun validateDirectWriteOp(op: RepoWriteOp): RepoWriteOp =
+        when (op) {
+            is RepoWriteOp.Create -> {
+                requireMatchingType(value = op.value, collection = op.collection)
+                publicRecords?.validate(op.collection, op.value)
+                if (op.recordKey != null) {
+                    requirePublicRecordKey(op.collection, op.recordKey!!)
+                } else {
+                    require(op.collection != PublicRepoPolicy.PROFILE) {
+                        "A profile record's key is $PROFILE_RECORD_KEY"
                     }
                 }
-            val finalHead = canonicalEngine.loadHead(repo).getOrThrow()
-            RepoApplyWritesResult(
-                commit = finalHead?.let { RepoCommitMeta(it.commitCid, Tid.fromLong(it.revision)) },
-                results = results,
-            )
+                op
+            }
+
+            is RepoWriteOp.Update -> {
+                requireMatchingType(value = op.value, collection = op.collection)
+                publicRecords?.validate(op.collection, op.value)
+                requirePublicRecordKey(op.collection, op.recordKey)
+                op
+            }
+
+            is RepoWriteOp.Delete -> {
+                op
+            }
         }
+
+    private suspend fun applyJournalWrites(
+        repo: AtprotoDid,
+        writes: List<RepoWriteOp>,
+        swapCommit: String?,
+    ): RepoApplyWritesResult {
+        val currentHead = canonicalEngine.loadHead(repo).getOrThrow()
+        requireSwapCommit(currentHead, swapCommit)
+        requireJournalWritableInRepo(repo)
+        writes.forEach { requireSupportedCollection(it.collection) }
+        val results = writes.map { applyJournalWriteOp(repo, it) }
+        val finalHead = canonicalEngine.loadHead(repo).getOrThrow()
+        return RepoApplyWritesResult(
+            commit = finalHead?.let { RepoCommitMeta(it.commitCid, Tid.fromLong(it.revision)) },
+            results = results,
+        )
+    }
+
+    private suspend fun applyJournalWriteOp(
+        repo: AtprotoDid,
+        op: RepoWriteOp,
+    ): RepoWriteOpResult =
+        when (op) {
+            is RepoWriteOp.Create -> {
+                val written = createRecord(repo, op.collection, op.value, op.recordKey).getOrThrow()
+                RepoWriteOpResult.Created(written.uri, written.cid, op.validationStatus)
+            }
+
+            is RepoWriteOp.Update -> {
+                val written = putRecord(RepoRecordId(repo, op.collection, op.recordKey), op.value).getOrThrow()
+                RepoWriteOpResult.Updated(written.uri, written.cid, op.validationStatus)
+            }
+
+            is RepoWriteOp.Delete -> {
+                deleteRecord(RepoRecordId(repo, op.collection, op.recordKey)).getOrThrow()
+                RepoWriteOpResult.Deleted
+            }
+        }
+
+    private fun requireSwapCommit(
+        head: RepoHead?,
+        swapCommit: String?,
+    ) {
+        if (swapCommit != null && head?.commitCid?.toString() != swapCommit) {
+            throw InvalidSwapException(expectedCid = head?.commitCid?.toString(), providedCid = swapCommit)
+        }
+    }
 
     override suspend fun import(export: RepoExport): Result<RepoHead> =
         Result.failure(UnsupportedOperationException("LogDate repo adapter does not support repo imports yet"))

@@ -4,7 +4,7 @@ package app.logdate.server.routes
 
 import app.logdate.server.identity.adoption.withAccountWriteOrigin
 import app.logdate.server.oauth.OAuthRepoAction
-import app.logdate.server.routes.docs.XrpcRepoDocs
+import app.logdate.server.routes.docs.XrpcRepoWriteDocs
 import io.github.smiley4.ktoropenapi.post
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
@@ -27,7 +27,7 @@ internal fun Route.xrpcRepoWriteRoutes(context: XrpcRouteContext) {
 
 private fun Route.registerXrpcCreateRecord(context: XrpcRouteContext) {
     with(context) {
-        post("/com.atproto.repo.createRecord", XrpcRepoDocs.createRecord) {
+        post("/com.atproto.repo.createRecord", XrpcRepoWriteDocs.createRecord) {
             val repoApi =
                 repoService ?: return@post call.respond(
                     HttpStatusCode.NotImplemented,
@@ -81,7 +81,7 @@ private fun Route.registerXrpcCreateRecord(context: XrpcRouteContext) {
 
 private fun Route.registerXrpcPutRecord(context: XrpcRouteContext) {
     with(context) {
-        post("/com.atproto.repo.putRecord", XrpcRepoDocs.putRecord) {
+        post("/com.atproto.repo.putRecord", XrpcRepoWriteDocs.putRecord) {
             val repoApi =
                 repoService ?: return@post call.respond(
                     HttpStatusCode.NotImplemented,
@@ -135,7 +135,7 @@ private fun Route.registerXrpcPutRecord(context: XrpcRouteContext) {
 
 private fun Route.registerXrpcDeleteRecord(context: XrpcRouteContext) {
     with(context) {
-        post("/com.atproto.repo.deleteRecord", XrpcRepoDocs.deleteRecord) {
+        post("/com.atproto.repo.deleteRecord", XrpcRepoWriteDocs.deleteRecord) {
             val repoApi =
                 repoService ?: return@post call.respond(
                     HttpStatusCode.NotImplemented,
@@ -187,7 +187,7 @@ private fun Route.registerXrpcDeleteRecord(context: XrpcRouteContext) {
 
 private fun Route.registerXrpcApplyWrites(context: XrpcRouteContext) {
     with(context) {
-        post("/com.atproto.repo.applyWrites", XrpcRepoDocs.applyWrites) {
+        post("/com.atproto.repo.applyWrites", XrpcRepoWriteDocs.applyWrites) {
             val repoApi =
                 repoService ?: return@post call.respond(
                     HttpStatusCode.NotImplemented,
