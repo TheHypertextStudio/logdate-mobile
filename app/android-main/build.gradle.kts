@@ -4,7 +4,6 @@ import app.logdate.LogDateReleaseExtension
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ResValue
 import java.util.Properties
-import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -16,6 +15,8 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
     id("app.logdate.android-release")
     id("app.logdate.managed-devices")
+    id("app.logdate.speech-bundle-verification")
+    id("app.logdate.android-main-tasks")
 }
 
 managedDeviceMatrix { phone() }
@@ -273,45 +274,6 @@ kotlin {
     }
 }
 
-// The preview renderer keeps native memory for every preview it renders until its process exits.
-// CI runners have far less memory than a development machine, so CI restarts the renderer for
-// each preview class, uses a smaller heap, and splits the previews across runners with
-// comma-separated test patterns.
-val screenshotTestMaxHeap = providers.gradleProperty("logdate.screenshotTest.maxHeap").orElse("12g")
-val screenshotTestForkEvery = providers.gradleProperty("logdate.screenshotTest.forkEvery").map(String::toLong)
-val screenshotTestInclude = providers.gradleProperty("logdate.screenshotTest.include")
-val screenshotTestExclude = providers.gradleProperty("logdate.screenshotTest.exclude")
-
-fun patterns(property: Provider<String>): List<String> =
-    property.orNull
-        ?.split(',')
-        ?.map(String::trim)
-        ?.filter(String::isNotEmpty)
-        .orEmpty()
-
-tasks.withType<Test>().configureEach {
-    if (name.contains("Screenshot", ignoreCase = true)) {
-        maxHeapSize = screenshotTestMaxHeap.get()
-        screenshotTestForkEvery.orNull?.let { forkEvery = it }
-        filter {
-            patterns(screenshotTestInclude).forEach { includeTestsMatching(it) }
-            patterns(screenshotTestExclude).forEach { excludeTestsMatching(it) }
-        }
-    } else {
-        maxHeapSize = "4g"
-    }
-}
-
-tasks.configureEach {
-    if (name.startsWith("mergeExtDex") && name.endsWith("AndroidTest")) {
-        val variantName =
-            name
-                .removePrefix("mergeExtDex")
-                .removeSuffix("AndroidTest")
-        dependsOn("desugar${variantName}AndroidTestFileDependencies")
-    }
-}
-
 play {
     track.set(release.playTrack)
     defaultToAppBundles.set(true)
@@ -329,69 +291,6 @@ play {
             com.github.triplet.gradle.androidpublisher.ResolutionStrategy.FAIL
         },
     )
-}
-
-fun registerSpeechBundleVerification(variantName: String) =
-    tasks.register("verifySpeechRecognition${variantName.replaceFirstChar(Char::uppercase)}Bundle") {
-        val bundleTaskName = "bundle${variantName.replaceFirstChar(Char::uppercase)}"
-        val bundleFile = layout.buildDirectory.file("outputs/bundle/$variantName/android-main-$variantName.aab")
-        group = "verification"
-        description = "Verifies that the $variantName app bundle contains the install-time speech engine."
-        dependsOn(bundleTaskName)
-        inputs.file(bundleFile)
-
-        doLast {
-            val artifact = bundleFile.get().asFile
-            check(artifact.isFile) { "Android App Bundle not found: ${artifact.absolutePath}" }
-
-            ZipFile(artifact).use { bundle ->
-                val entries = bundle.entries().asSequence().associateBy { it.name }
-                val requiredEntries =
-                    listOf(
-                        "speechrecognition/manifest/AndroidManifest.xml",
-                        "speechrecognition/assets/sherpa-onnx-stt-en.zip",
-                        "speechrecognition/assets/sherpa-onnx-punct-en.zip",
-                        "speechrecognition/assets/silero-vad.zip",
-                    )
-                val missingEntries = requiredEntries.filterNot(entries::containsKey)
-                check(missingEntries.isEmpty()) {
-                    "Speech recognition bundle entries are missing: ${missingEntries.joinToString()}"
-                }
-
-                val manifestText =
-                    bundle
-                        .getInputStream(entries.getValue("speechrecognition/manifest/AndroidManifest.xml"))
-                        .readBytes()
-                        .toString(Charsets.ISO_8859_1)
-                check("install-time" in manifestText) {
-                    "The speechrecognition feature must use install-time delivery"
-                }
-
-                val featureDexEntries = entries.values.filter { it.name.matches(Regex("speechrecognition/dex/classes\\d*\\.dex")) }
-                check(
-                    featureDexEntries.any { dexEntry ->
-                        bundle
-                            .getInputStream(dexEntry)
-                            .readBytes()
-                            .toString(Charsets.ISO_8859_1)
-                            .contains("SpeechRecognitionProvider")
-                    },
-                ) {
-                    "SpeechRecognitionProvider is missing from the speechrecognition feature dex"
-                }
-
-                check(entries.keys.any { it.matches(Regex("speechrecognition/lib/.+/libsherpa-onnx-jni\\.so")) }) {
-                    "Sherpa-ONNX native libraries are missing from the speechrecognition feature"
-                }
-            }
-        }
-    }
-
-val verifySpeechRecognitionDebugBundle = registerSpeechBundleVerification("debug")
-val verifySpeechRecognitionReleaseBundle = registerSpeechBundleVerification("release")
-
-tasks.matching { it.name == "publishReleaseBundle" }.configureEach {
-    dependsOn(verifySpeechRecognitionReleaseBundle)
 }
 
 dependencies {
@@ -581,49 +480,4 @@ dependencies {
     screenshotTestImplementation(libs.nav3.ui)
     androidTestImplementation(libs.nav3.ui)
     screenshotTestImplementation(libs.nav3.runtime)
-}
-
-afterEvaluate {
-    tasks.matching { it.name.startsWith("uninstall") }.configureEach {
-        enabled = false
-        doFirst {
-            throw GradleException(
-                "Uninstall tasks are disabled to protect app data on connected devices. " +
-                    "Install the variant already on the device to upgrade in place: debug and " +
-                    "dogfood have different applicationIds and signing keys, so neither can " +
-                    "replace the other.",
-            )
-        }
-    }
-}
-
-/**
- * The Google Services plugin refuses to build unless google-services.json declares a client for the
- * applicationId being built. The real file comes from repository secrets; locally there is a
- * placeholder, and it has to be rewritten whenever -Plogdate.applicationId changes. Doing that by
- * hand means a confusing "No matching client found" failure every time it is forgotten.
- */
-val writeLocalGoogleServices =
-    tasks.register<Exec>("writeLocalGoogleServices") {
-        description = "Regenerates the placeholder google-services.json for the applicationIds being built."
-        val config = layout.projectDirectory.file("google-services.json").asFile
-        // A real Firebase configuration is left alone; the script refuses to overwrite one.
-        onlyIf { !config.exists() || config.readText().contains("logdate-local-stub") }
-        // Every id that any variant builds under. The plugin matches the variant's full applicationId,
-        // so a stub naming only the base id fails the debug build with "No matching client found".
-        environment("LOGDATE_APPLICATION_ID", baseApplicationId)
-        environment("LOGDATE_APPLICATION_ID_EXTRA", "$baseApplicationId$debugApplicationIdSuffix")
-        commandLine("bash", rootProject.file("scripts/write-local-google-services.sh").absolutePath)
-    }
-
-tasks.matching { it.name.startsWith("process") && it.name.endsWith("GoogleServices") }.configureEach {
-    dependsOn(writeLocalGoogleServices)
-}
-
-// The passkey provider APK is consumed by androidTestUtil as a plain file, so nothing in the
-// dependency graph builds it. Every instrumented-test task needs it on disk first.
-tasks.matching { it.name.endsWith("AndroidTest") }.configureEach {
-    if (!providers.gradleProperty("logdate.skipPasskeyTestProvider").map(String::toBoolean).getOrElse(false)) {
-        dependsOn(":tools:passkey-test-provider:assembleDebug")
-    }
 }
