@@ -11,6 +11,11 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.install
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -172,5 +177,107 @@ class XrpcBlobRoutesTest {
             val ownerReading = client.get(ownerBlob) { header(HttpHeaders.Authorization, "Bearer $ownerToken") }
             assertEquals(HttpStatusCode.OK, ownerReading.status)
             assertContentEquals(byteArrayOf(4, 5, 6), ownerReading.bodyAsBytes())
+        }
+
+    @Test
+    fun `uploadBlob rejects oversized Content-Length with 413`() =
+        testApplication {
+            val env = configureAuthV1TestApp()
+            val account =
+                runBlocking {
+                    env.accountRepository.save(
+                        Account(id = Uuid.random(), username = "carl", displayName = "Carl", createdAt = Clock.System.now()),
+                    )
+                }
+            val token = env.tokenService.generateAccessToken(account.id.toString())
+
+            val oversizedHeader =
+                client.post("/xrpc/com.atproto.repo.uploadBlob") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                    setBody(
+                        object : io.ktor.http.content.OutgoingContent.WriteChannelContent() {
+                            override val contentType: ContentType = ContentType.Application.OctetStream
+                            override val contentLength: Long = MAX_SPACE_BLOB_BYTES + 1L
+
+                            override suspend fun writeTo(channel: io.ktor.utils.io.ByteWriteChannel) {
+                                channel.flushAndClose()
+                            }
+                        },
+                    )
+                }
+            assertEquals(HttpStatusCode.PayloadTooLarge, oversizedHeader.status)
+            assertTrue(oversizedHeader.bodyAsText().contains("BlobTooLarge"))
+        }
+
+    @Test
+    fun `uploadBlob rejects oversized streamed payloads with 413`() =
+        testApplication {
+            val accountRepository =
+                app.logdate.server.auth
+                    .InMemoryAccountRepository()
+            val identityService =
+                app.logdate.server.identity.AtprotoIdentityService(
+                    accountRepository = accountRepository,
+                    signingKeyService =
+                        app.logdate.server.identity.SigningKeyService(
+                            app.logdate.server.identity
+                                .InMemorySigningKeyRepository(),
+                            "test-kek",
+                        ),
+                    config =
+                        app.logdate.server.identity.AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
+                )
+            val tokenService =
+                app.logdate.server.auth
+                    .JwtTokenService("test-secret-01234567890123456789")
+            val account =
+                runBlocking {
+                    identityService.ensureIdentity(
+                        accountRepository.save(
+                            Account(id = Uuid.random(), username = "dina", displayName = "Dina", createdAt = Clock.System.now()),
+                        ),
+                    )
+                }
+            val token = tokenService.generateAccessToken(account.id.toString())
+            val fakeBlobService =
+                object : studio.hypertext.atproto.pds.PdsBlobService {
+                    override suspend fun uploadBlob(
+                        request: studio.hypertext.atproto.pds.UploadBlobRequest,
+                    ): Result<studio.hypertext.atproto.pds.UploadBlobResponse> = error("Oversized upload must not reach blob service")
+
+                    override suspend fun getBlob(
+                        request: studio.hypertext.atproto.pds.GetBlobRequest,
+                    ): Result<studio.hypertext.atproto.pds.BlobDownload?> = Result.success(null)
+                }
+            application {
+                install(ContentNegotiation) {
+                    json()
+                }
+                routing {
+                    route("/xrpc") {
+                        xrpcBlobRoutes(
+                            XrpcRouteContext(
+                                identityService = identityService,
+                                accountRepository = accountRepository,
+                                tokenService = tokenService,
+                                blobService = fakeBlobService,
+                                maxBlobBytes = 4L,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            val streamedTooBig =
+                client.post("/xrpc/com.atproto.repo.uploadBlob") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                    header(HttpHeaders.ContentType, ContentType.Application.OctetStream.toString())
+                    setBody(byteArrayOf(1, 2, 3, 4, 5))
+                }
+            assertEquals(HttpStatusCode.PayloadTooLarge, streamedTooBig.status)
+            assertTrue(streamedTooBig.bodyAsText().contains("BlobTooLarge"))
         }
 }

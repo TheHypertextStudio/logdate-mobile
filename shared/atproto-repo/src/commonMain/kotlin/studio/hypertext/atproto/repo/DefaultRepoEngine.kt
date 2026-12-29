@@ -8,6 +8,9 @@ import studio.hypertext.atproto.syntax.Nsid
 import studio.hypertext.atproto.syntax.RecordKey
 import studio.hypertext.atproto.syntax.Tid
 import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.random.Random
 import kotlin.time.Clock
 
 /**
@@ -18,13 +21,24 @@ import kotlin.time.Clock
  * @property signer Commit signer used to sign DAG-CBOR commit payloads.
  * @property onClockSkew Optional callback invoked when a previous commit's revision is ahead of
  *   [clock] by more than five seconds (`aheadMicros`).
+ * @property clockId 10-bit TID clock identifier (`0..1023`), randomized per engine instance by default.
  */
+@OptIn(ExperimentalAtomicApi::class)
 public class DefaultRepoEngine(
     private val blockStore: RepoBlockStore,
     private val clock: Clock = Clock.System,
     private val signer: RepoCommitSigner = DigestRepoCommitSigner,
     private val onClockSkew: ((repo: AtprotoDid, aheadMicros: Long) -> Unit)? = null,
+    private val clockId: Int = Random.nextInt(TID_CLOCK_ID_BOUND),
 ) : RepoEngine {
+    init {
+        require(clockId in 0 until TID_CLOCK_ID_BOUND) {
+            "TID clock identifiers must be in 0..${TID_CLOCK_ID_BOUND - 1}, got $clockId"
+        }
+    }
+
+    private val lastGeneratedTid = AtomicLong(0L)
+
     /**
      * The trees of recently used repositories, by repository. An entry is used only while the
      * stored head still points at its root, so a stale or lost entry costs a re-read, never a
@@ -109,7 +123,7 @@ public class DefaultRepoEngine(
         value: JsonObject,
         recordKey: RecordKey?,
     ): Result<RepoWriteResult> {
-        val resolvedRecordKey = recordKey ?: RecordKey.require("record-${clock.now().epochSeconds}")
+        val resolvedRecordKey = recordKey ?: RecordKey.require(nextTid().toString())
         return putRecord(
             recordId =
                 RepoRecordId(
@@ -164,11 +178,12 @@ public class DefaultRepoEngine(
             blockStore.writeBlock(recordId.repo, RepoBlock(recordCid, recordBytes)).getOrThrow()
 
             val updatedTree = snapshot.tree.put(recordId.collection, recordId.recordKey, recordCid)
-            persistSnapshot(recordId.repo, updatedTree, snapshot.head)
+            val head = persistSnapshot(recordId.repo, updatedTree, snapshot.head)
             RepoWriteResult(
                 uri = recordId.uri,
                 cid = recordCid.toString(),
                 validationStatus = RepoValidationStatus.UNKNOWN,
+                commit = head.toCommitMeta(),
             )
         }
 
@@ -220,8 +235,83 @@ public class DefaultRepoEngine(
                 )
         }
 
-        persistSnapshot(repo, tree.putAll(entries), snapshot.head)
-        return results
+        val head = persistSnapshot(repo, tree.putAll(entries), snapshot.head)
+        val commitMeta = head.toCommitMeta()
+        return results.map { it.copy(commit = commitMeta) }
+    }
+
+    override suspend fun applyWrites(
+        repo: AtprotoDid,
+        writes: List<RepoWriteOp>,
+        swapCommit: String?,
+    ): Result<RepoApplyWritesResult> =
+        runCatching {
+            retryingOnHeadConflict {
+                applyWritesOnce(repo, writes, swapCommit)
+            }
+        }
+
+    private suspend fun applyWritesOnce(
+        repo: AtprotoDid,
+        writes: List<RepoWriteOp>,
+        swapCommit: String?,
+    ): RepoApplyWritesResult {
+        val snapshot = loadSnapshot(repo)
+        if (swapCommit != null && snapshot.head?.commitCid?.toString() != swapCommit) {
+            throw InvalidSwapException(expectedCid = snapshot.head?.commitCid?.toString(), providedCid = swapCommit)
+        }
+        if (writes.isEmpty()) {
+            return RepoApplyWritesResult(commit = snapshot.head?.toCommitMeta(), results = emptyList())
+        }
+
+        var workingTree = snapshot.tree
+        val blocksToWrite = mutableListOf<RepoBlock>()
+        val results = mutableListOf<RepoWriteOpResult>()
+        var mutated = false
+
+        for (write in writes) {
+            when (write) {
+                is RepoWriteOp.Create -> {
+                    val key = write.recordKey ?: RecordKey.require(nextTid().toString())
+                    val existing = workingTree.get(write.collection, key)
+                    if (existing != null) {
+                        throw InvalidSwapException(expectedCid = existing.toString(), providedCid = "<absent>")
+                    }
+                    val recordBytes = DagCborCodec.encode(write.value)
+                    val recordCid = Cid.sha256(DAG_CBOR_CODEC, recordBytes)
+                    blocksToWrite += RepoBlock(recordCid, recordBytes)
+                    workingTree = workingTree.put(write.collection, key, recordCid)
+                    mutated = true
+                    val recordId = RepoRecordId(repo, write.collection, key)
+                    results += RepoWriteOpResult.Created(recordId.uri, recordCid.toString(), write.validationStatus)
+                }
+
+                is RepoWriteOp.Update -> {
+                    val recordBytes = DagCborCodec.encode(write.value)
+                    val recordCid = Cid.sha256(DAG_CBOR_CODEC, recordBytes)
+                    blocksToWrite += RepoBlock(recordCid, recordBytes)
+                    workingTree = workingTree.put(write.collection, write.recordKey, recordCid)
+                    mutated = true
+                    val recordId = RepoRecordId(repo, write.collection, write.recordKey)
+                    results += RepoWriteOpResult.Updated(recordId.uri, recordCid.toString(), write.validationStatus)
+                }
+
+                is RepoWriteOp.Delete -> {
+                    if (workingTree.get(write.collection, write.recordKey) != null) {
+                        workingTree = workingTree.remove(write.collection, write.recordKey)
+                        mutated = true
+                    }
+                    results += RepoWriteOpResult.Deleted
+                }
+            }
+        }
+
+        if (!mutated) {
+            return RepoApplyWritesResult(commit = snapshot.head?.toCommitMeta(), results = results)
+        }
+        blocksToWrite.forEach { block -> blockStore.writeBlock(repo, block).getOrThrow() }
+        val head = persistSnapshot(repo, workingTree, snapshot.head)
+        return RepoApplyWritesResult(commit = head.toCommitMeta(), results = results)
     }
 
     override suspend fun deleteRecord(
@@ -478,11 +568,22 @@ public class DefaultRepoEngine(
      * microsecond, the clock steps backwards, or the repository still carries the small counter
      * revisions it was written with before revisions were TIDs.
      */
+    private fun nextTid(): Tid {
+        while (true) {
+            val clockValue = Tid.fromInstant(clock.now(), clockId).toLong()
+            val previous = lastGeneratedTid.load()
+            val next = if (clockValue > previous) clockValue else previous + 1
+            if (lastGeneratedTid.compareAndSet(previous, next)) {
+                return Tid.fromLong(next)
+            }
+        }
+    }
+
     private fun nextRevision(
         repo: AtprotoDid,
         previous: Long?,
     ): Long {
-        val clockRevision = Tid.fromInstant(clock.now()).toLong()
+        val clockRevision = Tid.fromInstant(clock.now(), clockId).toLong()
         if (previous == null || clockRevision > previous) return clockRevision
         val revision = previous + 1
         val aheadMicros = Tid.fromLong(revision).timestampMicros - Tid.fromLong(clockRevision).timestampMicros
@@ -491,6 +592,8 @@ public class DefaultRepoEngine(
         }
         return revision
     }
+
+    private fun RepoHead.toCommitMeta(): RepoCommitMeta = RepoCommitMeta(cid = commitCid, rev = Tid.fromLong(revision))
 
     private data class RepoSnapshot(
         val head: RepoHead?,
@@ -516,6 +619,7 @@ public class DefaultRepoEngine(
     }
 
     private companion object {
+        private const val TID_CLOCK_ID_BOUND: Int = 1 shl 10
         private const val MAX_PAGE_SIZE: Int = 100
 
         /** Enough for a few large journals, or many small ones, without holding an instance's memory. */

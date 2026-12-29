@@ -139,6 +139,20 @@ class OAuthPasskeySignInRoutesTest {
         }
 
     @Test
+    fun `the page lists granted granular scopes and permission sets`() =
+        testApplication {
+            val granularScope = "atproto repo:app.bsky.feed.post?action=create blob:image/* include:app.logdate.authShare"
+            configureApp(metadataScope = granularScope)
+            val requestUri = pushAuthorizationRequest(loginHint = null, scope = granularScope).requestUri
+
+            val body = client.get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=$requestUri") { acceptHtml() }.bodyAsText()
+
+            assertTrue("app.bsky.feed.post" in body, body)
+            assertTrue("image/*" in body, body)
+            assertTrue("Share with your people" in body, body)
+        }
+
+    @Test
     fun `a challenge for one request cannot approve another`() =
         testApplication {
             val env = configureApp()
@@ -623,6 +637,7 @@ class OAuthPasskeySignInRoutesTest {
         passkeySignInEnabled: Boolean = true,
         clientName: String = "Journal Viewer",
         trusted: Boolean = false,
+        metadataScope: String = "atproto transition:generic",
     ): PasskeyEnv {
         val passkeys = InMemoryPasskeyRepository()
         val webAuthn =
@@ -642,7 +657,7 @@ class OAuthPasskeySignInRoutesTest {
                                     clientMetadataJson(
                                         clientId = request.url.toString(),
                                         redirectUri = REDIRECT_URI,
-                                        scope = "atproto transition:generic",
+                                        scope = metadataScope,
                                     ).replace("\"Journal Viewer\"", Json.encodeToJsonElement(clientName).toString()),
                                 status = HttpStatusCode.OK,
                                 headers = headersOf("Content-Type", ContentType.Application.Json.toString()),

@@ -20,9 +20,11 @@ import studio.hypertext.atproto.identity.AtprotoDid
 import studio.hypertext.atproto.pds.EmptyPdsResponse
 import studio.hypertext.atproto.pds.PdsErrorResponse
 import studio.hypertext.atproto.pds.SessionInfoResponse
+import studio.hypertext.atproto.syntax.Handle
 
 internal fun Route.xrpcSessionRoutes(context: XrpcRouteContext) {
     registerXrpcResolveHandle(context)
+    registerXrpcUpdateHandle(context)
     registerXrpcCreateAccount(context)
     registerXrpcCreateSession(context)
     registerXrpcGetSession(context)
@@ -72,6 +74,53 @@ private fun Route.registerXrpcResolveHandle(context: XrpcRouteContext) {
             }
 
             call.respond(HttpStatusCode.OK, resolved)
+        }
+    }
+}
+
+private fun Route.registerXrpcUpdateHandle(context: XrpcRouteContext) {
+    with(context) {
+        post("/com.atproto.identity.updateHandle", XrpcDocs.updateHandle) {
+            val principal = call.authenticateXrpc() ?: return@post
+            if (principal.oauth != null) return@post call.respondClosedToOAuthApps()
+            val accounts =
+                accountRepository ?: return@post call.respond(
+                    HttpStatusCode.NotImplemented,
+                    PdsErrorResponse("Unsupported", "Account repository is not configured"),
+                )
+            val input =
+                try {
+                    call.receive<UpdateHandleInput>()
+                } catch (_: ContentTransformationException) {
+                    call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid handle payload"))
+                    return@post
+                }
+            val parsedHandle = Handle.parse(input.handle.trim()).getOrNull()
+            if (parsedHandle == null) {
+                call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid handle syntax"))
+                return@post
+            }
+            val canonicalHandle = parsedHandle.value.lowercase()
+            val currentAccount = principal.account
+            if (currentAccount.handle?.lowercase() == canonicalHandle) {
+                call.respond(HttpStatusCode.OK, EmptyPdsResponse())
+                return@post
+            }
+            val existing = accounts.findByHandle(canonicalHandle)
+            if (existing != null && existing.id != currentAccount.id) {
+                call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Handle is already taken"))
+                return@post
+            }
+            val updated =
+                accounts.updateIdentityIfUnchanged(
+                    expected = currentAccount,
+                    updated = currentAccount.copy(handle = canonicalHandle),
+                )
+            if (updated == null) {
+                call.respond(HttpStatusCode.Conflict, PdsErrorResponse("InvalidRequest", "Account identity changed concurrently"))
+                return@post
+            }
+            call.respond(HttpStatusCode.OK, EmptyPdsResponse())
         }
     }
 }

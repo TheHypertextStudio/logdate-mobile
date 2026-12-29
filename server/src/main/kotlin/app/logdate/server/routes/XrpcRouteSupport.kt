@@ -10,8 +10,10 @@ import app.logdate.server.logging.IdentityNotices
 import app.logdate.server.oauth.OAuthAccessTokenService
 import app.logdate.server.oauth.OAuthDpopVerifier
 import app.logdate.server.oauth.OAuthNonceService
+import app.logdate.server.oauth.OAuthRepoAction
 import app.logdate.server.oauth.OAuthScopes
 import app.logdate.server.oauth.OAuthUseDpopNonceException
+import app.logdate.shared.model.AccountStorageMode
 import io.github.aakira.napier.Napier
 import io.github.smiley4.ktoropenapi.get
 import io.ktor.http.HttpHeaders
@@ -26,6 +28,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import studio.hypertext.atproto.identity.AtprotoDid
+import studio.hypertext.atproto.pds.ApplyWriteOp
 import studio.hypertext.atproto.pds.PdsErrorResponse
 import studio.hypertext.atproto.repo.RepoRecordId
 import studio.hypertext.atproto.repo.UnsupportedCollectionException
@@ -64,6 +67,19 @@ internal data class DeleteRecordInput(
     val recordKey: RecordKey,
     val swapRecord: String? = null,
     val swapCommit: String? = null,
+)
+
+@Serializable
+internal data class ApplyWritesInput(
+    val repo: String,
+    val writes: List<ApplyWriteOp>,
+    val validate: Boolean? = null,
+    val swapCommit: String? = null,
+)
+
+@Serializable
+internal data class UpdateHandleInput(
+    val handle: String,
 )
 
 /** Picks the token kind from the `Authorization` header and checks it with the matching steps. */
@@ -242,9 +258,17 @@ internal data class OAuthGrant(
     val clientId: String,
     val scopes: Set<String>,
 ) {
-    /** `atproto` alone only confirms the identity; any repository read or write needs `transition:generic`. */
-    val canUseRepository: Boolean get() = OAuthScopes.TRANSITION_GENERIC in scopes
+    /** `atproto` alone only confirms the identity; repository reads need `transition:generic` or `repo:`. */
+    val canUseRepository: Boolean get() = OAuthScopes.canUseRepository(scopes)
 }
+
+/**
+ * True when [this] account keeps its journal in its personal space and has verified its public
+ * identity (`public_identity_did == did`), allowing it to authorize third-party OAuth apps for
+ * non-private collections and blob uploads.
+ */
+internal fun Account.canGrantThirdPartyCollections(): Boolean =
+    storageMode == AccountStorageMode.PERSONAL_SPACE_V1 && did != null && publicIdentityDid == did
 
 /** Answers `403 InsufficientScope` and returns `false` when [grant] only confirms the identity. */
 internal suspend fun ApplicationCall.allowOAuthRepositoryUse(grant: OAuthGrant): Boolean {
@@ -257,18 +281,84 @@ internal suspend fun ApplicationCall.allowOAuthRepositoryUse(grant: OAuthGrant):
 }
 
 /**
- * Lets LogDate sessions write anything they own. An OAuth app needs `transition:generic` and may
- * only write a collection that is open to apps.
+ * Checks whether an OAuth app may read [collection] on [principal]'s account.
+ *
+ * Returns `true` when the read may proceed. Returns `false` after either sending `403
+ * InsufficientScope` (when the grant lacks scope for [collection]) or calling [respondNotVisible]
+ * (when the collection is private or not open to apps).
+ */
+internal suspend fun ApplicationCall.allowOAuthRead(
+    principal: XrpcPrincipal,
+    collection: String,
+    openCollections: Set<String>,
+    respondNotVisible: suspend ApplicationCall.() -> Unit,
+): Boolean {
+    val grant = principal.oauth ?: return true
+    if (!allowOAuthRepositoryUse(grant)) return false
+    if (OAuthScopes.isNeverOpen(collection)) {
+        respondNotVisible()
+        return false
+    }
+    if (!principal.account.canGrantThirdPartyCollections() && !OAuthScopes.isOpenToApps(collection, openCollections)) {
+        respondNotVisible()
+        return false
+    }
+    if (!OAuthScopes.allowsRepoRead(grant.scopes, collection)) {
+        respond(
+            HttpStatusCode.Forbidden,
+            PdsErrorResponse("InsufficientScope", "This app's grant does not permit reading $collection"),
+        )
+        return false
+    }
+    return true
+}
+
+/**
+ * Lets LogDate sessions write anything they own. An OAuth app may never touch LogDate journal
+ * collections (`studio.hypertext.logdate.*` or `app.logdate.*`), and otherwise needs both an
+ * eligible account/collection and a matching `transition:generic` or `repo:` scope covering [action].
  */
 internal suspend fun ApplicationCall.allowOAuthWrite(
     principal: XrpcPrincipal,
     collection: String,
     openCollections: Set<String>,
+    action: OAuthRepoAction = OAuthRepoAction.CREATE,
 ): Boolean {
     val grant = principal.oauth ?: return true
     if (!allowOAuthRepositoryUse(grant)) return false
-    if (OAuthScopes.isOpenToApps(collection, openCollections)) return true
-    respond(HttpStatusCode.Forbidden, PdsErrorResponse("Forbidden", "Apps signed in through OAuth cannot write to this collection"))
+    if (OAuthScopes.isNeverOpen(collection)) {
+        respond(HttpStatusCode.Forbidden, PdsErrorResponse("Forbidden", "Apps signed in through OAuth cannot write to this collection"))
+        return false
+    }
+    if (!principal.account.canGrantThirdPartyCollections() && !OAuthScopes.isOpenToApps(collection, openCollections)) {
+        respond(HttpStatusCode.Forbidden, PdsErrorResponse("Forbidden", "Apps signed in through OAuth cannot write to this collection"))
+        return false
+    }
+    if (OAuthScopes.allowsRepoWrite(grant.scopes, collection, action)) return true
+    respond(
+        HttpStatusCode.Forbidden,
+        PdsErrorResponse("InsufficientScope", "This app's grant does not permit ${action.wireValue} on $collection"),
+    )
+    return false
+}
+
+/**
+ * Checks whether an OAuth app may upload a blob with [contentType] to [principal]'s account.
+ */
+internal suspend fun ApplicationCall.allowOAuthBlobUpload(
+    principal: XrpcPrincipal,
+    contentType: String,
+): Boolean {
+    val grant = principal.oauth ?: return true
+    if (!principal.account.canGrantThirdPartyCollections()) {
+        respondUploadsClosedToOAuthApps()
+        return false
+    }
+    if (OAuthScopes.allowsBlob(grant.scopes, contentType)) return true
+    respond(
+        HttpStatusCode.Forbidden,
+        PdsErrorResponse("InsufficientScope", "This app's grant does not permit uploading $contentType blobs"),
+    )
     return false
 }
 

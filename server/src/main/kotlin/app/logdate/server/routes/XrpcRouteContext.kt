@@ -41,6 +41,7 @@ internal class XrpcRouteContext(
     val serviceProxy: AtprotoServiceProxy? = null,
     val preferencesStore: BlueskyPreferencesStore? = null,
     val appPasswordLogin: (suspend (String, String) -> SessionResponse?)? = null,
+    val maxBlobBytes: Long = MAX_SPACE_BLOB_BYTES,
 ) {
     val passwordRateLimiter = FixedWindowRateLimiter()
     val openCollections = OAuthScopes.requireOpenable(collectionsOpenToApps)

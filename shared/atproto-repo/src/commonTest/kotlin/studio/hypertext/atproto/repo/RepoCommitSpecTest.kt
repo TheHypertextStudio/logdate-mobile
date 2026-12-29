@@ -19,7 +19,9 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -37,12 +39,13 @@ class RepoCommitSpecTest {
     fun `commit revision is the TID for the time of the commit`() =
         runSuspend {
             val now = Instant.parse("2026-10-18T12:00:00.123456Z")
-            val engine = DefaultRepoEngine(InMemoryRepoBlockStore(), MutableClock(now))
+            val engine = DefaultRepoEngine(InMemoryRepoBlockStore(), MutableClock(now), clockId = 42)
 
             engine.putRecord(recordId("entry-1"), entry("one")).getOrThrow()
 
             val head = assertNotNull(engine.loadHead(repo).getOrThrow())
-            assertEquals(Tid.fromInstant(now), Tid.fromLong(head.revision))
+            assertEquals(Tid.fromInstant(now, clockId = 42), Tid.fromLong(head.revision))
+            assertEquals(42, Tid.fromLong(head.revision).clockId)
         }
 
     @Test
@@ -84,17 +87,96 @@ class RepoCommitSpecTest {
             val blockStore = InMemoryRepoBlockStore()
             // Revisions used to be a counter starting at 1. A clock at the Unix epoch produces
             // the same small numbers, which stands in for a repository written before TIDs.
-            val legacyEngine = DefaultRepoEngine(blockStore, MutableClock(Instant.fromEpochSeconds(0)))
+            val legacyEngine = DefaultRepoEngine(blockStore, MutableClock(Instant.fromEpochSeconds(0)), clockId = 0)
             repeat(3) { index -> legacyEngine.putRecord(recordId("legacy-$index"), entry("legacy")).getOrThrow() }
             val legacyHead = assertNotNull(blockStore.readHead(repo).getOrThrow())
             assertTrue(legacyHead.revision < 10)
 
             val now = Clock.System.now()
-            DefaultRepoEngine(blockStore, MutableClock(now)).putRecord(recordId("current"), entry("current")).getOrThrow()
+            DefaultRepoEngine(blockStore, MutableClock(now), clockId = 0).putRecord(recordId("current"), entry("current")).getOrThrow()
 
             val head = assertNotNull(blockStore.readHead(repo).getOrThrow())
             assertTrue(head.revision > legacyHead.revision)
             assertEquals(Tid.fromInstant(now), Tid.fromLong(head.revision))
+        }
+
+    @Test
+    fun `default repo engine generates random 10-bit clock ids and valid tid record keys`() =
+        runSuspend {
+            val now = Instant.parse("2026-10-18T12:00:00.123456Z")
+            val observedClockIds = mutableSetOf<Int>()
+            repeat(12) {
+                val engine = DefaultRepoEngine(InMemoryRepoBlockStore(), MutableClock(now))
+                val created = engine.createRecord(repo, collection, entry("auto")).getOrThrow()
+                val keyTid = Tid.require(created.uri.recordKey.toString())
+                assertTrue(keyTid.clockId in 0..1023)
+                observedClockIds += keyTid.clockId
+                assertNotNull(created.commit)
+            }
+            assertTrue(observedClockIds.size > 1, "Expected per-instance random clockId across engines, got $observedClockIds")
+        }
+
+    @Test
+    fun `applyWrites commits atomically and rejects swapCommit mismatch without partial writes`() =
+        runSuspend {
+            val blockStore = InMemoryRepoBlockStore()
+            val engine = DefaultRepoEngine(blockStore)
+            val initial = engine.createRecord(repo, collection, entry("initial"), RecordKey.require("k1")).getOrThrow()
+            val initialCommit = assertNotNull(initial.commit).cid.toString()
+
+            val failed =
+                engine.applyWrites(
+                    repo = repo,
+                    writes =
+                        listOf(
+                            RepoWriteOp.Create(collection, entry("should-not-exist"), RecordKey.require("k2")),
+                            RepoWriteOp.Delete(collection, RecordKey.require("k1")),
+                        ),
+                    swapCommit = "bafyreifaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                )
+            assertIs<InvalidSwapException>(failed.exceptionOrNull())
+            assertNotNull(engine.getRecord(recordId("k1")).getOrThrow())
+            assertNull(engine.getRecord(recordId("k2")).getOrThrow())
+
+            val commitsBefore = engine.listCommits(repo).getOrThrow().size
+            val applied =
+                engine
+                    .applyWrites(
+                        repo = repo,
+                        writes =
+                            listOf(
+                                RepoWriteOp.Create(collection, entry("created"), RecordKey.require("k2")),
+                                RepoWriteOp.Update(collection, RecordKey.require("k1"), entry("updated")),
+                                RepoWriteOp.Delete(collection, RecordKey.require("missing")),
+                            ),
+                        swapCommit = initialCommit,
+                    ).getOrThrow()
+            assertEquals(commitsBefore + 1, engine.listCommits(repo).getOrThrow().size)
+            assertNotNull(applied.commit)
+            assertEquals(3, applied.results.size)
+            assertIs<RepoWriteOpResult.Created>(applied.results[0])
+            assertIs<RepoWriteOpResult.Updated>(applied.results[1])
+            assertIs<RepoWriteOpResult.Deleted>(applied.results[2])
+            assertEquals(
+                "updated",
+                engine
+                    .getRecord(recordId("k1"))
+                    .getOrThrow()
+                    ?.value
+                    ?.get("text")
+                    ?.jsonPrimitive
+                    ?.content,
+            )
+            assertEquals(
+                "created",
+                engine
+                    .getRecord(recordId("k2"))
+                    .getOrThrow()
+                    ?.value
+                    ?.get("text")
+                    ?.jsonPrimitive
+                    ?.content,
+            )
         }
 
     @Test

@@ -9,18 +9,23 @@ import io.github.smiley4.ktoropenapi.post
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.request.contentType
 import io.ktor.server.request.header
-import io.ktor.server.request.receive
+import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.Route
+import io.ktor.utils.io.readAvailable
 import studio.hypertext.atproto.identity.AtprotoDid
 import studio.hypertext.atproto.pds.GetBlobRequest
 import studio.hypertext.atproto.pds.PdsErrorResponse
 import studio.hypertext.atproto.pds.UploadBlobRequest
 import studio.hypertext.atproto.repo.Cid
+import java.io.ByteArrayOutputStream
+
+private const val UPLOAD_CHUNK_BYTES = 64 * 1024
 
 internal fun Route.xrpcBlobRoutes(context: XrpcRouteContext) {
     registerXrpcUploadBlob(context)
@@ -46,19 +51,6 @@ private fun Route.registerXrpcUploadBlob(context: XrpcRouteContext) {
                     oauthNonceService = oauthNonceService,
                     publicOrigin = publicOrigin,
                 ) ?: return@post
-            if (principal.oauth != null) return@post call.respondUploadsClosedToOAuthApps()
-            val repoDid =
-                principal.account.did
-                    ?.let(AtprotoDid::parse)
-                    ?.getOrNull()
-            if (repoDid == null) {
-                call.respond(
-                    HttpStatusCode.BadRequest,
-                    PdsErrorResponse("InvalidRequest", "Authenticated account does not have a valid DID"),
-                )
-                return@post
-            }
-            val body = call.receive<ByteArray>()
             val contentType =
                 call.request
                     .header(HttpHeaders.ContentType)
@@ -70,6 +62,35 @@ private fun Route.registerXrpcUploadBlob(context: XrpcRouteContext) {
                         .takeIf(String::isNotBlank)
                     ?: ContentType.Application.OctetStream
                         .toString()
+            if (!call.allowOAuthBlobUpload(principal, contentType)) return@post
+            val repoDid =
+                principal.account.did
+                    ?.let(AtprotoDid::parse)
+                    ?.getOrNull()
+            if (repoDid == null) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    PdsErrorResponse("InvalidRequest", "Authenticated account does not have a valid DID"),
+                )
+                return@post
+            }
+            val declaredLengthHeader = call.request.header(HttpHeaders.ContentLength)
+            if (declaredLengthHeader != null) {
+                val declaredLength = declaredLengthHeader.trim().toLongOrNull()
+                if (declaredLength == null || declaredLength < 0L) {
+                    call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid Content-Length"))
+                    return@post
+                }
+                if (declaredLength > maxBlobBytes) {
+                    call.respondBlobTooLarge(maxBlobBytes)
+                    return@post
+                }
+            }
+            val body =
+                call.readBoundedBlobBytes(maxBlobBytes) ?: run {
+                    call.respondBlobTooLarge(maxBlobBytes)
+                    return@post
+                }
             val result =
                 withAccountWriteOrigin(principal.account.id, principal.account.identityEpoch) {
                     pdsBlobService.uploadBlob(
@@ -85,6 +106,25 @@ private fun Route.registerXrpcUploadBlob(context: XrpcRouteContext) {
             call.respondForBlobError(result.exceptionOrNull())
         }
     }
+}
+
+private suspend fun ApplicationCall.readBoundedBlobBytes(limit: Long): ByteArray? {
+    val channel = receiveChannel()
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(UPLOAD_CHUNK_BYTES)
+    var total = 0L
+    while (true) {
+        val count = channel.readAvailable(buffer, 0, buffer.size)
+        if (count < 0) break
+        total += count
+        if (total > limit) return null
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
+}
+
+private suspend fun ApplicationCall.respondBlobTooLarge(maxBlobBytes: Long) {
+    respond(HttpStatusCode.PayloadTooLarge, PdsErrorResponse("BlobTooLarge", "Blobs can be at most $maxBlobBytes bytes"))
 }
 
 private fun Route.registerXrpcGetBlob(context: XrpcRouteContext) {

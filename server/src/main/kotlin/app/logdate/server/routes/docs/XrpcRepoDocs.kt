@@ -1,6 +1,7 @@
 package app.logdate.server.routes.docs
 
 import app.logdate.server.openapi.ApiTags
+import app.logdate.server.routes.ApplyWritesInput
 import app.logdate.server.routes.CreateRecordInput
 import app.logdate.server.routes.DeleteRecordInput
 import app.logdate.server.routes.ErrorCase
@@ -16,11 +17,16 @@ import app.logdate.server.routes.publicOperation
 import io.github.smiley4.ktoropenapi.config.RouteConfig
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import studio.hypertext.atproto.pds.ApplyWriteOp
+import studio.hypertext.atproto.pds.ApplyWriteResult
+import studio.hypertext.atproto.pds.ApplyWritesResponse
 import studio.hypertext.atproto.pds.BlobRef
 import studio.hypertext.atproto.pds.CidLink
-import studio.hypertext.atproto.pds.EmptyPdsResponse
+import studio.hypertext.atproto.pds.CommitMeta
+import studio.hypertext.atproto.pds.DeleteRecordResponse
 import studio.hypertext.atproto.pds.GetLatestCommitResponse
 import studio.hypertext.atproto.pds.GetRepoStatusResponse
+import studio.hypertext.atproto.pds.ListBlobsResponse
 import studio.hypertext.atproto.pds.ListRecordsResponse
 import studio.hypertext.atproto.pds.UploadBlobResponse
 import studio.hypertext.atproto.repo.Cid
@@ -204,6 +210,85 @@ internal object XrpcRepoDocs {
         response {
             ok("The repository's status.", GetRepoStatusResponse(did = did, active = true, rev = Tid.require(REV)))
             pdsError(HttpStatusCode.BadRequest, ErrorCase("InvalidRequest", "`did` is missing or malformed.", "did is required"))
+            authRequired()
+            pdsError(HttpStatusCode.Forbidden, closedToOAuthApps)
+            pdsError(HttpStatusCode.NotFound, repoNotFound)
+            notConfigured()
+        }
+    }
+
+    val listBlobs: RouteConfig.() -> Unit = {
+        bearerOrDpopOperation(
+            "listBlobs",
+            ApiTags.XRPC,
+            "List repository blobs",
+            """
+            `com.atproto.sync.listBlobs`. Lists blob CIDs referenced by records in the repository, optionally
+            since a revision (`since`). Only the account's own LogDate session may call this today; apps signed
+            in through OAuth receive `403`.
+            """,
+        )
+        request {
+            didParameter()
+            queryParameter<String>("since") {
+                description = "Optional revision (TID) to list blobs referenced since."
+                required = false
+                example("Example") { value = REV }
+            }
+            queryParameter<Int>("limit") {
+                description = "CIDs per page. Defaults to 500; clamped to 1…1000."
+                required = false
+                example("Example") { value = 500 }
+            }
+            queryParameter<String>("cursor") {
+                description = "The `cursor` from the previous page."
+                required = false
+                example("Example") { value = CID }
+            }
+        }
+        response {
+            ok(
+                "A page of blob CIDs.",
+                ListBlobsResponse(cids = listOf(Cid.require(CID))),
+            )
+            pdsError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("InvalidRequest", "`did` or `since` is missing or malformed.", "Invalid did or since"),
+            )
+            authRequired()
+            pdsError(HttpStatusCode.Forbidden, closedToOAuthApps)
+            pdsError(HttpStatusCode.NotFound, repoNotFound)
+            notConfigured()
+        }
+    }
+
+    val getBlocks: RouteConfig.() -> Unit = {
+        bearerOrDpopOperation(
+            "getBlocks",
+            ApiTags.XRPC,
+            "Get repository blocks",
+            """
+            `com.atproto.sync.getBlocks`. Fetches specific repository blocks by CID encoded as a CAR archive.
+            Only the account's own LogDate session may call this today; apps signed in through OAuth receive `403`.
+            """,
+        )
+        request {
+            didParameter()
+            queryParameter<List<String>>("cids") {
+                description = "One or more block CIDs to include in the returned CAR archive."
+                required = true
+            }
+        }
+        response {
+            code(HttpStatusCode.OK) {
+                description = "A CAR archive holding the requested blocks."
+                body(binarySchema()) { mediaTypes(ContentType.parse("application/vnd.ipld.car")) }
+            }
+            pdsError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("InvalidRequest", "`did` or `cids` is missing or malformed.", "Valid did and cids are required"),
+                ErrorCase("BlockNotFound", "None of the requested blocks exist in the repository.", "Requested blocks were not found"),
+            )
             authRequired()
             pdsError(HttpStatusCode.Forbidden, closedToOAuthApps)
             pdsError(HttpStatusCode.NotFound, repoNotFound)
@@ -424,7 +509,10 @@ internal object XrpcRepoDocs {
             )
         }
         response {
-            ok("The record is gone. The body is an empty object.", EmptyPdsResponse())
+            ok(
+                "The record is gone. Returns the resulting commit metadata when present.",
+                DeleteRecordResponse(commit = CommitMeta(cid = Cid.require(COMMIT_CID), rev = Tid.require(REV))),
+            )
             pdsError(
                 HttpStatusCode.BadRequest,
                 ErrorCase(
@@ -432,6 +520,53 @@ internal object XrpcRepoDocs {
                     "The repo is unknown or not yours to write. A body that is not valid JSON for this method answers `400` with an empty body instead.",
                     "Invalid repo",
                 ),
+                invalidSwap,
+            )
+            authRequired()
+            pdsError(HttpStatusCode.Forbidden, repoMismatch, insufficientScope, closedCollection)
+            notConfigured()
+        }
+    }
+
+    val applyWrites: RouteConfig.() -> Unit = {
+        bearerOrDpopOperation(
+            "applyWrites",
+            ApiTags.XRPC,
+            "Apply a batch of record writes",
+            """
+            `com.atproto.repo.applyWrites`. Applies a batch of create, update, and delete operations to your
+            repository atomically. When `swapCommit` is set, the entire batch fails with `InvalidSwap` if the
+            current commit CID does not match it. Every operation is checked against the caller's OAuth scope
+            before any write executes, and private LogDate journal collections remain permanently blocked from
+            third-party OAuth apps.
+            """,
+        )
+        request {
+            jsonBody(
+                ApplyWritesInput(
+                    repo = DocExamples.DID,
+                    writes =
+                        listOf(
+                            ApplyWriteOp.Create(collection = Nsid.require(COLLECTION), value = record),
+                        ),
+                ),
+                "The repository, ordered write operations, and optional `validate` / `swapCommit` guards.",
+            )
+        }
+        response {
+            ok(
+                "The batch was committed.",
+                ApplyWritesResponse(
+                    commit = CommitMeta(cid = Cid.require(COMMIT_CID), rev = Tid.require(REV)),
+                    results =
+                        listOf(
+                            ApplyWriteResult.CreateResult(uri = recordUri, cid = CID, validationStatus = RepoValidationStatus.VALID),
+                        ),
+                ),
+            )
+            pdsError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("InvalidRequest", "The repo or one of the write operations is invalid.", "Invalid repo"),
                 invalidSwap,
             )
             authRequired()
@@ -476,8 +611,16 @@ internal object XrpcRepoDocs {
                     "Authenticated account does not have a valid DID",
                 ),
             )
+            pdsError(
+                HttpStatusCode.PayloadTooLarge,
+                ErrorCase(
+                    "BlobTooLarge",
+                    "The uploaded body exceeds the maximum allowed blob size (100 MiB).",
+                    "Blobs can be at most 104857600 bytes",
+                ),
+            )
             authRequired()
-            pdsError(HttpStatusCode.Forbidden, uploadsClosed)
+            pdsError(HttpStatusCode.Forbidden, uploadsClosed, insufficientScope)
             notConfigured()
         }
     }
