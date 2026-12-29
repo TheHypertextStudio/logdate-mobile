@@ -1,6 +1,7 @@
 package app.logdate.space.adoption
 
 import app.logdate.lexicon.app.logdate.crypto.Sealed
+import app.logdate.space.SealedRecordCodec
 import dev.whyoleg.cryptography.CryptographyProvider
 import dev.whyoleg.cryptography.algorithms.SHA256
 import kotlinx.serialization.json.JsonObject
@@ -17,7 +18,11 @@ internal object IdentityAdoptionWire {
     fun envelope(value: JsonObject): Sealed {
         check(value.keys == fields)
         check((value["\$type"] as? JsonPrimitive)?.let { it.isString && it.content == Sealed.TYPE } == true)
-        check((value["version"] as? JsonPrimitive)?.let { !it.isString && it.longOrNull == 1L } == true)
+        check(
+            (value["version"] as? JsonPrimitive)?.let {
+                !it.isString && (it.longOrNull == SealedRecordCodec.LEGACY_VERSION || it.longOrNull == SealedRecordCodec.CURRENT_VERSION)
+            } == true,
+        )
         check((value["keyId"] as? JsonPrimitive)?.isString == true)
         IdentityAdoptionEncoding.encode(value)
         return LexiconData.json.decodeFromJsonElement(Sealed.serializer(), value)
