@@ -312,7 +312,7 @@ class ComAtprotoSpaceRoutesTest {
                     createDpopProof(
                         keyPair = clientKey,
                         method = "GET",
-                        htu = "http://localhost$path",
+                        htu = "${env.oauthConfig.normalizedResource.trimEnd('/')}$path",
                         nonce = env.oauthNonceService.currentNonce(),
                         ath = env.oauthDpopVerifier.accessTokenHash(access),
                         jti = "com-space-proof-${seq++}",
@@ -391,7 +391,7 @@ class ComAtprotoSpaceRoutesTest {
                 createDpopProof(
                     keyPair = clientKey,
                     method = "GET",
-                    htu = "http://localhost/xrpc/com.atproto.space.getBlob",
+                    htu = "${env.oauthConfig.normalizedResource.trimEnd('/')}/xrpc/com.atproto.space.getBlob",
                     nonce = env.oauthNonceService.currentNonce(),
                     ath = env.oauthDpopVerifier.accessTokenHash(access),
                     jti = "blob-download-proof",

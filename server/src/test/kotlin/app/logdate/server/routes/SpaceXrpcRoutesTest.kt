@@ -31,6 +31,7 @@ import app.logdate.server.space.SpaceStore
 import app.logdate.server.space.SpaceUploadReservation
 import app.logdate.server.transfer.TransferLimits
 import app.logdate.shared.model.devices.DeviceLinkErrorCodes
+import app.logdate.space.SpaceRef
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -856,7 +857,7 @@ class SpaceXrpcRoutesTest {
             val bytes = ByteArray(600) { 4 }
             val cid = Cid.rawSha256(bytes).value
             runCatching { uploadBlob(token, space, bytes) }
-            val saved = assertNotNull(saving.getBlob(space, cid))
+            val saved = assertNotNull(saving.getBlob(SpaceRef.personal(did).uri, cid))
             assertContentEquals(bytes, env.blobStorage.getBlob(saved.storagePath), "the saved row's object survives")
             val read = getBlob(token, space, cid)
             assertEquals(HttpStatusCode.OK, read.status)
