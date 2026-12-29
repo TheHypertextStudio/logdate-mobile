@@ -14,14 +14,7 @@
       "author": "did:plc:owner",
       "space": "at://did:plc:owner/space/app.logdate.space.personal/self",
       "nonce": "a0a1a2a3a4a5a6a7a8a9aaab",
-      "payload": {
-        "collection": "app.logdate.journal.entry",
-        "rkey": "3k2a",
-        "record": {
-          "$type": "app.logdate.journal.entry",
-          "text": "Pancakes at the lake"
-        }
-      },
+      "payload": {"collection":"app.logdate.journal.entry","rkey":"3k2a","record":{"$type":"app.logdate.journal.entry","text":"Pancakes at the lake"}},
       "expand": [],
       "keyId": "rjbotc7k4vxiy",
       "sealedRkey": "n4mi5n4etheqzgucpsng6icwjf",
@@ -37,17 +30,7 @@
         "sha256": "6a390ec01e9acdfa27db62edf59482cda87c7f99c0b53b723a96fc485694449c",
         "hex": "326d4bab3add6f215ef65fbe2baf3f308793f90c9ddf58019c8e06fe6f02a2a58947e4113204f03115195ee06e08698981e0c793a693b536b94c6af9ff4749c882b1d7ed6fd5d0bb82013dbb2f145f0dfac73e6cad91df24decb46dd8fdf228e05b17a05ecd5eeef2ed1fd7c9f477d812f09d12bdc5b08347812054b0c50ba382fd2c929e29baeff877d32504356e7fb5c6cb28a5f24ba931cfe1eb65d5ed9970d0e6e4e79fc75ab7c1c5f06bb944363f57e78ad379337957cfbb96b840d94d48fb84aab6ec24029659db2d57de8c1f3b8d8d011b6b64a25094af063f7e075624e3aced79843a349c4542164b65cb0839fa4cfd6cd6e98897ec4d40ce858b877e66f4e00ac041995bb929edc5a7cf411342e43b8d96bc9044544ee5706c7913bbec51625924c83e5236e0c7b3ca367f68194a90a8804846d806bf514d0bb80cb540b3681e1e76da4ce9b5fba4cd891970fc08e62e0ff4743463fda3f66054fc95067fa0a48619fc1113177a450e01774714131b6577156be26080caf484a21af69bb216f68ad553a0b59f488681b0977649b03cdf133f94efea7052ec1d7fe87248b373ba1b7eb8c46d982391859647652ccd0c1591ac781dec13c645e4278697184296e0916541dac798771a9e0ed54fd2956b4247cf6fe893f479c25c1313ccc761ec041a23a99f3a3f6878a54162dab582b6c8b2e7f73f29731deaa713ca0233223fe97b733505affd21af3f0e130"
       },
-      "envelope": {
-        "$type": "app.logdate.crypto.sealed",
-        "version": 1,
-        "keyId": "rjbotc7k4vxiy",
-        "nonce": {
-          "$bytes": "oKGio6Slpqeoqaqr"
-        },
-        "ciphertext": {
-          "$bytes": "Mm1LqzrdbyFe9l++K68/MIeT+Qyd31gBnI4G/m8CoqWJR+QRMgTwMRUZXuBuCGmJgeDHk6aTtTa5TGr5/0dJyIKx1+1v1dC7ggE9uy8UXw36xz5srZHfJN7LRt2P3yKOBbF6BezV7u8u0f18n0d9gS8J0SvcWwg0eBIFSwxQujgv0skp4puu/4d9MlBDVuf7XGyyil8kupMc/h62XV7Zlw0Obk55/HWrfBxfBruUQ2P1fnitN5M3lXz7uWuEDZTUj7hKq27CQCllnbLVfejB87jY0BG2tkolCUrwY/fgdWJOOs7XmEOjScRUIWS2XLCDn6TP1s1umIl+xNQM6Fi4d+ZvTgCsBBmVu5Ke3Fp89BE0LkO42WvJBEVE7lcGx5E7vsUWJZJMg+Ujbgx7PKNn9oGUqQqIBIRtgGv1FNC7gMtUCzaB4edtpM6bX7pM2JGXD8COYuD/R0NGP9o/ZgVPyVBn+gpIYZ/BETF3pFDgF3RxQTG2V3FWviYIDK9ISiGvabshb2itVToLWfSIaBsJd2SbA83xM/lO/qcFLsHX/ockizc7obfrjEbZgjkYWWR2UszQwVkax4HewTxkXkJ4aXGEKW4JFlQdrHmHcang7VT9KVa0JHz2/ok/R5wlwTE8zHYewEGiOpnzo/aHilQWLatYK2yLLn9z8pcx3qpxPKAjMiP+l7czUFr/0hrz8OEw"
-        }
-      },
+      "envelope": {"$type":"app.logdate.crypto.sealed","version":1,"keyId":"rjbotc7k4vxiy","nonce":{"$bytes":"oKGio6Slpqeoqaqr"},"ciphertext":{"$bytes":"Mm1LqzrdbyFe9l++K68/MIeT+Qyd31gBnI4G/m8CoqWJR+QRMgTwMRUZXuBuCGmJgeDHk6aTtTa5TGr5/0dJyIKx1+1v1dC7ggE9uy8UXw36xz5srZHfJN7LRt2P3yKOBbF6BezV7u8u0f18n0d9gS8J0SvcWwg0eBIFSwxQujgv0skp4puu/4d9MlBDVuf7XGyyil8kupMc/h62XV7Zlw0Obk55/HWrfBxfBruUQ2P1fnitN5M3lXz7uWuEDZTUj7hKq27CQCllnbLVfejB87jY0BG2tkolCUrwY/fgdWJOOs7XmEOjScRUIWS2XLCDn6TP1s1umIl+xNQM6Fi4d+ZvTgCsBBmVu5Ke3Fp89BE0LkO42WvJBEVE7lcGx5E7vsUWJZJMg+Ujbgx7PKNn9oGUqQqIBIRtgGv1FNC7gMtUCzaB4edtpM6bX7pM2JGXD8COYuD/R0NGP9o/ZgVPyVBn+gpIYZ/BETF3pFDgF3RxQTG2V3FWviYIDK9ISiGvabshb2itVToLWfSIaBsJd2SbA83xM/lO/qcFLsHX/ockizc7obfrjEbZgjkYWWR2UszQwVkax4HewTxkXkJ4aXGEKW4JFlQdrHmHcang7VT9KVa0JHz2/ok/R5wlwTE8zHYewEGiOpnzo/aHilQWLatYK2yLLn9z8pcx3qpxPKAjMiP+l7czUFr/0hrz8OEw"}},
       "refusedEnvelopes": [
         {
           "name": "opened for another author",
@@ -67,55 +50,31 @@
         },
         {
           "name": "envelope version 2",
-          "envelope": {
-            "version": 2
-          }
+          "envelope": {"version":2}
         },
         {
           "name": "sealed with another key",
-          "envelope": {
-            "keyId": "aaaaaaaaaaaaa"
-          }
+          "envelope": {"keyId":"aaaaaaaaaaaaa"}
         },
         {
           "name": "nonce of 11 bytes",
-          "envelope": {
-            "nonce": {
-              "$bytes": "oKGio6Slpqeoqao="
-            }
-          }
+          "envelope": {"nonce":{"$bytes":"oKGio6Slpqeoqao="}}
         },
         {
           "name": "flipped nonce bit",
-          "envelope": {
-            "nonce": {
-              "$bytes": "oaGio6Slpqeoqaqr"
-            }
-          }
+          "envelope": {"nonce":{"$bytes":"oaGio6Slpqeoqaqr"}}
         },
         {
           "name": "flipped ciphertext bit",
-          "envelope": {
-            "ciphertext": {
-              "$bytes": "Mm1LqzrdbyFe9l++K68/MIeT+Qyd31gBnI4G/m8CoqWJR+QRMgTwMRUZXuBuCGmJgeDHk6aTtTa5TGr5/0dJyIKx1+1v1dC7ggE9uy8UXw36xz5srZHfJN7LRt2P3yKOBbF6Be3V7u8u0f18n0d9gS8J0SvcWwg0eBIFSwxQujgv0skp4puu/4d9MlBDVuf7XGyyil8kupMc/h62XV7Zlw0Obk55/HWrfBxfBruUQ2P1fnitN5M3lXz7uWuEDZTUj7hKq27CQCllnbLVfejB87jY0BG2tkolCUrwY/fgdWJOOs7XmEOjScRUIWS2XLCDn6TP1s1umIl+xNQM6Fi4d+ZvTgCsBBmVu5Ke3Fp89BE0LkO42WvJBEVE7lcGx5E7vsUWJZJMg+Ujbgx7PKNn9oGUqQqIBIRtgGv1FNC7gMtUCzaB4edtpM6bX7pM2JGXD8COYuD/R0NGP9o/ZgVPyVBn+gpIYZ/BETF3pFDgF3RxQTG2V3FWviYIDK9ISiGvabshb2itVToLWfSIaBsJd2SbA83xM/lO/qcFLsHX/ockizc7obfrjEbZgjkYWWR2UszQwVkax4HewTxkXkJ4aXGEKW4JFlQdrHmHcang7VT9KVa0JHz2/ok/R5wlwTE8zHYewEGiOpnzo/aHilQWLatYK2yLLn9z8pcx3qpxPKAjMiP+l7czUFr/0hrz8OEw"
-            }
-          }
+          "envelope": {"ciphertext":{"$bytes":"Mm1LqzrdbyFe9l++K68/MIeT+Qyd31gBnI4G/m8CoqWJR+QRMgTwMRUZXuBuCGmJgeDHk6aTtTa5TGr5/0dJyIKx1+1v1dC7ggE9uy8UXw36xz5srZHfJN7LRt2P3yKOBbF6Be3V7u8u0f18n0d9gS8J0SvcWwg0eBIFSwxQujgv0skp4puu/4d9MlBDVuf7XGyyil8kupMc/h62XV7Zlw0Obk55/HWrfBxfBruUQ2P1fnitN5M3lXz7uWuEDZTUj7hKq27CQCllnbLVfejB87jY0BG2tkolCUrwY/fgdWJOOs7XmEOjScRUIWS2XLCDn6TP1s1umIl+xNQM6Fi4d+ZvTgCsBBmVu5Ke3Fp89BE0LkO42WvJBEVE7lcGx5E7vsUWJZJMg+Ujbgx7PKNn9oGUqQqIBIRtgGv1FNC7gMtUCzaB4edtpM6bX7pM2JGXD8COYuD/R0NGP9o/ZgVPyVBn+gpIYZ/BETF3pFDgF3RxQTG2V3FWviYIDK9ISiGvabshb2itVToLWfSIaBsJd2SbA83xM/lO/qcFLsHX/ockizc7obfrjEbZgjkYWWR2UszQwVkax4HewTxkXkJ4aXGEKW4JFlQdrHmHcang7VT9KVa0JHz2/ok/R5wlwTE8zHYewEGiOpnzo/aHilQWLatYK2yLLn9z8pcx3qpxPKAjMiP+l7czUFr/0hrz8OEw"}}
         },
         {
           "name": "flipped authentication tag bit",
-          "envelope": {
-            "ciphertext": {
-              "$bytes": "Mm1LqzrdbyFe9l++K68/MIeT+Qyd31gBnI4G/m8CoqWJR+QRMgTwMRUZXuBuCGmJgeDHk6aTtTa5TGr5/0dJyIKx1+1v1dC7ggE9uy8UXw36xz5srZHfJN7LRt2P3yKOBbF6BezV7u8u0f18n0d9gS8J0SvcWwg0eBIFSwxQujgv0skp4puu/4d9MlBDVuf7XGyyil8kupMc/h62XV7Zlw0Obk55/HWrfBxfBruUQ2P1fnitN5M3lXz7uWuEDZTUj7hKq27CQCllnbLVfejB87jY0BG2tkolCUrwY/fgdWJOOs7XmEOjScRUIWS2XLCDn6TP1s1umIl+xNQM6Fi4d+ZvTgCsBBmVu5Ke3Fp89BE0LkO42WvJBEVE7lcGx5E7vsUWJZJMg+Ujbgx7PKNn9oGUqQqIBIRtgGv1FNC7gMtUCzaB4edtpM6bX7pM2JGXD8COYuD/R0NGP9o/ZgVPyVBn+gpIYZ/BETF3pFDgF3RxQTG2V3FWviYIDK9ISiGvabshb2itVToLWfSIaBsJd2SbA83xM/lO/qcFLsHX/ockizc7obfrjEbZgjkYWWR2UszQwVkax4HewTxkXkJ4aXGEKW4JFlQdrHmHcang7VT9KVa0JHz2/ok/R5wlwTE8zHYewEGiOpnzo/aHilQWLatYK2yLLn9z8pcx3qpxPKAjMiP+l7czUFr/0hrz8OEx"
-            }
-          }
+          "envelope": {"ciphertext":{"$bytes":"Mm1LqzrdbyFe9l++K68/MIeT+Qyd31gBnI4G/m8CoqWJR+QRMgTwMRUZXuBuCGmJgeDHk6aTtTa5TGr5/0dJyIKx1+1v1dC7ggE9uy8UXw36xz5srZHfJN7LRt2P3yKOBbF6BezV7u8u0f18n0d9gS8J0SvcWwg0eBIFSwxQujgv0skp4puu/4d9MlBDVuf7XGyyil8kupMc/h62XV7Zlw0Obk55/HWrfBxfBruUQ2P1fnitN5M3lXz7uWuEDZTUj7hKq27CQCllnbLVfejB87jY0BG2tkolCUrwY/fgdWJOOs7XmEOjScRUIWS2XLCDn6TP1s1umIl+xNQM6Fi4d+ZvTgCsBBmVu5Ke3Fp89BE0LkO42WvJBEVE7lcGx5E7vsUWJZJMg+Ujbgx7PKNn9oGUqQqIBIRtgGv1FNC7gMtUCzaB4edtpM6bX7pM2JGXD8COYuD/R0NGP9o/ZgVPyVBn+gpIYZ/BETF3pFDgF3RxQTG2V3FWviYIDK9ISiGvabshb2itVToLWfSIaBsJd2SbA83xM/lO/qcFLsHX/ockizc7obfrjEbZgjkYWWR2UszQwVkax4HewTxkXkJ4aXGEKW4JFlQdrHmHcang7VT9KVa0JHz2/ok/R5wlwTE8zHYewEGiOpnzo/aHilQWLatYK2yLLn9z8pcx3qpxPKAjMiP+l7czUFr/0hrz8OEx"}}
         },
         {
           "name": "ciphertext that is not a sealed size",
-          "envelope": {
-            "ciphertext": {
-              "$bytes": "Mm1LqzrdbyFe9l++K68/MIeT+Qyd31gBnI4G/m8CoqWJR+QRMgTwMRUZXuBuCGmJgeDHk6aTtTa5TGr5/0dJyIKx1+1v1dC7ggE9uy8UXw36xz5srZHfJN7LRt2P3yKOBbF6BezV7u8u0f18n0d9gS8J0SvcWwg0eBIFSwxQujgv0skp4puu/4d9MlBDVuf7XGyyil8kupMc/h62XV7Zlw0Obk55/HWrfBxfBruUQ2P1fnitN5M3lXz7uWuEDZTUj7hKq27CQCllnbLVfejB87jY0BG2tkolCUrwY/fgdWJOOs7XmEOjScRUIWS2XLCDn6TP1s1umIl+xNQM6Fi4d+ZvTgCsBBmVu5Ke3Fp89BE0LkO42WvJBEVE7lcGx5E7vsUWJZJMg+Ujbgx7PKNn9oGUqQqIBIRtgGv1FNC7gMtUCzaB4edtpM6bX7pM2JGXD8COYuD/R0NGP9o/ZgVPyVBn+gpIYZ/BETF3pFDgF3RxQTG2V3FWviYIDK9ISiGvabshb2itVToLWfSIaBsJd2SbA83xM/lO/qcFLsHX/ockizc7obfrjEbZgjkYWWR2UszQwVkax4HewTxkXkJ4aXGEKW4JFlQdrHmHcang7VT9KVa0JHz2/ok/R5wlwTE8zHYewEGiOpnzo/aHilQWLatYK2yLLn9z8pcx3qpxPKAjMiP+l7czUFr/0hrz8OE="
-            }
-          }
+          "envelope": {"ciphertext":{"$bytes":"Mm1LqzrdbyFe9l++K68/MIeT+Qyd31gBnI4G/m8CoqWJR+QRMgTwMRUZXuBuCGmJgeDHk6aTtTa5TGr5/0dJyIKx1+1v1dC7ggE9uy8UXw36xz5srZHfJN7LRt2P3yKOBbF6BezV7u8u0f18n0d9gS8J0SvcWwg0eBIFSwxQujgv0skp4puu/4d9MlBDVuf7XGyyil8kupMc/h62XV7Zlw0Obk55/HWrfBxfBruUQ2P1fnitN5M3lXz7uWuEDZTUj7hKq27CQCllnbLVfejB87jY0BG2tkolCUrwY/fgdWJOOs7XmEOjScRUIWS2XLCDn6TP1s1umIl+xNQM6Fi4d+ZvTgCsBBmVu5Ke3Fp89BE0LkO42WvJBEVE7lcGx5E7vsUWJZJMg+Ujbgx7PKNn9oGUqQqIBIRtgGv1FNC7gMtUCzaB4edtpM6bX7pM2JGXD8COYuD/R0NGP9o/ZgVPyVBn+gpIYZ/BETF3pFDgF3RxQTG2V3FWviYIDK9ISiGvabshb2itVToLWfSIaBsJd2SbA83xM/lO/qcFLsHX/ockizc7obfrjEbZgjkYWWR2UszQwVkax4HewTxkXkJ4aXGEKW4JFlQdrHmHcang7VT9KVa0JHz2/ok/R5wlwTE8zHYewEGiOpnzo/aHilQWLatYK2yLLn9z8pcx3qpxPKAjMiP+l7czUFr/0hrz8OE="}}
         }
       ]
     },
@@ -126,42 +85,8 @@
       "author": "did:plc:owner",
       "space": "at://did:plc:owner/space/app.logdate.space.personal/self",
       "nonce": "b0b1b2b3b4b5b6b7b8b9babb",
-      "payload": {
-        "collection": "app.logdate.journal.entry",
-        "rkey": "3k2b",
-        "record": {
-          "$type": "app.logdate.journal.entry",
-          "mood": -3,
-          "steps": 12345,
-          "createdMs": 5000000000123,
-          "tags": [
-            "lake",
-            "breakfast",
-            7
-          ],
-          "place": {
-            "name": "The lake",
-            "visits": {
-              "count": 2,
-              "lastYear": 2025
-            }
-          },
-          "thumbnail": {
-            "$bytes": "AQIDBAUGBwgJ"
-          },
-          "photo": {
-            "$link": "bafyreidpai6xycffexlsyxnuh653jnsg4ewa2czatzn6wos7nioh6zd2nm"
-          },
-          "text": ""
-        }
-      },
-      "expand": [
-        {
-          "path": "/record/text",
-          "repeat": "Pancakes at the lake. ",
-          "times": 3200
-        }
-      ],
+      "payload": {"collection":"app.logdate.journal.entry","rkey":"3k2b","record":{"$type":"app.logdate.journal.entry","mood":-3,"steps":12345,"createdMs":5000000000123,"tags":["lake","breakfast",7],"place":{"name":"The lake","visits":{"count":2,"lastYear":2025}},"thumbnail":{"$bytes":"AQIDBAUGBwgJ"},"photo":{"$link":"bafyreidpai6xycffexlsyxnuh653jnsg4ewa2czatzn6wos7nioh6zd2nm"},"text":""}},
+      "expand": [{"path":"/record/text","repeat":"Pancakes at the lake. ","times":3200}],
       "keyId": "rjbotc7k4vxiy",
       "sealedRkey": "ap6hv32266rmajaeifsuukhv5t",
       "dagCbor": {
@@ -183,14 +108,7 @@
       "author": "did:plc:owner",
       "space": "at:space/did:plc:owner/app.logdate.space.personal/self",
       "nonce": "c0c1c2c3c4c5c6c7c8c9cacb",
-      "payload": {
-        "collection": "app.logdate.journal.entry",
-        "rkey": "3k2a",
-        "record": {
-          "$type": "app.logdate.journal.entry",
-          "text": "Pancakes at the lake"
-        }
-      },
+      "payload": {"collection":"app.logdate.journal.entry","rkey":"3k2a","record":{"$type":"app.logdate.journal.entry","text":"Pancakes at the lake"}},
       "expand": [],
       "keyId": "rjbotc7k4vxiy",
       "sealedRkey": "n4mi5n4etheqzgucpsng6icwjf",
@@ -206,17 +124,7 @@
         "sha256": "3a35cc5348298c11eef1673670495d0b0af6cab0d0935187a3b061a11861f5c5",
         "hex": "7c678813c1201194f2eddb4201ddc726658f8bd8d2740b96642f730e560bff1c3dd6a919bb16733eaf49a3cdd9352bc0ca735f7760b21dcffd9d8490859a644af714c9365bd30c3355c5867d1d454e02fb6295cfca4d78bd41a70bdd7dd10d1190d8ea540343a32c908f3f4c38e6cf8ba60a2e9ea3f46f785efde997aea028376fed4d0bb160394bc2958b0526ca8c461d0184740a66b3e19fe01748c40c50246c2307aebf273015092ac9679076c18a7882e38eb1a80186b30abe78f8d9f22c29198f3ca66bb34dd93fea57de8bc5cb88a8e11713d8a1a15ce3df11e3ae6bdc03102e37f684a53d75bd6c34acda0649d6e53da1beaf39c38c1b24b0d371af29e082b8af1928c49ddeb96094312efba8d106291c270f2a5a8ff18f1d0cdb9c90700986a0596179b2aa1e016480754f641777725063c8c8936ed497be5acac8bd83106700f50a83a861d62ca12eb33e2f53941568472ef08d9cf9b5d4d13325968bc39a71f66efbb4daf957a19872fc472344bd80da548bcc12a6d24e1b6cba640f0ddfca2fc9536f17ade26c5b2935008ee98633f613876d765a55453c530d804800d223eba62eba144a0dc402cfe784c26166fb813dd71e57d381dc38e577ca260b7600a28fc16b0f760d56882159527170d239fd8fdadd1f4109af079249343c2e42467d97584b00e424bd3de830295cec0a2e869b21e8808147ef9361f667d039ac16deb4fdba078b65339029286d"
       },
-      "envelope": {
-        "$type": "app.logdate.crypto.sealed",
-        "version": 2,
-        "keyId": "rjbotc7k4vxiy",
-        "nonce": {
-          "$bytes": "wMHCw8TFxsfIycrL"
-        },
-        "ciphertext": {
-          "$bytes": "fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKSht"
-        }
-      },
+      "envelope": {"$type":"app.logdate.crypto.sealed","version":2,"keyId":"rjbotc7k4vxiy","nonce":{"$bytes":"wMHCw8TFxsfIycrL"},"ciphertext":{"$bytes":"fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKSht"}},
       "refusedEnvelopes": [
         {
           "name": "opened for another author",
@@ -236,61 +144,35 @@
         },
         {
           "name": "downgraded to envelope version 1",
-          "envelope": {
-            "version": 1
-          }
+          "envelope": {"version":1}
         },
         {
           "name": "unsupported envelope version 3",
-          "envelope": {
-            "version": 3
-          }
+          "envelope": {"version":3}
         },
         {
           "name": "sealed with another key",
-          "envelope": {
-            "keyId": "aaaaaaaaaaaaa"
-          }
+          "envelope": {"keyId":"aaaaaaaaaaaaa"}
         },
         {
           "name": "nonce of 11 bytes",
-          "envelope": {
-            "nonce": {
-              "$bytes": "wMHCw8TFxsfIyco="
-            }
-          }
+          "envelope": {"nonce":{"$bytes":"wMHCw8TFxsfIyco="}}
         },
         {
           "name": "flipped nonce bit",
-          "envelope": {
-            "nonce": {
-              "$bytes": "wcHCw8TFxsfIycrL"
-            }
-          }
+          "envelope": {"nonce":{"$bytes":"wcHCw8TFxsfIycrL"}}
         },
         {
           "name": "flipped ciphertext bit",
-          "envelope": {
-            "ciphertext": {
-              "$bytes": "fWeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKSht"
-            }
-          }
+          "envelope": {"ciphertext":{"$bytes":"fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVAJDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKSht"}}
         },
         {
           "name": "flipped authentication tag bit",
-          "envelope": {
-            "ciphertext": {
-              "$bytes": "fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKShs"
-            }
-          }
+          "envelope": {"ciphertext":{"$bytes":"fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKShs"}}
         },
         {
           "name": "ciphertext that is not a sealed size",
-          "envelope": {
-            "ciphertext": {
-              "$bytes": "fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKSg="
-            }
-          }
+          "envelope": {"ciphertext":{"$bytes":"fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKSg="}}
         }
       ]
     },
@@ -302,42 +184,8 @@
       "author": "did:plc:owner",
       "space": "at:space/did:plc:owner/app.logdate.space.personal/self",
       "nonce": "d0d1d2d3d4d5d6d7d8d9dadb",
-      "payload": {
-        "collection": "app.logdate.journal.entry",
-        "rkey": "3k2b",
-        "record": {
-          "$type": "app.logdate.journal.entry",
-          "mood": -3,
-          "steps": 12345,
-          "createdMs": 5000000000123,
-          "tags": [
-            "lake",
-            "breakfast",
-            7
-          ],
-          "place": {
-            "name": "The lake",
-            "visits": {
-              "count": 2,
-              "lastYear": 2025
-            }
-          },
-          "thumbnail": {
-            "$bytes": "AQIDBAUGBwgJ"
-          },
-          "photo": {
-            "$link": "bafyreidpai6xycffexlsyxnuh653jnsg4ewa2czatzn6wos7nioh6zd2nm"
-          },
-          "text": ""
-        }
-      },
-      "expand": [
-        {
-          "path": "/record/text",
-          "repeat": "Pancakes at the lake. ",
-          "times": 3200
-        }
-      ],
+      "payload": {"collection":"app.logdate.journal.entry","rkey":"3k2b","record":{"$type":"app.logdate.journal.entry","mood":-3,"steps":12345,"createdMs":5000000000123,"tags":["lake","breakfast",7],"place":{"name":"The lake","visits":{"count":2,"lastYear":2025}},"thumbnail":{"$bytes":"AQIDBAUGBwgJ"},"photo":{"$link":"bafyreidpai6xycffexlsyxnuh653jnsg4ewa2czatzn6wos7nioh6zd2nm"},"text":""}},
+      "expand": [{"path":"/record/text","repeat":"Pancakes at the lake. ","times":3200}],
       "keyId": "rjbotc7k4vxiy",
       "sealedRkey": "ap6hv32266rmajaeifsuukhv5t",
       "dagCbor": {

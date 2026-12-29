@@ -10,6 +10,7 @@ import app.logdate.server.space.SpaceQuota
 import app.logdate.server.space.SpaceQuotaExceededException
 import app.logdate.server.space.SpaceRecordWrite
 import app.logdate.server.space.recordCid
+import app.logdate.space.SpaceRef
 import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +44,7 @@ class SpaceStorePostgresTest {
         val owner: UUID,
     ) {
         val author = "did:plc:${owner.toString().replace("-", "").take(24)}"
-        val space = "at://$author/space/app.logdate.space.personal/self"
+        val space = SpaceRef.personal(author).uri
         val store = PostgreSQLSpaceStore()
 
         fun write(
