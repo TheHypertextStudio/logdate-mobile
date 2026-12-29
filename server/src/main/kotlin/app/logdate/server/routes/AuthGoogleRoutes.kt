@@ -51,14 +51,7 @@ internal fun Route.registerSignupGoogleRoute(
                 return@post
             }
             val (request, claims) = verifiedGoogleRequest(call, googleIdTokenVerifier, metrics) ?: return@post
-            if (googleRiscRepository?.isGoogleSignInDisabled(claims.subject) == true) {
-                return@post call.respondApiError(
-                    HttpStatusCode.Forbidden,
-                    GOOGLE_SIGNIN_DISABLED_CODE,
-                    GOOGLE_SIGNIN_DISABLED_MESSAGE,
-                    metrics,
-                )
-            }
+            if (call.rejectIfGoogleSignInDisabled(claims.subject, googleRiscRepository, metrics)) return@post
 
             val requestedOwnerId =
                 call.parseRequiredCanonicalOwnerId(request.requestedOwnerId, metrics)
@@ -127,14 +120,7 @@ internal fun Route.registerSigninGoogleRoute(
                 return@post
             }
             val (request, claims) = verifiedGoogleRequest(call, googleIdTokenVerifier, metrics) ?: return@post
-            if (googleRiscRepository?.isGoogleSignInDisabled(claims.subject) == true) {
-                return@post call.respondApiError(
-                    HttpStatusCode.Forbidden,
-                    GOOGLE_SIGNIN_DISABLED_CODE,
-                    GOOGLE_SIGNIN_DISABLED_MESSAGE,
-                    metrics,
-                )
-            }
+            if (call.rejectIfGoogleSignInDisabled(claims.subject, googleRiscRepository, metrics)) return@post
 
             val resolution =
                 resolveGoogleAccount(
@@ -175,6 +161,21 @@ internal fun Route.registerSigninGoogleRoute(
             metrics.recordOperation(METRIC_AUTH_SIGNIN_GOOGLE, System.currentTimeMillis() - start, success)
         }
     }
+}
+
+private suspend fun ApplicationCall.rejectIfGoogleSignInDisabled(
+    googleSub: String,
+    googleRiscRepository: GoogleRiscRepository?,
+    metrics: AuthMetricsRegistry,
+): Boolean {
+    if (googleRiscRepository?.isGoogleSignInDisabled(googleSub) != true) return false
+    respondApiError(
+        HttpStatusCode.Forbidden,
+        GOOGLE_SIGNIN_DISABLED_CODE,
+        GOOGLE_SIGNIN_DISABLED_MESSAGE,
+        metrics,
+    )
+    return true
 }
 
 private suspend fun verifiedGoogleRequest(

@@ -58,17 +58,13 @@ internal fun Route.registerTokenRefreshRoute(
                 return@post
             }
             val accountUuid = Uuid.parseOrNull(accountId)
-            if (accountUuid != null && googleRiscRepository != null) {
-                val issuedAtSeconds = tokenService.decodeTokenIssuedAtEpochSeconds(request.refreshToken)
-                val revokedBefore = googleRiscRepository.getSessionsRevokedBefore(accountUuid)
-                if (issuedAtSeconds != null && revokedBefore != null && Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore) {
-                    return@post call.respondApiError(
-                        HttpStatusCode.Unauthorized,
-                        "REFRESH_TOKEN_REVOKED",
-                        "Refresh token has been revoked",
-                        metrics,
-                    )
-                }
+            if (isRefreshTokenRevokedByRisc(accountUuid, request.refreshToken, tokenService, googleRiscRepository)) {
+                return@post call.respondApiError(
+                    HttpStatusCode.Unauthorized,
+                    "REFRESH_TOKEN_REVOKED",
+                    "Refresh token has been revoked",
+                    metrics,
+                )
             }
             val account = accountUuid?.let { accountRepository.findById(it) }
             if (account == null || !account.hasSupportedSessionIdentity()) {
@@ -89,6 +85,18 @@ internal fun Route.registerTokenRefreshRoute(
             metrics.recordOperation(METRIC_AUTH_TOKEN_REFRESH, System.currentTimeMillis() - start, success)
         }
     }
+}
+
+private suspend fun isRefreshTokenRevokedByRisc(
+    accountUuid: Uuid?,
+    refreshToken: String,
+    tokenService: TokenService,
+    googleRiscRepository: GoogleRiscRepository?,
+): Boolean {
+    if (accountUuid == null || googleRiscRepository == null) return false
+    val issuedAtSeconds = tokenService.decodeTokenIssuedAtEpochSeconds(refreshToken) ?: return false
+    val revokedBefore = googleRiscRepository.getSessionsRevokedBefore(accountUuid) ?: return false
+    return Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore
 }
 
 internal fun Route.registerLogoutRoute(

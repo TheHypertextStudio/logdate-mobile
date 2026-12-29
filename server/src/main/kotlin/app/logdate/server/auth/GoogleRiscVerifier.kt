@@ -223,18 +223,29 @@ class GoogleRiscTokenVerifier(
     fun isConfigured(): Boolean = allowedClientIds.isNotEmpty()
 
     suspend fun verify(rawToken: String): VerifiedGoogleRiscToken {
+        val signedJwt = parseSignedJwt(rawToken)
+        val discovery = keyProvider.discovery()
+        verifySignature(signedJwt, discovery.jwksUri)
+        val payloadJson = parsePayloadObject(signedJwt)
+        return validateClaims(payloadJson, discovery.issuer)
+    }
+
+    private fun parseSignedJwt(rawToken: String): SignedJWT {
         val trimmed = rawToken.trim()
         if (trimmed.isEmpty()) {
             throw GoogleRiscValidationException("invalid_request", "Empty SET body.")
         }
+        return try {
+            SignedJWT.parse(trimmed)
+        } catch (_: Exception) {
+            throw GoogleRiscValidationException("invalid_request", "Malformed SET compact JWS.")
+        }
+    }
 
-        val signedJwt =
-            try {
-                SignedJWT.parse(trimmed)
-            } catch (_: Exception) {
-                throw GoogleRiscValidationException("invalid_request", "Malformed SET compact JWS.")
-            }
-
+    private suspend fun verifySignature(
+        signedJwt: SignedJWT,
+        jwksUri: String,
+    ) {
         val header = signedJwt.header
         if (header.algorithm != JWSAlgorithm.RS256) {
             throw GoogleRiscValidationException("invalid_request", "Unsupported SET alg ${header.algorithm.name}; expected RS256.")
@@ -242,12 +253,9 @@ class GoogleRiscTokenVerifier(
         val kid =
             header.keyID?.takeIf { it.isNotBlank() }
                 ?: throw GoogleRiscValidationException("invalid_key", "SET header is missing kid.")
-
-        val discovery = keyProvider.discovery()
         val rsaKey =
-            keyProvider.rsaKeyForKid(kid, discovery.jwksUri)
+            keyProvider.rsaKeyForKid(kid, jwksUri)
                 ?: throw GoogleRiscValidationException("invalid_key", "Unknown signing key id $kid.")
-
         val signatureValid =
             try {
                 signedJwt.verify(RSASSAVerifier(rsaKey.toRSAPublicKey()))
@@ -257,42 +265,41 @@ class GoogleRiscTokenVerifier(
         if (!signatureValid) {
             throw GoogleRiscValidationException("authentication_failed", "SET signature verification failed.")
         }
+    }
 
-        val payloadJson =
-            try {
-                Json.parseToJsonElement(signedJwt.payload.toString()).jsonObject
-            } catch (_: Exception) {
-                throw GoogleRiscValidationException("invalid_request", "Malformed SET JSON payload.")
-            }
+    private fun parsePayloadObject(signedJwt: SignedJWT): JsonObject =
+        try {
+            Json.parseToJsonElement(signedJwt.payload.toString()).jsonObject
+        } catch (_: Exception) {
+            throw GoogleRiscValidationException("invalid_request", "Malformed SET JSON payload.")
+        }
 
+    private fun validateClaims(
+        payloadJson: JsonObject,
+        expectedIssuer: String,
+    ): VerifiedGoogleRiscToken {
         val issuer =
             payloadJson["iss"]?.jsonPrimitive?.contentOrNull
                 ?: throw GoogleRiscValidationException("invalid_request", "SET is missing iss.")
-        if (!isGoogleIssuer(issuer, discovery.issuer)) {
+        if (!isGoogleIssuer(issuer, expectedIssuer)) {
             throw GoogleRiscValidationException("invalid_request", "SET issuer does not match Google RISC.")
         }
-
-        val audiences = extractAudiences(payloadJson)
         val matchedAudience =
-            audiences.firstOrNull { it in allowedClientIds }
+            extractAudiences(payloadJson).firstOrNull { it in allowedClientIds }
                 ?: throw GoogleRiscValidationException("invalid_request", "SET audience does not match any configured Google client ID.")
-
         val jti =
             payloadJson["jti"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
                 ?: throw GoogleRiscValidationException("invalid_request", "SET is missing jti.")
-
         val iat =
             (payloadJson["iat"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.toLong()
                 ?: throw GoogleRiscValidationException("invalid_request", "SET is missing numeric iat.")
-
         val eventsObj =
             payloadJson["events"] as? JsonObject
                 ?: throw GoogleRiscValidationException("invalid_request", "SET is missing events object.")
         if (eventsObj.isEmpty()) {
             throw GoogleRiscValidationException("invalid_request", "SET events object is empty.")
         }
-
-        val events = parseEvents(eventsObj, discovery.issuer)
+        val events = parseEvents(eventsObj, expectedIssuer)
         return VerifiedGoogleRiscToken(
             jti = jti,
             issuer = issuer,
