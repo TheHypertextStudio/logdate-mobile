@@ -80,7 +80,6 @@ import app.logdate.server.transfer.TransferSlots
 import io.ktor.client.HttpClient
 import io.ktor.server.application.Application
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.application
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
@@ -115,8 +114,6 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
     val atprotoSessionTokenService by inject<AtprotoSessionTokenService>()
     val signingKeyService by inject<SigningKeyService>()
     val oauthConfig by inject<OAuthConfig>()
-    val oauthKeyService by inject<OAuthKeyService>()
-    val oauthAuthorizationService by inject<OAuthAuthorizationService>()
     val oauthAccessTokenService by inject<OAuthAccessTokenService>()
     val oauthDpopVerifier by inject<OAuthDpopVerifier>()
     val oauthNonceService by inject<OAuthNonceService>()
@@ -128,16 +125,7 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
     routing {
         identityRoutes(atprotoIdentityService)
         assetLinksRoutes(assetLinksConfig)
-        oauthRoutes(
-            oauthConfig,
-            oauthKeyService,
-            pdsDiscoveryService,
-            oauthAuthorizationService,
-            accountRepository,
-            tokenService,
-            atprotoIdentityService,
-            oauthPasskeySignIn,
-        )
+        mountAtprotoOAuthRoutes(this@atprotoRoutes, oauthPasskeySignIn)
         xrpcRoutes(
             identityService = atprotoIdentityService,
             discoveryService = pdsDiscoveryService,
@@ -162,6 +150,29 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
     }
     publicRepos?.let { firehoseRoutes(it) }
     personalSpaceRoutes()
+}
+
+private fun Route.mountAtprotoOAuthRoutes(
+    app: Application,
+    oauthPasskeySignIn: OAuthPasskeySignInService?,
+) {
+    val oauthConfig by app.inject<OAuthConfig>()
+    val oauthKeyService by app.inject<OAuthKeyService>()
+    val pdsDiscoveryService by app.inject<PdsDiscoveryService>()
+    val oauthAuthorizationService by app.inject<OAuthAuthorizationService>()
+    val accountRepository by app.inject<AccountRepository>()
+    val tokenService by app.inject<TokenService>()
+    val atprotoIdentityService by app.inject<AtprotoIdentityService>()
+    oauthRoutes(
+        config = oauthConfig,
+        keyService = oauthKeyService,
+        discoveryService = pdsDiscoveryService,
+        authorizationService = oauthAuthorizationService,
+        accountRepository = accountRepository,
+        tokenService = tokenService,
+        identityService = atprotoIdentityService,
+        passkeySignIn = oauthPasskeySignIn,
+    )
 }
 
 private fun Route.mountAtprotoMigrationRoutes(
