@@ -10,14 +10,13 @@ import studio.hypertext.atproto.syntax.Handle
 
 internal class AtprotoBlueskySignInProvider(
     private val client: AtprotoOAuthClient,
+    externalPdsEnabled: Boolean = false,
 ) : BlueskySignInProvider {
-    private val configuredScope: String = client.config.scope.trim()
-
-    init {
-        val tokens = configuredScope.split(Regex("\\s+")).filter(String::isNotBlank)
-        require("atproto" in tokens) { "Bluesky sign-in must include the atproto scope" }
-        require(tokens.none { it.startsWith("repo:app.bsky.") }) { "Bluesky sign-in must not request app.bsky write scopes" }
-    }
+    private val configuredScope: String =
+        client.config.scope.trim().let { raw ->
+            require(raw.isNotEmpty()) { "Bluesky sign-in must include the atproto scope" }
+            BlueskyOAuthConfig.resolveScopes(raw, externalPdsEnabled)
+        }
 
     override suspend fun authorize(
         handle: Handle,
