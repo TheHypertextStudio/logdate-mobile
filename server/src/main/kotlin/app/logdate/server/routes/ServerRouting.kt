@@ -277,6 +277,25 @@ private fun Application.personalSpaceRoutes() {
             migrationHolds = migrationHolds,
             objectUploads = spaceUploads,
         )
+        comAtprotoSpaceRoutes(
+            enabled = descriptorConfig.personalSpaceEnabled,
+            store = spaceStore,
+            blobStorage = blobStorage,
+            auth = LogDateAccountAuth(accessTokenVerifier, accountRepository, atprotoIdentityService),
+            oauth =
+                ComAtprotoSpaceOAuth(
+                    accountRepository,
+                    atprotoIdentityService,
+                    getKoin().get(),
+                    getKoin().get(),
+                    getKoin().get(),
+                    getKoin().get<OAuthConfig>().normalizedResource,
+                ),
+            entitlementEnforcer = entitlementEnforcer,
+            transfers = transfers,
+            migrationHolds = migrationHolds,
+            objectUploads = spaceUploads,
+        )
     }
 }
 
