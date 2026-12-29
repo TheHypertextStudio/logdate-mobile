@@ -12,6 +12,8 @@ data class ServerDescriptorConfig(
     val deploymentKind: DeploymentKind = DeploymentKind.SELF_HOSTED,
     val encryptedAccountKeysEnabled: Boolean = false,
     val personalSpaceEnabled: Boolean = false,
+    /** Whether this server advertises `atprotoSpacesV2` (`com.atproto.space.*`). */
+    val atprotoSpacesV2Enabled: Boolean = false,
     /**
      * Whether existing accounts can move their journals into their personal spaces through
      * `/api/v1/space-migration`. It takes effect only together with [personalSpaceEnabled].
@@ -87,6 +89,9 @@ data class ServerDescriptorConfig(
                     }
                     if (personalSpaceEnabled) {
                         add(ServerProtocolFeature.PERSONAL_SPACE_V1)
+                        if (atprotoSpacesV2Enabled) {
+                            add(ServerProtocolFeature.ATPROTO_SPACES_V2)
+                        }
                     }
                     if (movesJournalsToPersonalSpaces) {
                         add(ServerProtocolFeature.PERSONAL_SPACE_MIGRATION_V1)
@@ -111,6 +116,7 @@ data class ServerDescriptorConfig(
             termsOfServiceUrl: String? = System.getenv("LOGDATE_TERMS_OF_SERVICE_URL"),
             encryptedAccountKeysEnabled: Boolean = System.getenv("LOGDATE_ENCRYPTED_ACCOUNT_KEYS_ENABLED") == "true",
             personalSpaceEnabled: Boolean = System.getenv("LOGDATE_PERSONAL_SPACE_ENABLED") == "true",
+            atprotoSpacesV2Enabled: Boolean = System.getenv("LOGDATE_ATPROTO_SPACES_V2_ENABLED") == "true",
             personalSpaceMigrationEnabled: Boolean = System.getenv("LOGDATE_PERSONAL_SPACE_MIGRATION_ENABLED") == "true",
         ): ServerDescriptorConfig {
             val resolvedDeploymentKind =
@@ -123,6 +129,7 @@ data class ServerDescriptorConfig(
                 deploymentKind = resolvedDeploymentKind,
                 encryptedAccountKeysEnabled = encryptedAccountKeysEnabled,
                 personalSpaceEnabled = personalSpaceEnabled,
+                atprotoSpacesV2Enabled = atprotoSpacesV2Enabled,
                 personalSpaceMigrationEnabled = personalSpaceMigrationEnabled,
                 displayName =
                     displayName

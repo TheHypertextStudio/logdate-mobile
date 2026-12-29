@@ -24,6 +24,7 @@ import app.logdate.server.space.requireChangesLimit
 import app.logdate.server.space.requireFreshCursor
 import app.logdate.server.space.requireRoom
 import app.logdate.server.space.requireSealedRecord
+import app.logdate.space.SpaceRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -71,20 +72,21 @@ class PostgreSQLSpaceStore(
         requireSealedRecord(write.record)
         return withContext(Dispatchers.IO) {
             transaction {
-                requireIdentity(write.accountId, write.identityEpoch, write.space, write.author)
-                val lastSeq = lockState(write.accountId, write.space, write.author)
-                val existing = lockedRecordRow(write.space, write.author, write.rkey)
+                val storedSpace = resolveStoredSpaceUri(write.space)
+                requireIdentity(write.accountId, write.identityEpoch, storedSpace, write.author)
+                val lastSeq = lockState(write.accountId, storedSpace, write.author)
+                val existing = lockedRecordRow(storedSpace, write.author, write.rkey)
                 val liveCid = existing?.takeUnless { it[SpaceRecordsTable.deleted] }?.get(SpaceRecordsTable.cid)
                 if (write.createOnly && liveCid != null) throw SpaceSwapException("A record with this key exists")
                 if (write.swapCid != null && liveCid != write.swapCid) throw SpaceSwapException("The record changed")
-                lockBlobs(write.space, write.blobs)
+                lockBlobs(storedSpace, write.blobs)
                 val (cid, bytes) = recordCid(write.record)
                 val replaced = existing?.takeUnless { it[SpaceRecordsTable.deleted] }?.get(SpaceRecordsTable.sizeBytes) ?: 0
                 changeUsage(write.accountId, bytes.size.toLong() - replaced, write.quota)
-                val seq = advanceState(write.space, write.author, lastSeq)
+                val seq = advanceState(storedSpace, write.author, lastSeq)
                 if (existing == null) {
                     SpaceRecordsTable.insert {
-                        it[spaceUri] = write.space
+                        it[spaceUri] = storedSpace
                         it[authorDid] = write.author
                         it[rkey] = write.rkey
                         it[accountId] = write.accountId
@@ -96,7 +98,7 @@ class PostgreSQLSpaceStore(
                         it[deletedAt] = null
                     }
                 } else {
-                    SpaceRecordsTable.update({ spaceRecordKey(write.space, write.author, write.rkey) }) {
+                    SpaceRecordsTable.update({ spaceRecordKey(storedSpace, write.author, write.rkey) }) {
                         it[SpaceRecordsTable.seq] = seq
                         it[SpaceRecordsTable.cid] = cid
                         it[record] = bytes
@@ -105,9 +107,9 @@ class PostgreSQLSpaceStore(
                         it[deletedAt] = null
                     }
                 }
-                SpaceRecordBlobsTable.deleteWhere { spaceRecordBlobKey(write.space, write.author, write.rkey) }
+                SpaceRecordBlobsTable.deleteWhere { spaceRecordBlobKey(storedSpace, write.author, write.rkey) }
                 SpaceRecordBlobsTable.batchInsert(write.blobs.distinct(), shouldReturnGeneratedValues = false) { blobCid ->
-                    this[SpaceRecordBlobsTable.spaceUri] = write.space
+                    this[SpaceRecordBlobsTable.spaceUri] = storedSpace
                     this[SpaceRecordBlobsTable.authorDid] = write.author
                     this[SpaceRecordBlobsTable.rkey] = write.rkey
                     this[SpaceRecordBlobsTable.cid] = blobCid
@@ -127,14 +129,15 @@ class PostgreSQLSpaceStore(
     ): Long =
         withContext(Dispatchers.IO) {
             transaction {
-                requireIdentity(accountId, identityEpoch, space, author)
-                val lastSeq = lockState(accountId, space, author)
-                val existing = lockedRecordRow(space, author, rkey) ?: return@transaction lastSeq
+                val storedSpace = resolveStoredSpaceUri(space)
+                requireIdentity(accountId, identityEpoch, storedSpace, author)
+                val lastSeq = lockState(accountId, storedSpace, author)
+                val existing = lockedRecordRow(storedSpace, author, rkey) ?: return@transaction lastSeq
                 if (existing[SpaceRecordsTable.deleted]) return@transaction existing[SpaceRecordsTable.seq]
                 if (swapCid != null && existing[SpaceRecordsTable.cid] != swapCid) throw SpaceSwapException("The record changed")
-                val seq = advanceState(space, author, lastSeq)
+                val seq = advanceState(storedSpace, author, lastSeq)
                 changeUsage(existing[SpaceRecordsTable.accountId], -existing[SpaceRecordsTable.sizeBytes].toLong())
-                SpaceRecordsTable.update({ spaceRecordKey(space, author, rkey) }) {
+                SpaceRecordsTable.update({ spaceRecordKey(storedSpace, author, rkey) }) {
                     it[SpaceRecordsTable.seq] = seq
                     it[cid] = null
                     it[record] = null
@@ -142,7 +145,7 @@ class PostgreSQLSpaceStore(
                     it[deleted] = true
                     it[deletedAt] = Clock.System.now()
                 }
-                SpaceRecordBlobsTable.deleteWhere { spaceRecordBlobKey(space, author, rkey) }
+                SpaceRecordBlobsTable.deleteWhere { spaceRecordBlobKey(storedSpace, author, rkey) }
                 seq
             }
         }
@@ -154,7 +157,8 @@ class PostgreSQLSpaceStore(
     ): StoredSpaceRecord? =
         withContext(Dispatchers.IO) {
             transaction {
-                val row = recordRow(space, author, rkey) ?: return@transaction null
+                val storedSpace = resolveStoredSpaceUri(space)
+                val row = recordRow(storedSpace, author, rkey) ?: return@transaction null
                 val bytes = row[SpaceRecordsTable.record] ?: return@transaction null
                 StoredSpaceRecord(rkey, requireNotNull(row[SpaceRecordsTable.cid]), row[SpaceRecordsTable.seq], decodeRecord(bytes))
             }
@@ -171,15 +175,16 @@ class PostgreSQLSpaceStore(
             // Sizes first, so only the records that fit the byte budget are loaded. Repeatable read
             // makes the second query see exactly the rows the first one measured.
             transaction(transactionIsolation = Connection.TRANSACTION_REPEATABLE_READ) {
+                val storedSpace = resolveStoredSpaceUri(space)
                 val purgedThrough =
                     SpaceStatesTable
                         .select(SpaceStatesTable.purgedThroughSeq)
-                        .where { spaceStateKey(space, author) }
+                        .where { spaceStateKey(storedSpace, author) }
                         .singleOrNull()
                         ?.get(SpaceStatesTable.purgedThroughSeq) ?: 0L
                 requireFreshCursor(since, purgedThrough)
                 val after =
-                    (SpaceRecordsTable.spaceUri eq space) and (SpaceRecordsTable.authorDid eq author) and
+                    (SpaceRecordsTable.spaceUri eq storedSpace) and (SpaceRecordsTable.authorDid eq author) and
                         (SpaceRecordsTable.seq greater since)
                 val sizes =
                     SpaceRecordsTable
@@ -262,7 +267,8 @@ class PostgreSQLSpaceStore(
     ): SpaceBlob {
         repeat(PUT_BLOB_ATTEMPTS) {
             transaction(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
-                requireIdentity(accountId, identityEpoch, space)
+                val storedSpace = resolveStoredSpaceUri(space)
+                requireIdentity(accountId, identityEpoch, storedSpace)
                 if (reservation != null && (reservation.accountId != accountId || reservation.identityEpoch != identityEpoch)) {
                     throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
                 }
@@ -271,15 +277,15 @@ class PostgreSQLSpaceStore(
                     exec("SELECT pg_advisory_xact_lock($receiptLock)") { it.next() }
                 }
                 val publish = {
-                    val previous = blob.uploadIntent?.let { blobMetadata.receipt(space, it, forWrite = true) }
+                    val previous = blob.uploadIntent?.let { blobMetadata.receipt(storedSpace, it, forWrite = true) }
                     if (previous != null) {
                         reservation?.let { held -> SpaceUploadReservationsTable.deleteWhere { id eq held.id } }
                         previous
                     } else {
-                        blobMetadata.put(accountId, space, blob, quota, reservation)?.also { stored ->
+                        blobMetadata.put(accountId, storedSpace, blob, quota, reservation)?.also { stored ->
                             blob.uploadIntent?.let { intent ->
                                 SpaceBlobUploadReceiptsTable.insert {
-                                    it[spaceUri] = space
+                                    it[spaceUri] = storedSpace
                                     it[uploadIntent] = intent
                                     it[cid] = stored.cid
                                 }
@@ -293,7 +299,7 @@ class PostgreSQLSpaceStore(
                     PostgreSQLObjectUploads(migrationConfig).attachSpaceInTransaction(
                         admissionId,
                         IdentityWriteExpectation(accountId.toKotlinUuid(), identityEpoch),
-                        space,
+                        storedSpace,
                         blob.storagePath,
                         publish,
                     )
@@ -376,12 +382,18 @@ class PostgreSQLSpaceStore(
     override suspend fun getBlob(
         space: String,
         cid: String,
-    ): SpaceBlob? = blobMetadata.get(space, cid)
+    ): SpaceBlob? {
+        val storedSpace = withContext(Dispatchers.IO) { transaction { resolveStoredSpaceUri(space) } }
+        return blobMetadata.get(storedSpace, cid)
+    }
 
     override suspend fun getBlobUploadReceipt(
         space: String,
         intent: String,
-    ): SpaceBlob? = blobMetadata.getReceipt(space, intent)
+    ): SpaceBlob? {
+        val storedSpace = withContext(Dispatchers.IO) { transaction { resolveStoredSpaceUri(space) } }
+        return blobMetadata.getReceipt(storedSpace, intent)
+    }
 
     override suspend fun purge(
         tombstonesBefore: Instant,
@@ -467,6 +479,38 @@ class PostgreSQLSpaceStore(
             .selectAll()
             .where { spaceRecordKey(space, author, rkey) }
             .singleOrNull()
+
+    /**
+     * Resolves an incoming Space URI to the URI already stored for that space (supporting legacy
+     * `at://{did}/space/...` rows without splitting sequences), defaulting to canonical `at:space/...`.
+     */
+    private fun resolveStoredSpaceUri(space: String): String {
+        val ref = SpaceRef.parse(space) ?: return space
+        val hasCanonical =
+            SpaceStatesTable
+                .select(SpaceStatesTable.spaceUri)
+                .where { SpaceStatesTable.spaceUri eq ref.uri }
+                .limit(1)
+                .any() ||
+                SpaceBlobsTable
+                    .select(SpaceBlobsTable.spaceUri)
+                    .where { SpaceBlobsTable.spaceUri eq ref.uri }
+                    .limit(1)
+                    .any()
+        if (hasCanonical) return ref.uri
+        val hasLegacy =
+            SpaceStatesTable
+                .select(SpaceStatesTable.spaceUri)
+                .where { SpaceStatesTable.spaceUri eq ref.legacyUri }
+                .limit(1)
+                .any() ||
+                SpaceBlobsTable
+                    .select(SpaceBlobsTable.spaceUri)
+                    .where { SpaceBlobsTable.spaceUri eq ref.legacyUri }
+                    .limit(1)
+                    .any()
+        return if (hasLegacy) ref.legacyUri else ref.uri
+    }
 
     /** Locks the row too, so purging can't remove a tombstone this transaction is about to rewrite. */
     private fun lockedRecordRow(

@@ -260,4 +260,38 @@ class SpaceDownloadTest {
                     .isEmpty(),
             )
         }
+
+    @Test
+    fun `both v1 legacy and v2 canonical sealed envelopes are read while unsupported versions are kept`() =
+        runTest {
+            val device = SpaceDevice(FakeDataHome())
+            val v1Id = Uuid.random()
+            val v2Id = Uuid.random()
+            val v1 =
+                device.home.putFromAnotherDevice(
+                    JOURNAL_COLLECTION,
+                    v1Id.toString(),
+                    journalRecord("Legacy v1"),
+                    version = app.logdate.space.SealedRecordCodec.LEGACY_VERSION,
+                )
+            val v2 =
+                device.home.putFromAnotherDevice(
+                    JOURNAL_COLLECTION,
+                    v2Id.toString(),
+                    journalRecord("Canonical v2"),
+                    version = app.logdate.space.SealedRecordCodec.CURRENT_VERSION,
+                )
+            val futureEnvelope = v2.record.copy(version = 99L)
+            device.home.putSealedFromAnotherDevice("futuresealedrecordkey00001", futureEnvelope)
+
+            val result = device.manager.downloadRemoteChanges()
+
+            assertTrue(result.success, result.errors.toString())
+            assertEquals("Legacy v1", device.journal(v1Id)?.title)
+            assertEquals(v1.seq, device.journal(v1Id)?.syncVersion)
+            assertEquals("Canonical v2", device.journal(v2Id)?.title)
+            assertEquals(v2.seq, device.journal(v2Id)?.syncVersion)
+            val kept = device.database.rows.single { it.entityType == SPACE_UNREADABLE }
+            assertEquals(DiagnosticReason.UNSUPPORTED_FORMAT.name, kept.reason)
+        }
 }

@@ -76,6 +76,29 @@ class ServerDescriptorConfigTest {
     }
 
     @Test
+    fun `atprotoSpacesV2 requires both personal spaces and its own flag`() {
+        val identity = AtprotoIdentityConfig()
+        assertFalse(ServerDescriptorConfig().atprotoSpacesV2Enabled)
+        for (personal in listOf(false, true)) {
+            for (v2 in listOf(false, true)) {
+                val descriptor =
+                    ServerDescriptorConfig
+                        .fromEnvironment(
+                            personalSpaceEnabled = personal,
+                            atprotoSpacesV2Enabled = v2,
+                        ).toDescriptor(identity, "logdate.app", "LogDate")
+                assertEquals(personal && v2, descriptor.hasProtocolFeature(ServerProtocolFeature.ATPROTO_SPACES_V2))
+            }
+        }
+        val baseline = ServerDescriptorConfig.fromEnvironment(personalSpaceEnabled = true).toDescriptor(identity, "logdate.app", "LogDate")
+        val enabled =
+            ServerDescriptorConfig
+                .fromEnvironment(personalSpaceEnabled = true, atprotoSpacesV2Enabled = true)
+                .toDescriptor(identity, "logdate.app", "LogDate")
+        assertEquals(baseline.capabilities, enabled.capabilities)
+    }
+
+    @Test
     fun `first-party environment advertises LogDate Cloud defaults`() {
         val config = ServerDescriptorConfig.fromEnvironment(deploymentKind = "first_party")
 
