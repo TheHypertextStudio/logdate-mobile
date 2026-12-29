@@ -47,6 +47,21 @@ internal object BlueskyOAuthConfig {
         require(!encryptionKey.isNullOrBlank() && encryptionKey.length >= 32) {
             "Bluesky sign-in requires an explicit encryption key of at least 32 characters"
         }
+        val origin = requirePublicOrigin(readEnv)
+        val externalPdsEnabled = readBooleanFlag(readEnv, EXTERNAL_PDS_ENABLED_ENV)
+        val scope = resolveScopes(readEnv(SCOPES_ENV), externalPdsEnabled)
+        val keys = parseClientKeys(readEnv)
+        return OAuthClientConfig(
+            clientId = "$origin/oauth/client-metadata.json",
+            redirectUris = listOf("$origin/oauth/bluesky/callback"),
+            keys = keys,
+            scope = scope,
+            clientName = "LogDate",
+            clientUri = origin,
+        )
+    }
+
+    private fun requirePublicOrigin(readEnv: (String) -> String?): String {
         val origin = readEnv("LOGDATE_PUBLIC_ORIGIN").orEmpty().removeSuffix("/")
         val uri =
             try {
@@ -66,31 +81,23 @@ internal object BlueskyOAuthConfig {
                 uri.rawQuery == null &&
                 uri.rawFragment == null,
         ) { "Bluesky sign-in requires an HTTPS origin with a valid DNS hostname and without credentials, port or path" }
-        val externalPdsEnabled = readBooleanFlag(readEnv, EXTERNAL_PDS_ENABLED_ENV)
-        val scope = resolveScopes(readEnv(SCOPES_ENV), externalPdsEnabled)
-        val keys =
-            try {
-                val encoded = requireNotNull(readEnv("BLUESKY_OAUTH_CLIENT_JWKS"))
-                require(encoded.length <= 65_536)
-                val parsed = Json.decodeFromString<JsonWebKeySet>(encoded)
-                require(parsed.keys.size in 1..10)
-                parsed.keys.map(::OAuthClientKey).also { keys ->
-                    require(keys.map { it.kid }.distinct().size == keys.size)
-                    keys.forEach(::validateKeyPair)
-                }
-            } catch (_: Exception) {
-                // JSON errors may contain the secret value. Do not retain the original exception.
-                throw IllegalArgumentException("BLUESKY_OAUTH_CLIENT_JWKS must contain provisioned private ES256 client keys")
-            }
-        return OAuthClientConfig(
-            clientId = "$origin/oauth/client-metadata.json",
-            redirectUris = listOf("$origin/oauth/bluesky/callback"),
-            keys = keys,
-            scope = scope,
-            clientName = "LogDate",
-            clientUri = origin,
-        )
+        return origin
     }
+
+    private fun parseClientKeys(readEnv: (String) -> String?): List<OAuthClientKey> =
+        try {
+            val encoded = requireNotNull(readEnv("BLUESKY_OAUTH_CLIENT_JWKS"))
+            require(encoded.length <= 65_536)
+            val parsed = Json.decodeFromString<JsonWebKeySet>(encoded)
+            require(parsed.keys.size in 1..10)
+            parsed.keys.map(::OAuthClientKey).also { keys ->
+                require(keys.map { it.kid }.distinct().size == keys.size)
+                keys.forEach(::validateKeyPair)
+            }
+        } catch (_: Exception) {
+            // JSON errors may contain the secret value. Do not retain the original exception.
+            throw IllegalArgumentException("BLUESKY_OAUTH_CLIENT_JWKS must contain provisioned private ES256 client keys")
+        }
 
     internal fun resolveScopes(
         rawScopes: String?,

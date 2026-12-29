@@ -122,16 +122,6 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
     val oauthPasskeySignIn = oauthPasskeySignInIfEnabled()
     val serviceAuth = AtprotoServiceAuth(accountRepository, signingKeyService)
     val preferencesStore by inject<BlueskyPreferencesStore>()
-    val blockStore by inject<RepoBlockStore>()
-    val hostedPlcOperations by inject<HostedPlcOperationRepository>()
-    val migrationStateStore by inject<AtprotoMigrationStateStore>()
-    val webAuthnService by inject<WebAuthnPasskeyService>()
-    val repoImportService =
-        RepoImportService(
-            blockStore = blockStore,
-            accountRepository = accountRepository,
-            signingKeyService = signingKeyService,
-        )
 
     routing {
         identityRoutes(atprotoIdentityService)
@@ -166,27 +156,44 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
             preferencesStore = preferencesStore,
             appPasswordLogin = passwordLogin,
         )
-        route("/xrpc") {
-            xrpcMigrationRoutes(
-                identityService = atprotoIdentityService,
-                accountRepository = accountRepository,
-                tokenService = tokenService,
-                atprotoSessionTokenService = atprotoSessionTokenService,
-                oauthAccessTokenService = oauthAccessTokenService,
-                oauthDpopVerifier = oauthDpopVerifier,
-                oauthNonceService = oauthNonceService,
-                publicOrigin = oauthConfig.normalizedResource,
-                repoImportService = repoImportService,
-                blobService = pdsBlobService,
-                signingKeyService = signingKeyService,
-                hostedPlcOperationRepository = hostedPlcOperations,
-                migrationStateStore = migrationStateStore,
-                passkeyStepUp = WebAuthnPasskeyStepUp(webAuthnService),
-            )
-        }
+        route("/xrpc") { mountAtprotoMigrationRoutes() }
     }
     publicRepos?.let { firehoseRoutes(it) }
     personalSpaceRoutes()
+}
+
+private fun Route.mountAtprotoMigrationRoutes() {
+    val application = application
+    val accountRepository by application.inject<AccountRepository>()
+    val tokenService by application.inject<TokenService>()
+    val atprotoIdentityService by application.inject<AtprotoIdentityService>()
+    val pdsBlobService by application.inject<PdsBlobService>()
+    val atprotoSessionTokenService by application.inject<AtprotoSessionTokenService>()
+    val signingKeyService by application.inject<SigningKeyService>()
+    val oauthConfig by application.inject<OAuthConfig>()
+    val oauthAccessTokenService by application.inject<OAuthAccessTokenService>()
+    val oauthDpopVerifier by application.inject<OAuthDpopVerifier>()
+    val oauthNonceService by application.inject<OAuthNonceService>()
+    val blockStore by application.inject<RepoBlockStore>()
+    val hostedPlcOperations by application.inject<HostedPlcOperationRepository>()
+    val migrationStateStore by application.inject<AtprotoMigrationStateStore>()
+    val webAuthnService by application.inject<WebAuthnPasskeyService>()
+    xrpcMigrationRoutes(
+        identityService = atprotoIdentityService,
+        accountRepository = accountRepository,
+        tokenService = tokenService,
+        atprotoSessionTokenService = atprotoSessionTokenService,
+        oauthAccessTokenService = oauthAccessTokenService,
+        oauthDpopVerifier = oauthDpopVerifier,
+        oauthNonceService = oauthNonceService,
+        publicOrigin = oauthConfig.normalizedResource,
+        repoImportService = RepoImportService(blockStore, accountRepository, signingKeyService),
+        blobService = pdsBlobService,
+        signingKeyService = signingKeyService,
+        hostedPlcOperationRepository = hostedPlcOperations,
+        migrationStateStore = migrationStateStore,
+        passkeyStepUp = WebAuthnPasskeyStepUp(webAuthnService),
+    )
 }
 
 /** Signs in with an app password when the server keeps app passwords and hosts its own sessions. */

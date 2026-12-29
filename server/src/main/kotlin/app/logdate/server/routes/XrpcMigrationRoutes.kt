@@ -77,16 +77,62 @@ internal fun Route.xrpcMigrationRoutes(
     passkeyStepUp: PasskeyStepUp? = null,
     blobExists: (suspend (AtprotoDid, String) -> Boolean)? = null,
 ) {
-    val json =
-        Json {
-            encodeDefaults = true
-            explicitNulls = true
-            ignoreUnknownKeys = true
-        }
+    val deps =
+        MigrationRouteDeps(
+            identityService = identityService,
+            accountRepository = accountRepository,
+            tokenService = tokenService,
+            atprotoSessionTokenService = atprotoSessionTokenService,
+            oauthAccessTokenService = oauthAccessTokenService,
+            oauthDpopVerifier = oauthDpopVerifier,
+            oauthNonceService = oauthNonceService,
+            publicOrigin = publicOrigin,
+            repoImportService = repoImportService,
+            blobService = blobService,
+            signingKeyService = signingKeyService,
+            hostedPlcOperationRepository = hostedPlcOperationRepository,
+            plcDirectoryClient = plcDirectoryClient,
+            migrationStateStore = migrationStateStore,
+            plcOperationTokens = plcOperationTokens,
+            passkeyStepUp = passkeyStepUp,
+            blobExists = blobExists,
+            json =
+                Json {
+                    encodeDefaults = true
+                    explicitNulls = true
+                    ignoreUnknownKeys = true
+                },
+        )
+    registerRepoMigrationRoutes(deps)
+    registerAccountMigrationRoutes(deps)
+    registerIdentityCredentialRoutes(deps)
+    registerSignPlcOperationRoute(deps)
+    registerSubmitPlcOperationRoute(deps)
+}
 
-    suspend fun ApplicationCall.requireMigrationOwner(): Account? {
+private class MigrationRouteDeps(
+    val identityService: AtprotoIdentityService,
+    val accountRepository: AccountRepository,
+    val tokenService: TokenService?,
+    val atprotoSessionTokenService: AtprotoSessionTokenService?,
+    val oauthAccessTokenService: OAuthAccessTokenService?,
+    val oauthDpopVerifier: OAuthDpopVerifier?,
+    val oauthNonceService: OAuthNonceService?,
+    val publicOrigin: String?,
+    val repoImportService: RepoImportService?,
+    val blobService: PdsBlobService?,
+    val signingKeyService: SigningKeyService?,
+    val hostedPlcOperationRepository: HostedPlcOperationRepository?,
+    val plcDirectoryClient: PlcDirectoryClient?,
+    val migrationStateStore: AtprotoMigrationStateStore,
+    val plcOperationTokens: PlcOperationTokenService,
+    val passkeyStepUp: PasskeyStepUp?,
+    val blobExists: (suspend (AtprotoDid, String) -> Boolean)?,
+    val json: Json,
+) {
+    suspend fun requireOwner(call: ApplicationCall): Account? {
         val principal =
-            requireAuthenticatedAccount(
+            call.requireAuthenticatedAccount(
                 identityService = identityService,
                 accountRepository = accountRepository,
                 tokenService = tokenService,
@@ -97,17 +143,17 @@ internal fun Route.xrpcMigrationRoutes(
                 publicOrigin = publicOrigin,
             ) ?: return null
         if (principal.oauth != null) {
-            respondClosedToOAuthApps()
+            call.respondClosedToOAuthApps()
             return null
         }
         return principal.account
     }
 
-    suspend fun checkBlobExists(
+    suspend fun hasBlob(
         did: AtprotoDid,
         cidString: String,
     ): Boolean {
-        if (blobExists != null) return blobExists(did, cidString)
+        if (blobExists != null) return blobExists.invoke(did, cidString)
         val cid =
             studio.hypertext.atproto.repo.Cid
                 .parse(cidString)
@@ -133,11 +179,13 @@ internal fun Route.xrpcMigrationRoutes(
         val parentCids = links.mapNotNull { it.second.prev }.toSet()
         return links.singleOrNull { it.first !in parentCids }
     }
+}
 
+private fun Route.registerRepoMigrationRoutes(deps: MigrationRouteDeps) {
     post("/com.atproto.repo.importRepo") {
-        val account = call.requireMigrationOwner() ?: return@post
+        val account = deps.requireOwner(call) ?: return@post
         val service =
-            repoImportService ?: return@post call.respond(
+            deps.repoImportService ?: return@post call.respond(
                 HttpStatusCode.NotImplemented,
                 PdsErrorResponse("Unsupported", "Repo import service is not configured"),
             )
@@ -157,8 +205,7 @@ internal fun Route.xrpcMigrationRoutes(
                 PdsErrorResponse("InvalidRequest", "Content-Type must be application/vnd.ipld.car"),
             )
         }
-        val carBytes = call.receive<ByteArray>()
-        val result = service.importCar(did, carBytes)
+        val result = service.importCar(did, call.receive<ByteArray>())
         if (result.isFailure) {
             val message = result.exceptionOrNull()?.message ?: "Invalid CAR repository"
             Napier.w("Repo import rejected for $did: $message")
@@ -168,7 +215,7 @@ internal fun Route.xrpcMigrationRoutes(
     }
 
     get("/com.atproto.repo.listMissingBlobs") {
-        val account = call.requireMigrationOwner() ?: return@get
+        val account = deps.requireOwner(call) ?: return@get
         val did =
             account.did?.let(AtprotoDid::parse)?.getOrNull()
                 ?: return@get call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Account has no valid DID"))
@@ -177,10 +224,10 @@ internal fun Route.xrpcMigrationRoutes(
             call.request.queryParameters["cursor"]
                 ?.trim()
                 ?.takeIf(String::isNotEmpty)
-        val referenced = repoImportService?.referencedBlobs(did).orEmpty()
+        val referenced = deps.repoImportService?.referencedBlobs(did).orEmpty()
         val missing =
             referenced
-                .filter { ref -> !checkBlobExists(did, ref.cid.toString()) }
+                .filter { ref -> !deps.hasBlob(did, ref.cid.toString()) }
                 .sortedBy { it.cid.toString() }
                 .filter { ref -> cursor == null || ref.cid.toString() > cursor }
         val page = missing.take(limit)
@@ -198,19 +245,18 @@ internal fun Route.xrpcMigrationRoutes(
             ),
         )
     }
+}
 
+private fun Route.registerAccountMigrationRoutes(deps: MigrationRouteDeps) {
     post("/com.atproto.server.activateAccount") {
-        val account = call.requireMigrationOwner() ?: return@post
-        migrationStateStore.activate(account.id)
+        val account = deps.requireOwner(call) ?: return@post
+        deps.migrationStateStore.activate(account.id)
         call.respond(HttpStatusCode.OK, EmptyPdsResponse())
     }
 
     post("/com.atproto.server.deactivateAccount") {
-        val account = call.requireMigrationOwner() ?: return@post
-        val body =
-            runCatching { call.receive<DeactivateAccountRequest>() }.getOrElse {
-                DeactivateAccountRequest()
-            }
+        val account = deps.requireOwner(call) ?: return@post
+        val body = runCatching { call.receive<DeactivateAccountRequest>() }.getOrElse { DeactivateAccountRequest() }
         val deleteAfter =
             body.deleteAfter?.trim()?.takeIf(String::isNotEmpty)?.let { raw ->
                 runCatching { Instant.parse(raw) }.getOrNull()
@@ -219,17 +265,17 @@ internal fun Route.xrpcMigrationRoutes(
                         PdsErrorResponse("InvalidRequest", "deleteAfter must be a valid ISO-8601 timestamp"),
                     )
             }
-        migrationStateStore.deactivate(account.id, deleteAfter = deleteAfter)
+        deps.migrationStateStore.deactivate(account.id, deleteAfter = deleteAfter)
         call.respond(HttpStatusCode.OK, EmptyPdsResponse())
     }
 
     get("/com.atproto.server.checkAccountStatus") {
-        val account = call.requireMigrationOwner() ?: return@get
-        val state = migrationStateStore.get(account.id)
+        val account = deps.requireOwner(call) ?: return@get
+        val state = deps.migrationStateStore.get(account.id)
         val did = account.did?.let(AtprotoDid::parse)?.getOrNull()
-        val counts = did?.let { repoImportService?.statusCounts(it) } ?: RepoImportService.RepoStatusCounts()
-        val referenced = did?.let { repoImportService?.referencedBlobs(it) }.orEmpty()
-        val importedBlobCount = if (did != null) referenced.count { checkBlobExists(did, it.cid.toString()) } else 0
+        val counts = did?.let { deps.repoImportService?.statusCounts(it) } ?: RepoImportService.RepoStatusCounts()
+        val referenced = did?.let { deps.repoImportService?.referencedBlobs(it) }.orEmpty()
+        val importedBlobCount = if (did != null) referenced.count { deps.hasBlob(did, it.cid.toString()) } else 0
         call.respond(
             HttpStatusCode.OK,
             CheckAccountStatusResponse(
@@ -247,16 +293,13 @@ internal fun Route.xrpcMigrationRoutes(
     }
 
     post("/com.atproto.server.reserveSigningKey") {
-        val account = call.requireMigrationOwner() ?: return@post
+        val account = deps.requireOwner(call) ?: return@post
         val keys =
-            signingKeyService ?: return@post call.respond(
+            deps.signingKeyService ?: return@post call.respond(
                 HttpStatusCode.NotImplemented,
                 PdsErrorResponse("Unsupported", "Signing key service is not configured"),
             )
-        val body =
-            runCatching { call.receive<ReserveSigningKeyRequest>() }.getOrElse {
-                ReserveSigningKeyRequest()
-            }
+        val body = runCatching { call.receive<ReserveSigningKeyRequest>() }.getOrElse { ReserveSigningKeyRequest() }
         val requestedDid = body.did?.trim()?.takeIf(String::isNotEmpty)
         if (requestedDid != null && account.did != null && requestedDid != account.did) {
             return@post call.respond(
@@ -267,39 +310,31 @@ internal fun Route.xrpcMigrationRoutes(
         val activeKey = keys.ensureActiveKey(account.id)
         call.respond(HttpStatusCode.OK, ReserveSigningKeyResponse(signingKey = didKeyFor(activeKey.publicKeyMultibase)))
     }
+}
 
+private fun Route.registerIdentityCredentialRoutes(deps: MigrationRouteDeps) {
     get("/com.atproto.identity.getRecommendedDidCredentials") {
-        val account = call.requireMigrationOwner() ?: return@get
-        val handle = account.handle
+        val account = deps.requireOwner(call) ?: return@get
         val signingKeyDid =
-            signingKeyService
+            deps.signingKeyService
                 ?.ensureActiveKey(account.id)
                 ?.let { didKeyFor(it.publicKeyMultibase) }
                 ?: account.signingKeyPublic?.let { "did:key:$it" }
         val rotationKeys = listOfNotNull(account.plcRecoveryDidKey, signingKeyDid).distinct()
-        val alsoKnownAs = handle?.let { listOf("at://$it") }.orEmpty()
+        val alsoKnownAs = account.handle?.let { listOf("at://$it") }.orEmpty()
         val verificationMethods = signingKeyDid?.let { mapOf("atproto" to it) }.orEmpty()
         val services =
             mapOf(
-                "atproto_pds" to
-                    PlcService(
-                        type = "AtprotoPersonalDataServer",
-                        endpoint = identityService.config.pdsServiceEndpoint,
-                    ),
+                "atproto_pds" to PlcService(type = "AtprotoPersonalDataServer", endpoint = deps.identityService.config.pdsServiceEndpoint),
             )
         call.respond(
             HttpStatusCode.OK,
-            RecommendedDidCredentialsResponse(
-                rotationKeys = rotationKeys,
-                alsoKnownAs = alsoKnownAs,
-                verificationMethods = verificationMethods,
-                services = services,
-            ),
+            RecommendedDidCredentialsResponse(rotationKeys, alsoKnownAs, verificationMethods, services),
         )
     }
 
     post("/com.atproto.identity.requestPlcOperationSignature") {
-        val account = call.requireMigrationOwner() ?: return@post
+        val account = deps.requireOwner(call) ?: return@post
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val did =
             account.did?.takeIf { it.startsWith("did:plc:") }
@@ -307,32 +342,26 @@ internal fun Route.xrpcMigrationRoutes(
                     HttpStatusCode.BadRequest,
                     PdsErrorResponse("InvalidRequest", "Account does not have a did:plc identity"),
                 )
-        plcOperationTokens.requestToken(account, did)
+        deps.plcOperationTokens.requestToken(account, did)
         call.respond(HttpStatusCode.OK, EmptyPdsResponse())
     }
+}
 
+private fun Route.registerSignPlcOperationRoute(deps: MigrationRouteDeps) {
     post("/com.atproto.identity.signPlcOperation") {
-        val account = call.requireMigrationOwner() ?: return@post
+        val account = deps.requireOwner(call) ?: return@post
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val keys =
-            signingKeyService ?: return@post call.respond(
+            deps.signingKeyService ?: return@post call.respond(
                 HttpStatusCode.NotImplemented,
                 PdsErrorResponse("Unsupported", "Signing key service is not configured"),
             )
         val did =
-            account.did
-                ?.let(AtprotoDid::parse)
-                ?.getOrNull()
-                ?.takeIf { it.method == "plc" }
-                ?: return@post call.respond(
-                    HttpStatusCode.BadRequest,
-                    PdsErrorResponse("InvalidRequest", "Account does not have a did:plc identity"),
-                )
+            call.requirePlcDid(account) ?: return@post
         val request =
             runCatching { call.receive<SignPlcOperationRequest>() }.getOrElse {
                 return@post call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid request body"))
             }
-
         val authorized =
             verifyPlcConfirmation(
                 account = account,
@@ -340,8 +369,8 @@ internal fun Route.xrpcMigrationRoutes(
                 token = request.token,
                 passkeyChallenge = request.passkeyChallenge,
                 passkeyCredential = request.passkeyCredential,
-                plcOperationTokens = plcOperationTokens,
-                passkeyStepUp = passkeyStepUp,
+                plcOperationTokens = deps.plcOperationTokens,
+                passkeyStepUp = deps.passkeyStepUp,
             )
         if (!authorized) {
             return@post call.respond(
@@ -349,84 +378,58 @@ internal fun Route.xrpcMigrationRoutes(
                 PdsErrorResponse("InvalidToken", "A valid confirmation token or fresh passkey assertion is required"),
             )
         }
-
-        val activeKey =
-            keys.findActiveKey(account.id)
-                ?: return@post call.respond(
-                    HttpStatusCode.Conflict,
-                    PdsErrorResponse("InvalidRequest", "No active signing key is available for this account"),
-                )
-        val activeDidKey = didKeyFor(activeKey.publicKeyMultibase)
-        val head =
-            latestPlcHead(did)
-                ?: return@post call.respond(
-                    HttpStatusCode.Conflict,
-                    PdsErrorResponse("InvalidRequest", "No existing PLC operation found for $did"),
-                )
-        if (activeDidKey !in head.second.rotationKeys) {
-            return@post call.respond(
-                HttpStatusCode.Conflict,
-                PdsErrorResponse("InvalidRequest", "Server signing key is not authorized as a rotation key on $did"),
-            )
-        }
-
-        val resolvedRotationKeys = request.rotationKeys ?: head.second.rotationKeys
-        val resolvedAlsoKnownAs = request.alsoKnownAs ?: head.second.alsoKnownAs
-        val resolvedVerificationMethods = request.verificationMethods ?: head.second.verificationMethods
-        val resolvedServices = request.services ?: head.second.services
-
-        val validationError =
-            validatePlcFields(
-                rotationKeys = resolvedRotationKeys,
-                alsoKnownAs = resolvedAlsoKnownAs,
-                verificationMethods = resolvedVerificationMethods,
-                services = resolvedServices,
-            )
-        if (validationError != null) {
-            return@post call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", validationError))
-        }
-
-        val unsigned =
-            PlcUnsignedOperation(
-                prev = head.first,
-                services = resolvedServices,
-                alsoKnownAs = resolvedAlsoKnownAs,
-                rotationKeys = resolvedRotationKeys,
-                verificationMethods = resolvedVerificationMethods,
-            )
-        val curve =
-            EcCurve.fromSigningKeyAlgorithm(activeKey.algorithm)
-                ?: return@post call.respond(
-                    HttpStatusCode.InternalServerError,
-                    PdsErrorResponse("InternalServerError", "Unsupported signing key algorithm"),
-                )
-        val signature =
-            EcKeySupport.signSha256(
-                privateKey = keys.decryptPrivateKey(activeKey),
-                curve = curve,
-                payload = PlcEncoding.encodeUnsigned(unsigned),
-            )
-        val signedOperation = unsigned.signed(Base64.getUrlEncoder().withoutPadding().encodeToString(signature))
+        val signedOperation = signPlcOperation(call, account, did, request, keys, deps) ?: return@post
         call.respond(HttpStatusCode.OK, SignPlcOperationResponse(operation = signedOperation))
     }
+}
 
+private suspend fun signPlcOperation(
+    call: ApplicationCall,
+    account: Account,
+    did: AtprotoDid,
+    request: SignPlcOperationRequest,
+    keys: SigningKeyService,
+    deps: MigrationRouteDeps,
+): PlcOperation? {
+    val activeKey =
+        keys.findActiveKey(account.id)
+            ?: return call.respondError(HttpStatusCode.Conflict, "InvalidRequest", "No active signing key is available for this account")
+    val activeDidKey = didKeyFor(activeKey.publicKeyMultibase)
+    val head =
+        deps.latestPlcHead(did)
+            ?: return call.respondError(HttpStatusCode.Conflict, "InvalidRequest", "No existing PLC operation found for $did")
+    if (activeDidKey !in head.second.rotationKeys) {
+        return call.respondError(
+            HttpStatusCode.Conflict,
+            "InvalidRequest",
+            "Server signing key is not authorized as a rotation key on $did",
+        )
+    }
+    val rotationKeys = request.rotationKeys ?: head.second.rotationKeys
+    val alsoKnownAs = request.alsoKnownAs ?: head.second.alsoKnownAs
+    val verificationMethods = request.verificationMethods ?: head.second.verificationMethods
+    val services = request.services ?: head.second.services
+    validatePlcFields(rotationKeys, alsoKnownAs, verificationMethods, services)?.let {
+        return call.respondError(HttpStatusCode.BadRequest, "InvalidRequest", it)
+    }
+    val unsigned = PlcUnsignedOperation(head.first, services, alsoKnownAs, rotationKeys, verificationMethods)
+    val curve =
+        EcCurve.fromSigningKeyAlgorithm(activeKey.algorithm)
+            ?: return call.respondError(HttpStatusCode.InternalServerError, "InternalServerError", "Unsupported signing key algorithm")
+    val signature = EcKeySupport.signSha256(keys.decryptPrivateKey(activeKey), curve, PlcEncoding.encodeUnsigned(unsigned))
+    return unsigned.signed(Base64.getUrlEncoder().withoutPadding().encodeToString(signature))
+}
+
+private fun Route.registerSubmitPlcOperationRoute(deps: MigrationRouteDeps) {
     post("/com.atproto.identity.submitPlcOperation") {
-        val account = call.requireMigrationOwner() ?: return@post
+        val account = deps.requireOwner(call) ?: return@post
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val directory =
-            plcDirectoryClient ?: return@post call.respond(
+            deps.plcDirectoryClient ?: return@post call.respond(
                 HttpStatusCode.NotImplemented,
                 PdsErrorResponse("Unsupported", "PLC directory submission is not configured"),
             )
-        val did =
-            account.did
-                ?.let(AtprotoDid::parse)
-                ?.getOrNull()
-                ?.takeIf { it.method == "plc" }
-                ?: return@post call.respond(
-                    HttpStatusCode.BadRequest,
-                    PdsErrorResponse("InvalidRequest", "Account does not have a did:plc identity"),
-                )
+        val did = call.requirePlcDid(account) ?: return@post
         val request =
             runCatching { call.receive<SubmitPlcOperationRequest>() }.getOrElse {
                 return@post call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid request body"))
@@ -438,43 +441,16 @@ internal fun Route.xrpcMigrationRoutes(
                 PdsErrorResponse("InvalidRequest", "Operation must be a signed plc_operation"),
             )
         }
-        val validationError =
-            validatePlcFields(
-                rotationKeys = operation.rotationKeys,
-                alsoKnownAs = operation.alsoKnownAs,
-                verificationMethods = operation.verificationMethods,
-                services = operation.services,
-            )
-        if (validationError != null) {
-            return@post call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", validationError))
+        validatePlcFields(operation.rotationKeys, operation.alsoKnownAs, operation.verificationMethods, operation.services)?.let {
+            return@post call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", it))
         }
-
-        val head = latestPlcHead(did)
-        val authorizedKeys =
-            if (head == null) {
-                if (!operation.isGenesis || PlcEncoding.deriveDid(operation) != did) {
-                    return@post call.respond(
-                        HttpStatusCode.BadRequest,
-                        PdsErrorResponse("InvalidRequest", "Genesis operation must derive $did"),
-                    )
-                }
-                operation.rotationKeys
-            } else {
-                if (operation.prev != head.first) {
-                    return@post call.respond(
-                        HttpStatusCode.Conflict,
-                        PdsErrorResponse("InvalidRequest", "Operation prev CID does not match the current PLC head"),
-                    )
-                }
-                head.second.rotationKeys
-            }
+        val authorizedKeys = authorizedPlcKeys(call, did, operation, deps.latestPlcHead(did)) ?: return@post
         if (!verifyOperationSignature(operation, authorizedKeys)) {
             return@post call.respond(
                 HttpStatusCode.Forbidden,
                 PdsErrorResponse("InvalidSignature", "Operation signature is not valid for the authorized rotation keys"),
             )
         }
-
         val submitted = directory.submit(did, operation)
         if (submitted.isFailure) {
             val message = submitted.exceptionOrNull()?.message ?: "PLC directory rejected operation"
@@ -484,6 +460,40 @@ internal fun Route.xrpcMigrationRoutes(
         call.respond(HttpStatusCode.OK, EmptyPdsResponse())
     }
 }
+
+private suspend fun ApplicationCall.requirePlcDid(account: Account): AtprotoDid? =
+    account.did
+        ?.let(AtprotoDid::parse)
+        ?.getOrNull()
+        ?.takeIf { it.method == "plc" }
+        ?: respondError(HttpStatusCode.BadRequest, "InvalidRequest", "Account does not have a did:plc identity")
+
+private suspend fun ApplicationCall.respondError(
+    status: HttpStatusCode,
+    error: String,
+    message: String,
+): Nothing? {
+    respond(status, PdsErrorResponse(error, message))
+    return null
+}
+
+private suspend fun authorizedPlcKeys(
+    call: ApplicationCall,
+    did: AtprotoDid,
+    operation: PlcOperation,
+    head: Pair<String, PlcOperation>?,
+): List<String>? =
+    if (head == null) {
+        if (!operation.isGenesis || PlcEncoding.deriveDid(operation) != did) {
+            call.respondError(HttpStatusCode.BadRequest, "InvalidRequest", "Genesis operation must derive $did")
+        } else {
+            operation.rotationKeys
+        }
+    } else if (operation.prev != head.first) {
+        call.respondError(HttpStatusCode.Conflict, "InvalidRequest", "Operation prev CID does not match the current PLC head")
+    } else {
+        head.second.rotationKeys
+    }
 
 private suspend fun verifyPlcConfirmation(
     account: Account,
