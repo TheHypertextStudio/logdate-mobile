@@ -3,7 +3,10 @@
 
 package app.logdate.feature.core.settings.account.migration
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,45 +14,55 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.account.BlueskyMigrationMode
 import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.MaterialContainer
-import app.logdate.ui.common.SettingsChoiceItem
-import app.logdate.ui.common.SettingsSection
-import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -63,21 +76,13 @@ import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.flow.collectLatest
 import logdate.client.feature.core.generated.resources.Res
-import logdate.client.feature.core.generated.resources.bluesky_migration_advanced_description
 import logdate.client.feature.core.generated.resources.bluesky_migration_advanced_toggle
-import logdate.client.feature.core.generated.resources.bluesky_migration_change_handle
-import logdate.client.feature.core.generated.resources.bluesky_migration_change_passkey
-import logdate.client.feature.core.generated.resources.bluesky_migration_change_recovery_key
-import logdate.client.feature.core.generated.resources.bluesky_migration_changes_title
-import logdate.client.feature.core.generated.resources.bluesky_migration_code_label
-import logdate.client.feature.core.generated.resources.bluesky_migration_code_placeholder
-import logdate.client.feature.core.generated.resources.bluesky_migration_confirm_body
-import logdate.client.feature.core.generated.resources.bluesky_migration_confirm_cta
-import logdate.client.feature.core.generated.resources.bluesky_migration_confirm_title
 import logdate.client.feature.core.generated.resources.bluesky_migration_custom_pds_label
 import logdate.client.feature.core.generated.resources.bluesky_migration_custom_pds_placeholder
 import logdate.client.feature.core.generated.resources.bluesky_migration_handle_label
 import logdate.client.feature.core.generated.resources.bluesky_migration_handle_placeholder
+import logdate.client.feature.core.generated.resources.bluesky_migration_handle_prefix
+import logdate.client.feature.core.generated.resources.bluesky_migration_hide_password
 import logdate.client.feature.core.generated.resources.bluesky_migration_identifier_label
 import logdate.client.feature.core.generated.resources.bluesky_migration_identifier_placeholder
 import logdate.client.feature.core.generated.resources.bluesky_migration_inspect_cta
@@ -88,17 +93,16 @@ import logdate.client.feature.core.generated.resources.bluesky_migration_mode_fu
 import logdate.client.feature.core.generated.resources.bluesky_migration_mode_identity_body
 import logdate.client.feature.core.generated.resources.bluesky_migration_mode_identity_title
 import logdate.client.feature.core.generated.resources.bluesky_migration_mode_recommended
-import logdate.client.feature.core.generated.resources.bluesky_migration_mode_section_title
 import logdate.client.feature.core.generated.resources.bluesky_migration_password_label
 import logdate.client.feature.core.generated.resources.bluesky_migration_password_privacy
 import logdate.client.feature.core.generated.resources.bluesky_migration_review_body
 import logdate.client.feature.core.generated.resources.bluesky_migration_review_title
+import logdate.client.feature.core.generated.resources.bluesky_migration_show_password
 import logdate.client.feature.core.generated.resources.bluesky_migration_signin_body
 import logdate.client.feature.core.generated.resources.bluesky_migration_signin_title
 import logdate.client.feature.core.generated.resources.bluesky_migration_stage_cta
-import logdate.client.feature.core.generated.resources.bluesky_migration_summary_size_line
-import logdate.client.feature.core.generated.resources.bluesky_migration_summary_size_unknown_line
-import logdate.client.feature.core.generated.resources.bluesky_migration_summary_source_server
+import logdate.client.feature.core.generated.resources.bluesky_migration_summary_size_only
+import logdate.client.feature.core.generated.resources.bluesky_migration_summary_size_unknown_only
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -108,6 +112,11 @@ internal fun SignInStep(
     actions: BlueskyMigrationActions,
 ) {
     val passwordState = remember { TextFieldState(state.password) }
+    var showPassword by remember { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (state.showAdvanced) 180f else 0f,
+        label = "migration_advanced_chevron",
+    )
     LaunchedEffect(passwordState) {
         snapshotFlow { passwordState.text.toString() }.collectLatest { actions.onPasswordChange(it) }
     }
@@ -141,6 +150,7 @@ internal fun SignInStep(
                 value = state.handle,
                 onValueChange = actions.onHandleChange,
                 label = { Text(stringResource(Res.string.bluesky_migration_handle_label)) },
+                prefix = { Text(stringResource(Res.string.bluesky_migration_handle_prefix)) },
                 placeholder = { Text(stringResource(Res.string.bluesky_migration_handle_placeholder)) },
                 singleLine = true,
                 enabled = !state.isSubmitting,
@@ -157,6 +167,20 @@ internal fun SignInStep(
                 state = passwordState,
                 label = { Text(stringResource(Res.string.bluesky_migration_password_label)) },
                 enabled = !state.isSubmitting,
+                textObfuscationMode = if (showPassword) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+                trailingIcon = {
+                    val description =
+                        stringResource(
+                            if (showPassword) Res.string.bluesky_migration_hide_password else Res.string.bluesky_migration_show_password,
+                        )
+                    IconButton(onClick = { showPassword = !showPassword }, enabled = !state.isSubmitting) {
+                        Icon(
+                            imageVector = if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            contentDescription = description,
+                        )
+                    }
+                },
+                supportingText = { Text(stringResource(Res.string.bluesky_migration_password_privacy)) },
                 shape = MaterialTheme.shapes.large,
                 colors =
                     TextFieldDefaults.colors(
@@ -177,27 +201,18 @@ internal fun SignInStep(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            InfoLine(
-                icon = Icons.Outlined.Lock,
-                text = stringResource(Res.string.bluesky_migration_password_privacy),
-            )
-
-            MaterialContainer {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.bluesky_migration_advanced_toggle),
-                    description = stringResource(Res.string.bluesky_migration_advanced_description),
-                    leadingContent = { Icon(Icons.Outlined.Dns, contentDescription = null) },
-                    enabled = !state.isSubmitting,
-                    onClick = actions.onToggleAdvanced,
-                    action = {
-                        ContentSwap(targetState = state.showAdvanced, label = "advanced_chevron") { expanded ->
-                            Icon(
-                                imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
+            TextButton(
+                onClick = actions.onToggleAdvanced,
+                enabled = !state.isSubmitting,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.align(Alignment.Start),
+            ) {
+                Text(stringResource(Res.string.bluesky_migration_advanced_toggle))
+                Spacer(modifier = Modifier.size(Spacing.xs))
+                Icon(
+                    imageVector = Icons.Outlined.ExpandMore,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp).rotate(chevronRotation),
                 )
             }
 
@@ -253,6 +268,7 @@ internal fun ReviewModeStep(
     val estimatedLabel = inspection.estimatedRepoBytes?.let(::formatMigrationBytes)
     val quotaLabel = formatMigrationBytes(inspection.maxRepoBytes)
     val overQuota = state.isFullRepoOverQuota
+    val initial = inspection.handle.firstOrNull()?.uppercase() ?: stringResource(Res.string.bluesky_migration_handle_prefix)
 
     StepScaffold(
         title = stringResource(Res.string.bluesky_migration_review_title),
@@ -268,187 +284,177 @@ internal fun ReviewModeStep(
             )
         },
     ) {
-        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
             Presence(value = state.error) { error ->
                 InlineErrorBanner(message = migrationErrorMessage(error))
             }
 
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    text = "@${inspection.handle}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.headingText(),
-                )
-                Text(
-                    text = stringResource(Res.string.bluesky_migration_summary_source_server, state.sourceHost),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text =
-                        if (estimatedLabel != null) {
-                            stringResource(Res.string.bluesky_migration_summary_size_line, estimatedLabel, quotaLabel)
-                        } else {
-                            stringResource(Res.string.bluesky_migration_summary_size_unknown_line, quotaLabel)
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (overQuota) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text =
-                        pluralStringResource(
-                            Res.plurals.bluesky_migration_media_items_count,
-                            inspection.blobCount,
-                            inspection.blobCount,
-                        ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            SettingsSection(title = stringResource(Res.string.bluesky_migration_mode_section_title)) {
-                SettingsChoiceItem(
-                    title = stringResource(Res.string.bluesky_migration_mode_identity_title),
-                    description = stringResource(Res.string.bluesky_migration_mode_identity_body),
-                    selected = state.selectedMode == BlueskyMigrationMode.IDENTITY_ONLY,
-                    enabled = !state.isStaging,
-                    onClick = { actions.onSelectMode(BlueskyMigrationMode.IDENTITY_ONLY) },
-                    trailingContent = {
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.primary,
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                    ) {
+                        Box(
+                            modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                            contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = stringResource(Res.string.bluesky_migration_mode_recommended),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = Spacing.xs, vertical = 2.dp),
+                                text = initial,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         }
-                    },
-                )
-
-                val fullRepoDescription =
-                    if (overQuota && estimatedLabel != null) {
-                        stringResource(
-                            Res.string.bluesky_migration_mode_full_over_quota,
-                            quotaLabel,
-                            estimatedLabel,
-                        )
-                    } else {
-                        stringResource(Res.string.bluesky_migration_mode_full_body)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "@${inspection.handle}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.headingText(),
+                            )
+                            Text(
+                                text = state.sourceHost,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                SettingsChoiceItem(
+
+                    LinearProgressIndicator(
+                        progress = { state.quotaFraction },
+                        color = if (overQuota) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        trackColor =
+                            if (overQuota) {
+                                MaterialTheme.colorScheme.errorContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text =
+                                if (estimatedLabel != null) {
+                                    stringResource(Res.string.bluesky_migration_summary_size_only, estimatedLabel, quotaLabel)
+                                } else {
+                                    stringResource(Res.string.bluesky_migration_summary_size_unknown_only, quotaLabel)
+                                },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (overQuota) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text =
+                                pluralStringResource(
+                                    Res.plurals.bluesky_migration_media_items_count,
+                                    inspection.blobCount,
+                                    inspection.blobCount,
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            MaterialContainer {
+                MigrationModeRow(
+                    title = stringResource(Res.string.bluesky_migration_mode_identity_title),
+                    description = stringResource(Res.string.bluesky_migration_mode_identity_body),
+                    badge = stringResource(Res.string.bluesky_migration_mode_recommended),
+                    selected = state.selectedMode == BlueskyMigrationMode.IDENTITY_ONLY,
+                    enabled = !state.isStaging,
+                    descriptionIsError = false,
+                    onClick = { actions.onSelectMode(BlueskyMigrationMode.IDENTITY_ONLY) },
+                )
+                MigrationModeRow(
                     title = stringResource(Res.string.bluesky_migration_mode_full_title),
-                    description = fullRepoDescription,
+                    description =
+                        if (overQuota) {
+                            stringResource(Res.string.bluesky_migration_mode_full_over_quota, quotaLabel)
+                        } else {
+                            stringResource(Res.string.bluesky_migration_mode_full_body)
+                        },
+                    badge = null,
                     selected = state.selectedMode == BlueskyMigrationMode.FULL_REPO,
                     enabled = !state.isStaging && !overQuota,
+                    descriptionIsError = overQuota,
                     onClick = { actions.onSelectMode(BlueskyMigrationMode.FULL_REPO) },
                 )
             }
 
-            // Extra trailing space keeps the last choice row clear of StepScaffold's bottom scroll fade.
             Spacer(modifier = Modifier.height(Spacing.xl))
         }
     }
 }
 
 @Composable
-internal fun ConfirmDirectoryStep(
-    state: BlueskyMigrationUiState.ConfirmDirectory,
-    actions: BlueskyMigrationActions,
+private fun MigrationModeRow(
+    title: String,
+    description: String,
+    badge: String?,
+    selected: Boolean,
+    enabled: Boolean,
+    descriptionIsError: Boolean,
+    onClick: () -> Unit,
 ) {
-    StepScaffold(
-        title = stringResource(Res.string.bluesky_migration_confirm_title),
-        supportingText = stringResource(Res.string.bluesky_migration_confirm_body, state.sourceHost),
-        onBack = actions.onBack.takeUnless { state.isCompleting },
-        progress = StepProgress(current = 3, total = 4),
-        hero = { StepHeroIcon(Icons.Outlined.Key, mark = StepMark(MaterialShapes.Clover4Leaf)) },
-        actions = {
-            StepPrimaryButton(
-                text = stringResource(Res.string.bluesky_migration_confirm_cta),
-                onClick = actions.onConfirm,
-                busy = state.isCompleting,
-                enabled = state.plcToken.isNotBlank(),
+    SettingsRow(
+        selected = selected,
+        enabled = enabled,
+        modifier = Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
+        headlineContent = {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
+                Text(title)
+                Presence(value = badge) { label ->
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
+        },
+        supportingContent = {
+            // Keep over-quota reasons at full readable contrast even when the choice cannot be tapped.
+            Text(
+                text = description,
+                color = if (descriptionIsError) MaterialTheme.colorScheme.error else LocalContentColor.current,
             )
         },
-    ) {
-        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
-            Presence(value = state.error) { error ->
-                InlineErrorBanner(message = migrationErrorMessage(error))
-            }
-
-            FilledTextField(
-                value = state.plcToken,
-                onValueChange = actions.onPlcTokenChange,
-                label = { Text(stringResource(Res.string.bluesky_migration_code_label)) },
-                placeholder = { Text(stringResource(Res.string.bluesky_migration_code_placeholder)) },
-                singleLine = true,
-                enabled = !state.isCompleting,
-                keyboardOptions =
-                    KeyboardOptions(
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                        imeAction = ImeAction.Done,
-                    ),
-                keyboardActions = KeyboardActions(onDone = { actions.onConfirm() }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Text(
-                    text = stringResource(Res.string.bluesky_migration_changes_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.headingText(),
-                )
-                ExplanationRow(
-                    icon = Icons.Outlined.AlternateEmail,
-                    text = stringResource(Res.string.bluesky_migration_change_handle, state.staged.handle),
-                )
-                ExplanationRow(
-                    icon = Icons.Outlined.Key,
-                    text = stringResource(Res.string.bluesky_migration_change_recovery_key),
-                )
-                ExplanationRow(
-                    icon = Icons.Outlined.VerifiedUser,
-                    text = stringResource(Res.string.bluesky_migration_change_passkey),
+        trailingContent = {
+            ContentSwap(targetState = selected, label = "mode_selection_mark") { isSelected ->
+                Icon(
+                    imageVector = if (isSelected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint =
+                        when {
+                            isSelected -> MaterialTheme.colorScheme.onSecondaryContainer
+                            enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        },
                 )
             }
-
-            Spacer(modifier = Modifier.height(Spacing.lg))
-        }
-    }
-}
-
-@Composable
-private fun ExplanationRow(
-    icon: ImageVector,
-    text: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp).size(20.dp),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-    }
+        },
+    )
 }

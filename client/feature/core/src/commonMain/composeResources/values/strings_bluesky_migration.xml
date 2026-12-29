@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Entry row in Hosting settings (shown only when server and account allow migration) -->
-    <string name="bluesky_migration_entry_title">Move an Atmosphere account here</string>
+    <string name="hosting_move_section_title">Move accounts</string>
+    <string name="bluesky_migration_entry_title">Bring an account here</string>
     <string name="bluesky_migration_entry_description">Bring your handle and identity from Bluesky, photo apps, or another Atmosphere server.</string>
 
     <!-- Common controls & unavailable/loading states -->
@@ -10,19 +11,22 @@
     <string name="bluesky_migration_unavailable_body">This server or account isn’t enabled for Atmosphere migration yet.</string>
     <string name="bluesky_migration_close">Close</string>
     <string name="bluesky_migration_done">Done</string>
+    <string name="bluesky_migration_finish_later">Finish later</string>
     <string name="bluesky_migration_try_again">Try again</string>
     <string name="bluesky_migration_start_over">Start over</string>
     <string name="bluesky_migration_check_status">Check status</string>
 
-    <!-- Step 1: Sign in to your current server -->
-    <string name="bluesky_migration_signin_title">Sign in to your current server</string>
-    <string name="bluesky_migration_signin_body">Enter your handle from Bluesky, a photo app, or any Atmosphere server. LogDate finds your server automatically and never saves your password.</string>
+    <!-- Step 1: Sign in to move -->
+    <string name="bluesky_migration_signin_title">Sign in to move</string>
+    <string name="bluesky_migration_signin_body">Enter your handle from Bluesky, a photo app, or any Atmosphere server. LogDate finds your server automatically.</string>
     <string name="bluesky_migration_handle_label">Handle</string>
+    <string name="bluesky_migration_handle_prefix">@</string>
     <string name="bluesky_migration_handle_placeholder">alice.bsky.social</string>
     <string name="bluesky_migration_password_label">Password or app password</string>
-    <string name="bluesky_migration_password_privacy">Used once to inspect your account, then cleared from this device immediately.</string>
+    <string name="bluesky_migration_password_privacy">LogDate uses this once to check your account and never saves it.</string>
+    <string name="bluesky_migration_show_password">Show password</string>
+    <string name="bluesky_migration_hide_password">Hide password</string>
     <string name="bluesky_migration_advanced_toggle">Different sign-in email or server</string>
-    <string name="bluesky_migration_advanced_description">Use if your sign-in email differs from your handle, or to specify a server address.</string>
     <string name="bluesky_migration_identifier_label">Sign-in email or identifier (optional)</string>
     <string name="bluesky_migration_identifier_placeholder">alice@example.com</string>
     <string name="bluesky_migration_custom_pds_label">Server address (optional)</string>
@@ -32,30 +36,30 @@
     <!-- Step 2: Review & choose what to move -->
     <string name="bluesky_migration_review_title">Choose what moves</string>
     <string name="bluesky_migration_review_body">Pick whether to bring existing posts and media onto this server.</string>
-    <string name="bluesky_migration_summary_source_server">Hosted on %1$s</string>
-    <string name="bluesky_migration_summary_size_line">Estimated size: %1$s of %2$s limit</string>
-    <string name="bluesky_migration_summary_size_unknown_line">Size not reported (%1$s server limit)</string>
+    <string name="bluesky_migration_summary_size_only">%1$s of %2$s limit</string>
+    <string name="bluesky_migration_summary_size_unknown_only">%1$s server limit</string>
     <plurals name="bluesky_migration_media_items_count">
         <item quantity="one">%1$d media item</item>
         <item quantity="other">%1$d media items</item>
     </plurals>
-    <string name="bluesky_migration_mode_section_title">What to include</string>
     <string name="bluesky_migration_mode_recommended">Recommended</string>
     <string name="bluesky_migration_mode_identity_title">Move identity only</string>
     <string name="bluesky_migration_mode_identity_body">Keep posts from Bluesky, photo apps, or other apps off LogDate.</string>
     <string name="bluesky_migration_mode_full_title">Include existing posts &amp; media</string>
     <string name="bluesky_migration_mode_full_body">Copy posts and media from Bluesky, photo apps, or other Atmosphere apps.</string>
-    <string name="bluesky_migration_mode_full_over_quota">Exceeds the %1$s limit (%2$s estimated). Move identity only to continue.</string>
+    <string name="bluesky_migration_mode_full_over_quota">Exceeds the %1$s limit. Move identity only to continue.</string>
     <string name="bluesky_migration_stage_cta">Continue to confirmation</string>
 
-    <!-- Step 3: Confirm directory update -->
-    <string name="bluesky_migration_confirm_title">Confirm directory update</string>
-    <string name="bluesky_migration_confirm_body">Your current server (%1$s) sent a confirmation code to your email address. Enter it below, then confirm with your LogDate passkey.</string>
+    <!-- Step 3: Confirm the switch -->
+    <string name="bluesky_migration_confirm_title">Confirm the switch</string>
+    <string name="bluesky_migration_confirm_body">Enter the code %1$s emailed you.</string>
+    <string name="bluesky_migration_route_description">Moving %1$s from %2$s to %3$s</string>
     <string name="bluesky_migration_code_label">Email confirmation code</string>
     <string name="bluesky_migration_code_placeholder">Paste code from email</string>
+    <string name="bluesky_migration_code_hint">Check spam if you don’t see it within a minute.</string>
     <string name="bluesky_migration_changes_title">What changes</string>
     <string name="bluesky_migration_change_handle">Your handle (@%1$s) points to this LogDate server.</string>
-    <string name="bluesky_migration_change_recovery_key">Your LogDate recovery key moves to the front for account control.</string>
+    <string name="bluesky_migration_change_recovery_key">Your LogDate recovery phrase becomes the main way to recover this identity.</string>
     <string name="bluesky_migration_change_passkey">Your LogDate passkey approves the change before switching over.</string>
     <string name="bluesky_migration_confirm_cta">Confirm with passkey</string>
     <string name="bluesky_migration_code_required">Enter the confirmation code sent to your email.</string>
@@ -68,50 +72,56 @@
     <string name="bluesky_migration_phase_activating">Activating</string>
     <string name="bluesky_migration_phase_complete">Complete</string>
     <string name="bluesky_migration_complete_title">Your identity has moved</string>
-    <string name="bluesky_migration_complete_body_with_host">%1$s is active on this LogDate server and deactivated on %2$s.</string>
-    <string name="bluesky_migration_complete_body_no_host">%1$s is active on this LogDate server and your previous server is deactivated.</string>
-    <string name="bluesky_migration_complete_pending_title">Identity active on LogDate</string>
-    <string name="bluesky_migration_complete_pending_body_with_host">Your handle switched to this server, but deactivation on %1$s is still pending.</string>
-    <string name="bluesky_migration_complete_pending_body_no_host">Your handle switched to this server, but deactivation on your previous server is still pending.</string>
+    <string name="bluesky_migration_complete_body_with_host">%1$s is now hosted here and closed on %2$s.</string>
+    <string name="bluesky_migration_complete_body_no_host">%1$s is now hosted here and closed on your previous server.</string>
+    <string name="bluesky_migration_complete_pending_title">Almost done</string>
+    <string name="bluesky_migration_complete_pending_attention_with_host">%1$s hasn’t finished closing your old account yet. Your handle works on LogDate now.</string>
+    <string name="bluesky_migration_complete_pending_attention_no_host">Your previous server hasn’t finished closing your old account yet. Your handle works on LogDate now.</string>
     <string name="bluesky_migration_what_moved_title">What moved</string>
-    <string name="bluesky_migration_moved_posts_label">Posts</string>
+    <string name="bluesky_migration_moved_label">Moved</string>
+    <string name="bluesky_migration_stayed_label_with_host">Stayed on %1$s</string>
+    <string name="bluesky_migration_stayed_label_no_host">Stayed on your previous server</string>
+    <string name="bluesky_migration_stayed_content">External posts and media</string>
+    <string name="bluesky_migration_list_separator">, </string>
     <plurals name="bluesky_migration_moved_posts_count">
         <item quantity="one">%1$d post</item>
         <item quantity="other">%1$d posts</item>
     </plurals>
-    <string name="bluesky_migration_moved_posts_support">From Bluesky and compatible feeds</string>
-    <string name="bluesky_migration_moved_photos_label">Photos &amp; galleries</string>
     <plurals name="bluesky_migration_moved_galleries_count">
         <item quantity="one">%1$d gallery</item>
         <item quantity="other">%1$d galleries</item>
     </plurals>
-    <string name="bluesky_migration_moved_articles_label">Articles &amp; writing</string>
     <plurals name="bluesky_migration_moved_articles_count">
         <item quantity="one">%1$d article</item>
         <item quantity="other">%1$d articles</item>
     </plurals>
-    <string name="bluesky_migration_moved_profile_label">Profile &amp; connections</string>
+    <plurals name="bluesky_migration_moved_follows_count">
+        <item quantity="one">%1$d follow</item>
+        <item quantity="other">%1$d follows</item>
+    </plurals>
     <plurals name="bluesky_migration_moved_profile_count">
-        <item quantity="one">%1$d item</item>
-        <item quantity="other">%1$d items</item>
+        <item quantity="one">%1$d profile item</item>
+        <item quantity="other">%1$d profile items</item>
     </plurals>
-    <string name="bluesky_migration_moved_profile_support">Profile details, follows, likes, and reposts</string>
-    <string name="bluesky_migration_moved_other_label">Other Atmosphere items</string>
     <plurals name="bluesky_migration_moved_other_count">
-        <item quantity="one">%1$d item</item>
-        <item quantity="other">%1$d items</item>
+        <item quantity="one">%1$d Atmosphere item</item>
+        <item quantity="other">%1$d Atmosphere items</item>
     </plurals>
-    <string name="bluesky_migration_moved_media_only_label">Media attachments</string>
-    <string name="bluesky_migration_moved_identity_title">Handle and identity moved</string>
+    <string name="bluesky_migration_detail_bluesky_posts">Bluesky posts</string>
+    <string name="bluesky_migration_detail_compatible_feeds">Compatible feeds</string>
+    <string name="bluesky_migration_detail_galleries">Galleries</string>
+    <string name="bluesky_migration_detail_photos">Photos</string>
+    <string name="bluesky_migration_detail_media_attachments">Media attachments</string>
+    <string name="bluesky_migration_detail_articles">Articles and writing</string>
+    <string name="bluesky_migration_detail_profile">Profile details</string>
+    <string name="bluesky_migration_detail_follows">Follows</string>
+    <string name="bluesky_migration_detail_likes">Likes</string>
+    <string name="bluesky_migration_detail_reposts">Reposts</string>
+    <string name="bluesky_migration_detail_connections">Connections</string>
+    <string name="bluesky_migration_detail_other">Other Atmosphere collections</string>
     <string name="bluesky_migration_moved_identity_support">%1$s now points to this LogDate server.</string>
-    <string name="bluesky_migration_moved_left_behind_title">External posts and media left on %1$s</string>
-    <string name="bluesky_migration_moved_left_behind_no_host">External posts and media stayed on your previous server</string>
-    <string name="bluesky_migration_moved_left_behind_support">An identity-only move keeps those posts off this server.</string>
-    <plurals name="bluesky_migration_recovery_keys_line">
-        <item quantity="one">Your LogDate recovery key is active on this identity.</item>
-        <item quantity="other">Your LogDate recovery key is primary across %1$d active recovery keys.</item>
-    </plurals>
-    <string name="bluesky_migration_status_still_pending">Your previous server still reports deactivation pending. Check again in a moment, or close it directly on that server.</string>
+    <string name="bluesky_migration_recovery_phrase_note">Your LogDate recovery phrase now protects this identity.</string>
+    <string name="bluesky_migration_status_still_pending">Still pending on your previous server. Check again in a moment, or close it there.</string>
 
     <!-- Active status notice / resume -->
     <string name="bluesky_migration_resume_title">Migration in progress</string>

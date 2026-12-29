@@ -30,11 +30,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.feature.core.settings.account.ConnectedServerInfo
 import app.logdate.feature.core.settings.account.ServerHealth
-import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -51,6 +51,7 @@ import logdate.client.feature.core.generated.resources.hosting_checking
 import logdate.client.feature.core.generated.resources.hosting_connected
 import logdate.client.feature.core.generated.resources.hosting_connected_version
 import logdate.client.feature.core.generated.resources.hosting_intro
+import logdate.client.feature.core.generated.resources.hosting_move_section_title
 import logdate.client.feature.core.generated.resources.hosting_not_checked
 import logdate.client.feature.core.generated.resources.hosting_status
 import logdate.client.feature.core.generated.resources.hosting_title
@@ -122,7 +123,10 @@ fun HostingContent(
         }
         if (state.canMoveAccount || state.canMoveAtmosphereAccount) {
             item {
-                MaterialContainer(modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
+                SettingsSection(
+                    title = stringResource(Res.string.hosting_move_section_title),
+                    modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                ) {
                     Presence(visible = state.canMoveAccount) {
                         SettingsNavigationItem(
                             title = stringResource(Res.string.move_title),
