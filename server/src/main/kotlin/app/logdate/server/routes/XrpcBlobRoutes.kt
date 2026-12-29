@@ -35,77 +35,87 @@ internal fun Route.xrpcBlobRoutes(context: XrpcRouteContext) {
 private fun Route.registerXrpcUploadBlob(context: XrpcRouteContext) {
     with(context) {
         post("/com.atproto.repo.uploadBlob", XrpcRepoDocs.uploadBlob) {
-            val pdsBlobService =
-                blobService ?: return@post call.respond(
-                    HttpStatusCode.NotImplemented,
-                    PdsErrorResponse("Unsupported", "Blob service is not configured"),
-                )
-            val principal =
-                call.requireAuthenticatedAccount(
-                    identityService = identityService,
-                    accountRepository = accountRepository,
-                    tokenService = tokenService,
-                    atprotoSessionTokenService = atprotoSessionTokenService,
-                    oauthAccessTokenService = oauthAccessTokenService,
-                    oauthDpopVerifier = oauthDpopVerifier,
-                    oauthNonceService = oauthNonceService,
-                    publicOrigin = publicOrigin,
-                ) ?: return@post
-            val contentType =
-                call.request
-                    .header(HttpHeaders.ContentType)
-                    ?.trim()
-                    ?.takeIf(String::isNotEmpty)
-                    ?: call.request
-                        .contentType()
-                        .toString()
-                        .takeIf(String::isNotBlank)
-                    ?: ContentType.Application.OctetStream
-                        .toString()
-            if (!call.allowOAuthBlobUpload(principal, contentType)) return@post
-            val repoDid =
-                principal.account.did
-                    ?.let(AtprotoDid::parse)
-                    ?.getOrNull()
-            if (repoDid == null) {
-                call.respond(
-                    HttpStatusCode.BadRequest,
-                    PdsErrorResponse("InvalidRequest", "Authenticated account does not have a valid DID"),
-                )
-                return@post
-            }
-            val declaredLengthHeader = call.request.header(HttpHeaders.ContentLength)
-            if (declaredLengthHeader != null) {
-                val declaredLength = declaredLengthHeader.trim().toLongOrNull()
-                if (declaredLength == null || declaredLength < 0L) {
-                    call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid Content-Length"))
-                    return@post
-                }
-                if (declaredLength > maxBlobBytes) {
-                    call.respondBlobTooLarge(maxBlobBytes)
-                    return@post
-                }
-            }
-            val body =
-                call.readBoundedBlobBytes(maxBlobBytes) ?: run {
-                    call.respondBlobTooLarge(maxBlobBytes)
-                    return@post
-                }
-            val result =
-                withAccountWriteOrigin(principal.account.id, principal.account.identityEpoch) {
-                    pdsBlobService.uploadBlob(
-                        UploadBlobRequest(repo = repoDid, contentType = contentType, bytes = body),
-                    )
-                }
-            val uploaded = result.getOrNull()
-            if (uploaded != null) {
-                call.respond(HttpStatusCode.OK, uploaded)
-                return@post
-            }
-
-            call.respondForBlobError(result.exceptionOrNull())
+            handleUploadBlob(call)
         }
     }
+}
+
+private suspend fun XrpcRouteContext.handleUploadBlob(call: io.ktor.server.application.ApplicationCall) {
+    val pdsBlobService =
+        blobService ?: return call.respond(
+            HttpStatusCode.NotImplemented,
+            PdsErrorResponse("Unsupported", "Blob service is not configured"),
+        )
+    val principal =
+        call.requireAuthenticatedAccount(
+            identityService = identityService,
+            accountRepository = accountRepository,
+            tokenService = tokenService,
+            atprotoSessionTokenService = atprotoSessionTokenService,
+            oauthAccessTokenService = oauthAccessTokenService,
+            oauthDpopVerifier = oauthDpopVerifier,
+            oauthNonceService = oauthNonceService,
+            publicOrigin = publicOrigin,
+        ) ?: return
+    val contentType = call.resolveBlobContentType()
+    if (!call.allowOAuthBlobUpload(principal, contentType)) return
+    val repoDid = call.requireRepoDid(principal) ?: return
+    if (!call.validateDeclaredBlobLength(maxBlobBytes)) return
+    val body =
+        call.readBoundedBlobBytes(maxBlobBytes) ?: run {
+            call.respondBlobTooLarge(maxBlobBytes)
+            return
+        }
+    val result =
+        withAccountWriteOrigin(principal.account.id, principal.account.identityEpoch) {
+            pdsBlobService.uploadBlob(
+                UploadBlobRequest(repo = repoDid, contentType = contentType, bytes = body),
+            )
+        }
+    val uploaded = result.getOrNull()
+    if (uploaded != null) {
+        call.respond(HttpStatusCode.OK, uploaded)
+        return
+    }
+    call.respondForBlobError(result.exceptionOrNull())
+}
+
+private fun io.ktor.server.application.ApplicationCall.resolveBlobContentType(): String =
+    request
+        .header(HttpHeaders.ContentType)
+        ?.trim()
+        ?.takeIf(String::isNotEmpty)
+        ?: request
+            .contentType()
+            .toString()
+            .takeIf(String::isNotBlank)
+        ?: ContentType.Application.OctetStream
+            .toString()
+
+private suspend fun io.ktor.server.application.ApplicationCall.requireRepoDid(principal: XrpcPrincipal): AtprotoDid? =
+    principal.account.did
+        ?.let(AtprotoDid::parse)
+        ?.getOrNull()
+        ?: run {
+            respond(
+                HttpStatusCode.BadRequest,
+                PdsErrorResponse("InvalidRequest", "Authenticated account does not have a valid DID"),
+            )
+            null
+        }
+
+private suspend fun io.ktor.server.application.ApplicationCall.validateDeclaredBlobLength(maxBlobBytes: Long): Boolean {
+    val declaredLengthHeader = request.header(HttpHeaders.ContentLength) ?: return true
+    val declaredLength = declaredLengthHeader.trim().toLongOrNull()
+    if (declaredLength == null || declaredLength < 0L) {
+        respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid Content-Length"))
+        return false
+    }
+    if (declaredLength > maxBlobBytes) {
+        respondBlobTooLarge(maxBlobBytes)
+        return false
+    }
+    return true
 }
 
 private suspend fun ApplicationCall.readBoundedBlobBytes(limit: Long): ByteArray? {
