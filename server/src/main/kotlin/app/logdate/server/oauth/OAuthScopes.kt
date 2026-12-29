@@ -349,7 +349,7 @@ object OAuthScopes {
         for (permission in permissions) {
             when (permission) {
                 OAuthPermission.Atproto -> {
-                    Unit
+                    // Base identity scope needs no extra consent bullet.
                 }
 
                 OAuthPermission.TransitionGeneric -> {
