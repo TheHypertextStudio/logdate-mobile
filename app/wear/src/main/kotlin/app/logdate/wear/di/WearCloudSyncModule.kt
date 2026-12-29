@@ -17,6 +17,12 @@ import app.logdate.client.networking.DefaultDataUsagePolicy
 import app.logdate.client.networking.httpClient
 import app.logdate.client.networking.saver.NetworkSaverModeProvider
 import app.logdate.client.repository.journals.JournalContentRepository
+import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.client.repository.journals.JournalRepository
+import app.logdate.client.repository.journals.SyncableJournalContentRepository
+import app.logdate.client.repository.journals.SyncableJournalNotesRepository
+import app.logdate.client.repository.journals.SyncableJournalRepository
+import app.logdate.client.repository.moments.SyncableMarkedMomentRepository
 import app.logdate.client.sensor.battery.AndroidBatteryInfoProvider
 import app.logdate.client.sensor.battery.BatteryInfoProvider
 import app.logdate.client.sensor.network.AndroidNetworkSaverModeProvider
@@ -65,6 +71,11 @@ import app.logdate.client.sync.space.SpaceRoutingMediaDataSource
 import app.logdate.client.sync.space.SpaceSyncDependencies
 import app.logdate.client.sync.space.SpaceTransportGate
 import app.logdate.client.sync.space.XrpcSpaceDataHomes
+import app.logdate.client.sync.space.mappers.draftSpaceKind
+import app.logdate.client.sync.space.mappers.journalSpaceKind
+import app.logdate.client.sync.space.mappers.markedMomentSpaceKind
+import app.logdate.client.sync.space.mappers.membershipSpaceKind
+import app.logdate.client.sync.space.mappers.noteSpaceKind
 import app.logdate.client.sync.space.spaceLocation
 import app.logdate.shared.config.LogDateConfigRepository
 import app.logdate.shared.model.CloudAccountRepository
@@ -136,6 +147,27 @@ val wearCloudSyncModule =
         single<CloudEligibility>(WatchCloud) { get<ReleasedToCloud>() }
         single<JournalContentRepository>(WatchCloud) {
             OfflineFirstJournalContentRepository(get(), get(), get(), syncMetadataService = get())
+        }
+        single<SpaceKind<*>>(named("journalSpaceKind")) {
+            journalSpaceKind(
+                journals = get<JournalRepository>() as SyncableJournalRepository,
+                resolver = get(named(SyncQualifiers.JOURNAL_CONFLICT_RESOLVER)),
+            )
+        }
+        single<SpaceKind<*>>(named("membershipSpaceKind")) {
+            membershipSpaceKind(get<JournalContentRepository>(WatchCloud) as SyncableJournalContentRepository)
+        }
+        single<SpaceKind<*>>(named("draftSpaceKind")) {
+            draftSpaceKind(get<JournalRepository>())
+        }
+        single<SpaceKind<*>>(named("markedMomentSpaceKind")) {
+            markedMomentSpaceKind(get<SyncableMarkedMomentRepository>())
+        }
+        single<SpaceKind<*>>(named("noteSpaceKind")) {
+            noteSpaceKind(
+                notes = get<JournalNotesRepository>() as SyncableJournalNotesRepository,
+                resolver = get(named(SyncQualifiers.NOTE_CONFLICT_RESOLVER)),
+            )
         }
         single(WatchCloud) {
             val flags = get<FeatureFlagStore>()
