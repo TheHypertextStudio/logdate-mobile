@@ -9,6 +9,7 @@ import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.AuthMetricsRegistry
 import app.logdate.server.auth.EmailVerificationService
 import app.logdate.server.auth.GoogleIdTokenVerifier
+import app.logdate.server.auth.GoogleRiscRepository
 import app.logdate.server.auth.RefreshTokenRevocationRepository
 import app.logdate.server.auth.SessionManager
 import app.logdate.server.auth.TokenService
@@ -45,6 +46,7 @@ fun Route.authV1Routes(
     oauthGrantRevoker: OAuthGrantRevoker? = null,
     newAccountStorageMode: AccountStorageMode = AccountStorageMode.LEGACY,
     credentialMutationLock: AccountCredentialMutationLock = InProcessAccountCredentialMutationLock(),
+    googleRiscRepository: GoogleRiscRepository? = null,
 ) {
     val rateLimiter = InMemoryAuthRateLimiter()
 
@@ -61,10 +63,18 @@ fun Route.authV1Routes(
             metrics,
             newAccountStorageMode,
             rateLimiter,
+            googleRiscRepository,
         )
 
         route("/token") {
-            registerTokenRefreshRoute(accountRepository, tokenService, refreshTokenRevocationRepository, metrics, deviceLinkService)
+            registerTokenRefreshRoute(
+                accountRepository,
+                tokenService,
+                refreshTokenRevocationRepository,
+                metrics,
+                deviceLinkService,
+                googleRiscRepository,
+            )
         }
 
         registerLogoutRoute(refreshTokenRevocationRepository, metrics)

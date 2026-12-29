@@ -252,8 +252,11 @@ internal fun Application.accountApiRoutes() {
     val deviceLinkService by inject<DeviceLinkService>()
     val oauthGrantRevoker by inject<OAuthAuthorizationService>()
     val accessTokenVerifier by inject<AccessTokenVerifier>()
+    val googleRiscRepository by inject<app.logdate.server.auth.GoogleRiscRepository>()
+    val googleRiscService by inject<app.logdate.server.auth.GoogleRiscService>()
 
     routing {
+        googleRiscRoutes(googleRiscService)
         route("/api/v1") {
             serverInfoRoutes(serverDescriptor())
             deviceEnrollmentRoutes(tokenService, deviceEnrollmentRepository, accountRepository)
@@ -282,6 +285,7 @@ internal fun Application.accountApiRoutes() {
                 oauthGrantRevoker = oauthGrantRevoker,
                 newAccountStorageMode = descriptorConfig.newAccountStorageMode,
                 credentialMutationLock = getKoin().get(),
+                googleRiscRepository = googleRiscRepository,
             )
         }
     }

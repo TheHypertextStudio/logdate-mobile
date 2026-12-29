@@ -8,6 +8,7 @@ import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.AuthMetricsRegistry
 import app.logdate.server.auth.GoogleIdTokenClaims
 import app.logdate.server.auth.GoogleIdTokenVerifier
+import app.logdate.server.auth.GoogleRiscRepository
 import app.logdate.server.auth.TokenService
 import app.logdate.server.identity.AtprotoIdentityService
 import app.logdate.server.passkeys.WebAuthnPasskeyService
@@ -26,6 +27,9 @@ private const val METRIC_AUTH_SIGNUP_GOOGLE = "auth.signup.google"
 private const val METRIC_AUTH_SIGNIN_GOOGLE = "auth.signin.google"
 private const val GOOGLE_AUTH_NOT_CONFIGURED_CODE = "GOOGLE_AUTH_NOT_CONFIGURED"
 private const val GOOGLE_AUTH_NOT_CONFIGURED_MESSAGE = "Google sign-in is not configured on this server"
+private const val GOOGLE_SIGNIN_DISABLED_CODE = "GOOGLE_SIGNIN_DISABLED"
+private const val GOOGLE_SIGNIN_DISABLED_MESSAGE =
+    "Sign in with Google is temporarily disabled for this Google account due to a security event."
 
 internal fun Route.registerSignupGoogleRoute(
     accountRepository: AccountRepository,
@@ -37,6 +41,7 @@ internal fun Route.registerSignupGoogleRoute(
     metrics: AuthMetricsRegistry,
     newAccountStorageMode: AccountStorageMode,
     rateLimiter: InMemoryAuthRateLimiter,
+    googleRiscRepository: GoogleRiscRepository? = null,
 ) {
     post("/google", AuthDocs.signupWithGoogle) {
         val start = System.currentTimeMillis()
@@ -46,6 +51,14 @@ internal fun Route.registerSignupGoogleRoute(
                 return@post
             }
             val (request, claims) = verifiedGoogleRequest(call, googleIdTokenVerifier, metrics) ?: return@post
+            if (googleRiscRepository?.isGoogleSignInDisabled(claims.subject) == true) {
+                return@post call.respondApiError(
+                    HttpStatusCode.Forbidden,
+                    GOOGLE_SIGNIN_DISABLED_CODE,
+                    GOOGLE_SIGNIN_DISABLED_MESSAGE,
+                    metrics,
+                )
+            }
 
             val requestedOwnerId =
                 call.parseRequiredCanonicalOwnerId(request.requestedOwnerId, metrics)
@@ -104,6 +117,7 @@ internal fun Route.registerSigninGoogleRoute(
     metrics: AuthMetricsRegistry,
     newAccountStorageMode: AccountStorageMode,
     rateLimiter: InMemoryAuthRateLimiter,
+    googleRiscRepository: GoogleRiscRepository? = null,
 ) {
     post("/google", AuthDocs.signinWithGoogle) {
         val start = System.currentTimeMillis()
@@ -113,6 +127,14 @@ internal fun Route.registerSigninGoogleRoute(
                 return@post
             }
             val (request, claims) = verifiedGoogleRequest(call, googleIdTokenVerifier, metrics) ?: return@post
+            if (googleRiscRepository?.isGoogleSignInDisabled(claims.subject) == true) {
+                return@post call.respondApiError(
+                    HttpStatusCode.Forbidden,
+                    GOOGLE_SIGNIN_DISABLED_CODE,
+                    GOOGLE_SIGNIN_DISABLED_MESSAGE,
+                    metrics,
+                )
+            }
 
             val resolution =
                 resolveGoogleAccount(

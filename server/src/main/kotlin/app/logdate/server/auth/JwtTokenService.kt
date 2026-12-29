@@ -158,7 +158,7 @@ class JwtTokenService(
         val payload = verifiedPayload(token, expectedType) ?: return null
         val scope = TokenScope.fromClaim(payload.scp) ?: return null
         if ((scope == TokenScope.SYNC) != (payload.sid != null)) return null
-        return AccessTokenClaims(payload.sub, payload.did, payload.sid, scope)
+        return AccessTokenClaims(payload.sub, payload.did, payload.sid, scope, payload.iat)
     }
 
     private fun generateToken(payload: JwtPayload): String {
