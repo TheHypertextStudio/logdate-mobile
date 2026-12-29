@@ -29,11 +29,12 @@ import java.util.Base64
 import kotlin.uuid.ExperimentalUuidApi
 
 /**
- * Orchestrates guided Bluesky-to-LogDate account migration (`inspect` -> `stage` -> `complete`).
+ * Orchestrates guided Atmosphere PDS-to-LogDate account migration (`inspect` -> `stage` -> `complete`).
  *
- * Defaults to `identity_only` so LogDate never hosts another platform's posts or media unless the
- * user opts in and stays inside [BlueskyMigrationConfig.maxRepoBytes]. Never persists or logs source
- * passwords or one-time PLC confirmation tokens.
+ * Supports Bluesky, photo-sharing apps, or any AT Protocol PDS. Defaults to `identity_only` so
+ * LogDate never hosts another platform's posts or media unless the user opts in and stays inside
+ * [BlueskyMigrationConfig.maxRepoBytes]. Never persists or logs source passwords or one-time PLC
+ * confirmation tokens.
  */
 class BlueskyMigrationService(
     val config: BlueskyMigrationConfig,
@@ -86,8 +87,10 @@ class BlueskyMigrationService(
                         .lowercase(),
                 ).getOrElse { throw MigrationValidationException("Enter a valid AT Protocol handle") }
         val identifier =
-            request.identifier.trim().takeIf(String::isNotEmpty)
-                ?: throw MigrationValidationException("Source account identifier is required")
+            request.identifier
+                ?.trim()
+                ?.takeIf(String::isNotEmpty)
+                ?: parsedHandle.normalized
         if (request.password.isEmpty()) {
             throw MigrationValidationException("Source account password or app password is required")
         }
@@ -180,7 +183,7 @@ class BlueskyMigrationService(
             passkeyStepUp
                 ?: throw MigrationConflictException("This server cannot confirm migrations with a passkey")
         if (stepUp.credentialsFor(account.id).isEmpty()) {
-            throw MigrationConflictException("Add a passkey to this account before migrating from Bluesky")
+            throw MigrationConflictException("Add a passkey to this account before migrating your identity")
         }
         return stepUp
     }

@@ -67,13 +67,15 @@ internal object BlueskyMigrationDocs {
 
     val inspect: RouteConfig.() -> Unit = {
         bearerOperation(
-            "inspectBlueskyMigration",
+            "inspectAtprotoMigration",
             ApiTags.IDENTITY,
-            "Inspect a Bluesky account for migration",
+            "Inspect an AT Protocol account for migration",
             """
-            Opens a transient session on the source PDS to verify DID ownership, inspect the current
-            PLC document, estimate repository size, and count blobs. Source passwords are never saved
-            or logged, and `identity_only` is recommended by default.
+            Migrate an existing Atmosphere account from Bluesky, photo-sharing apps, or any AT
+            Protocol PDS onto LogDate. Opens a transient session on the source PDS to verify DID
+            ownership, inspect the current PLC document, estimate repository size, and count blobs.
+            Source passwords are never saved or logged, and `identity_only` is recommended by
+            default.
             """,
         )
         request {
@@ -84,7 +86,7 @@ internal object BlueskyMigrationDocs {
                     identifier = SAMPLE_HANDLE,
                     password = "app-password-example",
                 ),
-                "Bluesky handle, optional source PDS origin, and transient credentials.",
+                "AT Protocol handle, optional source PDS origin, optional alternate login identifier, and transient credentials.",
             )
         }
         response {
@@ -123,9 +125,9 @@ internal object BlueskyMigrationDocs {
 
     val stage: RouteConfig.() -> Unit = {
         bearerOperation(
-            "stageBlueskyMigration",
+            "stageAtprotoMigration",
             ApiTags.IDENTITY,
-            "Stage a Bluesky migration",
+            "Stage an AT Protocol account migration",
             """
             Reserves a LogDate signing key, prepares the PLC update with the owner's recovery key
             first, optionally imports repository records and blobs when `full_repo` fits within the
@@ -180,9 +182,9 @@ internal object BlueskyMigrationDocs {
 
     val complete: RouteConfig.() -> Unit = {
         bearerOperation(
-            "completeBlueskyMigration",
+            "completeAtprotoMigration",
             ApiTags.IDENTITY,
-            "Complete a Bluesky migration",
+            "Complete an AT Protocol account migration",
             """
             Verifies the fresh LogDate passkey assertion, asks the source PDS to sign the PLC
             operation with the email confirmation token, submits and reads back the updated DID
@@ -240,9 +242,9 @@ internal object BlueskyMigrationDocs {
 
     val status: RouteConfig.() -> Unit = {
         bearerOperation(
-            "getBlueskyMigrationStatus",
+            "getAtprotoMigrationStatus",
             ApiTags.IDENTITY,
-            "Get Bluesky migration status",
+            "Get AT Protocol migration status",
             """
             Returns the live phase and progress counters for the account's latest migration session,
             or for the session selected by the optional `migrationId` query parameter.
@@ -266,7 +268,7 @@ internal object BlueskyMigrationDocs {
 
     val statusById: RouteConfig.() -> Unit = {
         bearerOperation(
-            "getBlueskyMigrationStatusById",
+            "getAtprotoMigrationStatusById",
             ApiTags.IDENTITY,
             "Get migration status by ID",
             """
@@ -297,7 +299,7 @@ internal object BlueskyMigrationDocs {
             ErrorCase(
                 "MIGRATION_UNAVAILABLE",
                 "The account does not have beta access, or confirmation failed.",
-                "Bluesky migration is not enabled for this account.",
+                "AT Protocol account migration is not enabled for this account.",
             ),
         )
         apiError(
@@ -308,8 +310,8 @@ internal object BlueskyMigrationDocs {
             HttpStatusCode.NotImplemented,
             ErrorCase(
                 "MIGRATION_UNAVAILABLE",
-                "Bluesky migration is disabled on this server.",
-                "Bluesky migration is unavailable on this server.",
+                "AT Protocol account migration is disabled on this server.",
+                "AT Protocol account migration is unavailable on this server.",
             ),
         )
     }

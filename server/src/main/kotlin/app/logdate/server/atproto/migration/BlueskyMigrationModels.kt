@@ -47,7 +47,7 @@ enum class BlueskyMigrationPhase(
 data class BlueskyMigrationInspectRequest(
     val handle: String,
     val sourcePdsUrl: String? = null,
-    val identifier: String,
+    val identifier: String? = null,
     val password: String,
 ) {
     // Redact the transient source password so accidental logging cannot leak it.
