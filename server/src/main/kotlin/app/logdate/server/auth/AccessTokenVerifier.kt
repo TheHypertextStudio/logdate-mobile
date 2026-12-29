@@ -34,7 +34,7 @@ sealed interface AccessCheck {
 class AccessTokenVerifier(
     private val tokenService: TokenService,
     private val guard: DeviceSessionGuard,
-    private val googleRiscRepository: GoogleRiscRepository? = null,
+    private val securityEventRepository: SecurityEventRepository? = null,
 ) {
     suspend fun verify(
         token: String?,
@@ -42,10 +42,10 @@ class AccessTokenVerifier(
     ): AccessCheck {
         if (token == null) return AccessCheck.Missing
         val claims = tokenService.decodeAccessToken(token) ?: return AccessCheck.Invalid
-        if (googleRiscRepository != null) {
+        if (securityEventRepository != null) {
             val issuedAtSeconds = tokenService.decodeTokenIssuedAtEpochSeconds(token)
             val accountUuid = Uuid.parseOrNull(claims.accountId)
-            val revokedBefore = accountUuid?.let { googleRiscRepository.getSessionsRevokedBefore(it) }
+            val revokedBefore = accountUuid?.let { securityEventRepository.getSessionsRevokedBefore(it) }
             if (issuedAtSeconds != null && revokedBefore != null && Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore) {
                 return AccessCheck.SessionRevoked
             }

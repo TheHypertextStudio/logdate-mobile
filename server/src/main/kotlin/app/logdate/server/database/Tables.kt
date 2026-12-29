@@ -486,27 +486,29 @@ object LogDateAtprotoBlobsTable : Table("logdate_atproto_blobs") {
     }
 }
 
-object GoogleRiscEventsTable : Table("google_risc_events") {
+object SecurityEventDedupTable : Table("security_event_dedup") {
+    val providerId = varchar("provider_id", 64)
     val jti = varchar("jti", 255)
     val eventTypes = text("event_types")
     val receivedAt = timestamp("received_at")
     val expiresAt = timestamp("expires_at")
 
-    override val primaryKey = PrimaryKey(jti)
+    override val primaryKey = PrimaryKey(providerId, jti)
 
     init {
-        index("idx_google_risc_events_expires_at", false, expiresAt)
+        index("idx_security_event_dedup_expires_at", false, expiresAt)
     }
 }
 
-object GoogleRiscIdentityStateTable : Table("google_risc_identity_state") {
-    val googleSub = varchar("google_sub", 255)
-    val googleSigninDisabled = bool("google_signin_disabled").default(false)
+object IdentityProviderSecurityStateTable : Table("identity_provider_security_state") {
+    val providerId = varchar("provider_id", 64)
+    val providerSubject = varchar("provider_subject", 255)
+    val signinDisabled = bool("signin_disabled").default(false)
     val disabledReason = varchar("disabled_reason", 128).nullable()
     val disabledAt = timestamp("disabled_at").nullable()
     val updatedAt = timestamp("updated_at")
 
-    override val primaryKey = PrimaryKey(googleSub)
+    override val primaryKey = PrimaryKey(providerId, providerSubject)
 }
 
 object AccountSessionRevocationsTable : Table("account_session_revocations") {

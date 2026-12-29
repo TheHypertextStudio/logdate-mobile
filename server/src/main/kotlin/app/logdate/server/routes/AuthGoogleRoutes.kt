@@ -6,9 +6,10 @@ import app.logdate.server.audit.AuditCategory
 import app.logdate.server.auth.AccountIdentityRepository
 import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.AuthMetricsRegistry
+import app.logdate.server.auth.GOOGLE_RISC_PROVIDER_ID
 import app.logdate.server.auth.GoogleIdTokenClaims
 import app.logdate.server.auth.GoogleIdTokenVerifier
-import app.logdate.server.auth.GoogleRiscRepository
+import app.logdate.server.auth.SecurityEventRepository
 import app.logdate.server.auth.TokenService
 import app.logdate.server.identity.AtprotoIdentityService
 import app.logdate.server.passkeys.WebAuthnPasskeyService
@@ -27,9 +28,9 @@ private const val METRIC_AUTH_SIGNUP_GOOGLE = "auth.signup.google"
 private const val METRIC_AUTH_SIGNIN_GOOGLE = "auth.signin.google"
 private const val GOOGLE_AUTH_NOT_CONFIGURED_CODE = "GOOGLE_AUTH_NOT_CONFIGURED"
 private const val GOOGLE_AUTH_NOT_CONFIGURED_MESSAGE = "Google sign-in is not configured on this server"
-private const val GOOGLE_SIGNIN_DISABLED_CODE = "GOOGLE_SIGNIN_DISABLED"
-private const val GOOGLE_SIGNIN_DISABLED_MESSAGE =
-    "Sign in with Google is temporarily disabled for this Google account due to a security event."
+private const val PROVIDER_SIGNIN_DISABLED_CODE = "PROVIDER_SIGNIN_DISABLED"
+private const val PROVIDER_SIGNIN_DISABLED_MESSAGE =
+    "Sign in with Google is temporarily paused because Google reported a security hold. Use a passkey or recovery method to sign in, or unlock your Google account first."
 
 internal fun Route.registerSignupGoogleRoute(
     accountRepository: AccountRepository,
@@ -41,7 +42,7 @@ internal fun Route.registerSignupGoogleRoute(
     metrics: AuthMetricsRegistry,
     newAccountStorageMode: AccountStorageMode,
     rateLimiter: InMemoryAuthRateLimiter,
-    googleRiscRepository: GoogleRiscRepository? = null,
+    securityEventRepository: SecurityEventRepository? = null,
 ) {
     post("/google", AuthDocs.signupWithGoogle) {
         val start = System.currentTimeMillis()
@@ -51,7 +52,7 @@ internal fun Route.registerSignupGoogleRoute(
                 return@post
             }
             val (request, claims) = verifiedGoogleRequest(call, googleIdTokenVerifier, metrics) ?: return@post
-            if (call.rejectIfGoogleSignInDisabled(claims.subject, googleRiscRepository, metrics)) return@post
+            if (call.rejectIfProviderSignInDisabled(GOOGLE_RISC_PROVIDER_ID, claims.subject, securityEventRepository, metrics)) return@post
 
             val requestedOwnerId =
                 call.parseRequiredCanonicalOwnerId(request.requestedOwnerId, metrics)
@@ -110,7 +111,7 @@ internal fun Route.registerSigninGoogleRoute(
     metrics: AuthMetricsRegistry,
     newAccountStorageMode: AccountStorageMode,
     rateLimiter: InMemoryAuthRateLimiter,
-    googleRiscRepository: GoogleRiscRepository? = null,
+    securityEventRepository: SecurityEventRepository? = null,
 ) {
     post("/google", AuthDocs.signinWithGoogle) {
         val start = System.currentTimeMillis()
@@ -120,7 +121,7 @@ internal fun Route.registerSigninGoogleRoute(
                 return@post
             }
             val (request, claims) = verifiedGoogleRequest(call, googleIdTokenVerifier, metrics) ?: return@post
-            if (call.rejectIfGoogleSignInDisabled(claims.subject, googleRiscRepository, metrics)) return@post
+            if (call.rejectIfProviderSignInDisabled(GOOGLE_RISC_PROVIDER_ID, claims.subject, securityEventRepository, metrics)) return@post
 
             val resolution =
                 resolveGoogleAccount(
@@ -163,16 +164,17 @@ internal fun Route.registerSigninGoogleRoute(
     }
 }
 
-private suspend fun ApplicationCall.rejectIfGoogleSignInDisabled(
-    googleSub: String,
-    googleRiscRepository: GoogleRiscRepository?,
+private suspend fun ApplicationCall.rejectIfProviderSignInDisabled(
+    providerId: String,
+    providerSubject: String,
+    securityEventRepository: SecurityEventRepository?,
     metrics: AuthMetricsRegistry,
 ): Boolean {
-    if (googleRiscRepository?.isGoogleSignInDisabled(googleSub) != true) return false
+    if (securityEventRepository?.isProviderIdentityDisabled(providerId, providerSubject) != true) return false
     respondApiError(
         HttpStatusCode.Forbidden,
-        GOOGLE_SIGNIN_DISABLED_CODE,
-        GOOGLE_SIGNIN_DISABLED_MESSAGE,
+        PROVIDER_SIGNIN_DISABLED_CODE,
+        PROVIDER_SIGNIN_DISABLED_MESSAGE,
         metrics,
     )
     return true
