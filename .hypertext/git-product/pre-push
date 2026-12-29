@@ -76,6 +76,31 @@ fi
 changed_files="$(collect_changed_files_from_commits "$commits")"
 kt_files="$(echo "$changed_files" | grep -E '\.(kt|kts)$' || true)"
 
+# Enforce the Studio 500-line cap on the pushed tip for every authored source or test file touched in this push.
+max_source_lines=500
+while IFS= read -r sha; do
+  [[ -z "$sha" ]] && continue
+  ref_commits="$(collect_unpushed_commits "$sha")"
+  [[ -z "$ref_commits" ]] && continue
+  ref_files="$(collect_changed_files_from_commits "$ref_commits")"
+  while IFS= read -r file_path; do
+    [[ -z "$file_path" ]] && continue
+    [[ "$file_path" =~ \.(kt|kts|java|swift|py|sh|ts|tsx|js|mjs|rs)$ ]] || continue
+    [[ "$file_path" =~ (^|/)generated/ ]] && continue
+    attrs="$(git check-attr --source "$sha" linguist-generated linguist-vendored -- "$file_path" 2>/dev/null || git check-attr linguist-generated linguist-vendored -- "$file_path" 2>/dev/null || true)"
+    if grep -qE ': (set|true)$' <<< "$attrs"; then
+      continue
+    fi
+    if ! git cat-file -e "${sha}:${file_path}" 2>/dev/null; then
+      continue
+    fi
+    line_count="$(git cat-file -p "${sha}:${file_path}" | awk 'END { print NR }')"
+    if (( line_count > max_source_lines )); then
+      errors+=("FILE SIZE: ${file_path} has ${line_count} lines (limit is ${max_source_lines}). Split it by responsibility before pushing.")
+    fi
+  done <<< "$ref_files"
+done <<< "$local_shas"
+
 if [[ -n "$kt_files" ]]; then
   resolved_modules="$(modules_from_files "$kt_files")"
   modules=()
