@@ -21,16 +21,30 @@ enum class BlueskyMigrationProgressStep(
 enum class MovedCategoryKind {
     POSTS,
     PHOTOS_AND_GALLERIES,
+    MEDIA_ONLY,
     ARTICLES_AND_WRITING,
     PROFILE_AND_CONNECTIONS,
     OTHER_ATMOSPHERE,
-    MEDIA_ONLY,
+}
+
+/** Exact sub-types present inside a category, derived strictly from reported collection keys. */
+enum class MovedCategoryDetail {
+    BLUESKY_POSTS,
+    COMPATIBLE_FEEDS,
+    GALLERIES,
+    PHOTOS,
+    ARTICLES,
+    PROFILE_DETAILS,
+    FOLLOWS,
+    LIKES,
+    REPOSTS,
+    CONNECTIONS,
 }
 
 data class MovedCategorySummary(
     val kind: MovedCategoryKind,
     val count: Int,
-    val mediaCount: Int = 0,
+    val details: List<MovedCategoryDetail> = emptyList(),
 )
 
 /** Which typed validation or server problem to display without leaking raw JSON or stack traces. */
@@ -124,6 +138,14 @@ sealed interface BlueskyMigrationUiState {
                 val estimated = inspection.estimatedRepoBytes ?: return false
                 return estimated > inspection.maxRepoBytes
             }
+
+        val quotaFraction: Float
+            get() {
+                val estimated = inspection.estimatedRepoBytes ?: return 0f
+                val limit = inspection.maxRepoBytes
+                if (limit <= 0L) return 0f
+                return (estimated.toDouble() / limit.toDouble()).toFloat().coerceIn(0f, 1f)
+            }
     }
 
     /** Step 3: Collect email confirmation code and trigger passkey confirmation. */
@@ -136,6 +158,12 @@ sealed interface BlueskyMigrationUiState {
     ) : BlueskyMigrationUiState {
         val sourceHost: String
             get() = formatSourceHost(sourcePdsUrl).ifBlank { "your current server" }
+
+        val destinationHost: String
+            get() {
+                val endpoint = staged.plannedCredentials.services["atproto_pds"]?.endpoint
+                return formatSourceHost(endpoint.orEmpty())
+            }
 
         // Never expose transient PLC confirmation code in logs or diagnostics.
         override fun toString(): String =
@@ -185,53 +213,99 @@ sealed interface BlueskyMigrationUiState {
 
 /**
  * Groups NSID collection counts and blob counts into plain-language categories without merging
- * unrelated item types into a single line or leaking raw lexicon identifiers.
+ * unrelated item types, nesting media inside galleries, or claiming absent collection subtypes.
  */
 fun summarizeMovedContent(
     collectionCounts: Map<String, Int>,
     importedRecords: Int,
     importedBlobs: Int,
 ): List<MovedCategorySummary> {
-    var posts = 0
-    var galleries = 0
-    var articles = 0
-    var profile = 0
-    var other = 0
+    val totals = mutableMapOf<MovedCategoryKind, Int>()
+    val details = mutableMapOf<MovedCategoryKind, MutableSet<MovedCategoryDetail>>()
 
     collectionCounts.forEach { (nsid, rawCount) ->
         if (rawCount <= 0) return@forEach
-        when {
-            nsid == "app.bsky.feed.post" || nsid.startsWith("blue.flashes.") -> posts += rawCount
-
-            nsid.startsWith("social.grain.") || nsid.startsWith("pinksky.") -> galleries += rawCount
-
-            nsid.startsWith("site.standard.") || nsid.startsWith("com.whtwnd.") -> articles += rawCount
-
-            nsid == "app.bsky.actor.profile" ||
-                nsid.startsWith("app.bsky.graph.") ||
-                nsid == "app.bsky.feed.like" ||
-                nsid == "app.bsky.feed.repost" -> profile += rawCount
-
-            else -> other += rawCount
+        val (kind, detail) = classifyCollection(nsid)
+        totals[kind] = (totals[kind] ?: 0) + rawCount
+        if (detail != null) {
+            details.getOrPut(kind) { linkedSetOf() } += detail
         }
     }
 
     if (collectionCounts.isEmpty() && importedRecords > 0) {
-        other = importedRecords
+        totals[MovedCategoryKind.OTHER_ATMOSPHERE] = importedRecords
     }
 
     return buildList {
-        if (posts > 0) add(MovedCategorySummary(MovedCategoryKind.POSTS, count = posts))
-        if (galleries > 0) {
-            add(MovedCategorySummary(MovedCategoryKind.PHOTOS_AND_GALLERIES, count = galleries, mediaCount = importedBlobs))
-        } else if (importedBlobs > 0) {
-            add(MovedCategorySummary(MovedCategoryKind.MEDIA_ONLY, count = importedBlobs))
+        MOVED_CATEGORY_ORDER.forEach { kind ->
+            if (kind == MovedCategoryKind.MEDIA_ONLY) {
+                if (importedBlobs > 0) add(MovedCategorySummary(kind, count = importedBlobs))
+            } else {
+                val count = totals[kind] ?: 0
+                if (count > 0) {
+                    add(MovedCategorySummary(kind, count = count, details = details[kind]?.toList().orEmpty()))
+                }
+            }
         }
-        if (articles > 0) add(MovedCategorySummary(MovedCategoryKind.ARTICLES_AND_WRITING, count = articles))
-        if (profile > 0) add(MovedCategorySummary(MovedCategoryKind.PROFILE_AND_CONNECTIONS, count = profile))
-        if (other > 0) add(MovedCategorySummary(MovedCategoryKind.OTHER_ATMOSPHERE, count = other))
     }
 }
+
+private val MOVED_CATEGORY_ORDER =
+    listOf(
+        MovedCategoryKind.POSTS,
+        MovedCategoryKind.PHOTOS_AND_GALLERIES,
+        MovedCategoryKind.MEDIA_ONLY,
+        MovedCategoryKind.ARTICLES_AND_WRITING,
+        MovedCategoryKind.PROFILE_AND_CONNECTIONS,
+        MovedCategoryKind.OTHER_ATMOSPHERE,
+    )
+
+private fun classifyCollection(nsid: String): Pair<MovedCategoryKind, MovedCategoryDetail?> =
+    when {
+        nsid == "app.bsky.feed.post" -> {
+            MovedCategoryKind.POSTS to MovedCategoryDetail.BLUESKY_POSTS
+        }
+
+        nsid.startsWith("blue.flashes.") -> {
+            MovedCategoryKind.POSTS to MovedCategoryDetail.COMPATIBLE_FEEDS
+        }
+
+        nsid.startsWith("social.grain.") -> {
+            MovedCategoryKind.PHOTOS_AND_GALLERIES to MovedCategoryDetail.GALLERIES
+        }
+
+        nsid.startsWith("pinksky.") -> {
+            MovedCategoryKind.PHOTOS_AND_GALLERIES to MovedCategoryDetail.PHOTOS
+        }
+
+        nsid.startsWith("site.standard.") || nsid.startsWith("com.whtwnd.") -> {
+            MovedCategoryKind.ARTICLES_AND_WRITING to MovedCategoryDetail.ARTICLES
+        }
+
+        nsid == "app.bsky.actor.profile" -> {
+            MovedCategoryKind.PROFILE_AND_CONNECTIONS to MovedCategoryDetail.PROFILE_DETAILS
+        }
+
+        nsid == "app.bsky.graph.follow" -> {
+            MovedCategoryKind.PROFILE_AND_CONNECTIONS to MovedCategoryDetail.FOLLOWS
+        }
+
+        nsid.startsWith("app.bsky.graph.") -> {
+            MovedCategoryKind.PROFILE_AND_CONNECTIONS to MovedCategoryDetail.CONNECTIONS
+        }
+
+        nsid == "app.bsky.feed.like" -> {
+            MovedCategoryKind.PROFILE_AND_CONNECTIONS to MovedCategoryDetail.LIKES
+        }
+
+        nsid == "app.bsky.feed.repost" -> {
+            MovedCategoryKind.PROFILE_AND_CONNECTIONS to MovedCategoryDetail.REPOSTS
+        }
+
+        else -> {
+            MovedCategoryKind.OTHER_ATMOSPHERE to null
+        }
+    }
 
 /** Extracts a clean host name from a PDS URL (e.g. `https://bsky.social/` -> `bsky.social`). */
 fun formatSourceHost(url: String): String {

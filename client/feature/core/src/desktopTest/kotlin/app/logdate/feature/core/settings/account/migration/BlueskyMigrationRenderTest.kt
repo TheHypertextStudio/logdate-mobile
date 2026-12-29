@@ -128,33 +128,47 @@ class BlueskyMigrationRenderTest {
             name = "hosting-screen-with-both-moves",
             width = 411,
             height = 891,
-            expectText = "Move an Atmosphere account here",
+            expectText = "Bring an account here",
         ) {
-            HostingContent(
-                state =
-                    HostingUiState(
-                        server =
-                            ConnectedServerInfo(
-                                origin = "https://cloud.logdate.app",
-                                displayName = "LogDate Cloud",
-                                isLogDateCloud = true,
-                                publishesIdentityChanges = true,
-                            ),
-                        health = ServerHealth.Reachable("1.4.0"),
-                        canMoveAccount = true,
-                        canMoveAtmosphereAccount = true,
-                    ),
-                onBack = {},
-                onCheckAgain = {},
-                onMoveAccount = {},
-                onMoveAtmosphereAccount = {},
-            )
+            hostingScreen()
         }
+        render(
+            name = "hosting-screen-dark",
+            width = 411,
+            height = 891,
+            dark = true,
+            expectText = "Bring an account here",
+        ) {
+            hostingScreen()
+        }
+    }
+
+    @Composable
+    private fun hostingScreen() {
+        HostingContent(
+            state =
+                HostingUiState(
+                    server =
+                        ConnectedServerInfo(
+                            origin = "https://cloud.logdate.app",
+                            displayName = "LogDate Cloud",
+                            isLogDateCloud = true,
+                            publishesIdentityChanges = true,
+                        ),
+                    health = ServerHealth.Reachable("1.4.0"),
+                    canMoveAccount = true,
+                    canMoveAtmosphereAccount = true,
+                ),
+            onBack = {},
+            onCheckAgain = {},
+            onMoveAccount = {},
+            onMoveAtmosphereAccount = {},
+        )
     }
 
     @Test
     fun `renders all four migration steps`() {
-        render("bsky-migrate-step1-signin", 411, 891, expectText = "Sign in to your current server") {
+        render("bsky-migrate-step1-signin", 411, 891, expectText = "Sign in to move") {
             BlueskyMigrationContent(
                 state = BlueskyMigrationUiState.SignIn(handle = "alice.bsky.social", showAdvanced = false),
                 actions = BlueskyMigrationActions(),
@@ -170,7 +184,17 @@ class BlueskyMigrationRenderTest {
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-step3-confirm", 411, 891, expectText = "Your current server (bsky.social)") {
+        render("bsky-migrate-step2-within-quota", 411, 891, expectText = "12.5 MB of 50 MB limit") {
+            BlueskyMigrationContent(
+                state =
+                    BlueskyMigrationUiState.ReviewMode(
+                        inspection = inspectionWithinQuota,
+                        selectedMode = BlueskyMigrationMode.FULL_REPO,
+                    ),
+                actions = BlueskyMigrationActions(),
+            )
+        }
+        render("bsky-migrate-step3-confirm", 411, 891, expectText = "Confirm the switch") {
             BlueskyMigrationContent(
                 state =
                     BlueskyMigrationUiState.ConfirmDirectory(
@@ -181,7 +205,18 @@ class BlueskyMigrationRenderTest {
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-step4-complete", 411, 891, expectText = "Identity active on LogDate") {
+        render("bsky-migrate-progress", 411, 891, expectText = "Moving your identity") {
+            BlueskyMigrationContent(
+                state =
+                    BlueskyMigrationUiState.Progress(
+                        handle = "alice.bsky.social",
+                        did = "did:plc:z72i7hdynmk6r22z27h6tvur",
+                        currentStep = BlueskyMigrationProgressStep.UPDATING_DIRECTORY,
+                    ),
+                actions = BlueskyMigrationActions(),
+            )
+        }
+        render("bsky-migrate-step4-complete", 411, 891, expectText = "Almost done") {
             BlueskyMigrationContent(
                 state = BlueskyMigrationUiState.Complete(fullRepoPendingCompletion, sourcePdsUrl = "https://bsky.social"),
                 actions = BlueskyMigrationActions(),
@@ -207,7 +242,7 @@ class BlueskyMigrationRenderTest {
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-rtl-large-text", 411, 891, rtl = true, fontScale = 2f, expectText = "Confirm directory update") {
+        render("bsky-migrate-rtl-large-text", 411, 891, rtl = true, fontScale = 2f, expectText = "Confirm the switch") {
             BlueskyMigrationContent(
                 state =
                     BlueskyMigrationUiState.ConfirmDirectory(
