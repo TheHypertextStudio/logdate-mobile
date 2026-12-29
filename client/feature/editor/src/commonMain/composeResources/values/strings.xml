@@ -233,6 +233,7 @@
     <string name="audio_output">Audio output</string>
     <string name="show_transcript">Show transcript</string>
     <string name="hide_transcript">Hide transcript</string>
+    <string name="jump_to_live_transcript">Jump to live</string>
     <string name="transcript_status_listening">Listening</string>
     <string name="resume_recording">Resume Recording</string>
     <string name="pause">Pause</string>

@@ -37,16 +37,27 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +67,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.audio.transcription.LiveTranscriptFrame
+import app.logdate.client.media.audio.transcription.TranscriptTokenPhase
 import app.logdate.client.media.device.MediaDeviceCategory
 import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
@@ -70,10 +83,12 @@ import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformSheet
+import kotlinx.coroutines.launch
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.change_microphone
 import logdate.client.feature.editor.generated.resources.finish
 import logdate.client.feature.editor.generated.resources.hide_transcript
+import logdate.client.feature.editor.generated.resources.jump_to_live_transcript
 import logdate.client.feature.editor.generated.resources.listening
 import logdate.client.feature.editor.generated.resources.microphone
 import logdate.client.feature.editor.generated.resources.recorder_bubble_pause
@@ -107,17 +122,12 @@ fun ActiveRecordingDisplay(
     inputSelection: MediaDeviceSelectionUiState? = null,
     onInputSelected: (String) -> Unit = {},
     transcriptionText: String? = null,
+    liveTranscriptFrame: LiveTranscriptFrame? = null,
     transcriptionIsFinal: Boolean = false,
     transcriptionIsRefining: Boolean = false,
-    /**
-     * True when the live transcription attempt has failed (e.g. the on-device model
-     * couldn't be loaded). Without this, a transcription failure was indistinguishable
-     * from "still listening" -- the transcript pane just stayed on the same placeholder
-     * forever, silently, with no indication anything had gone wrong. The recording
-     * itself is unaffected; only the text conversion failed.
-     */
     transcriptionHasError: Boolean = false,
     isPaused: Boolean = false,
+    onClauseSettled: (() -> Unit)? = null,
 ) {
     var failedTranscriptExpanded by remember(transcriptionHasError) { mutableStateOf(false) }
     val transcriptCollapsed = transcriptionHasError && !failedTranscriptExpanded
@@ -127,12 +137,15 @@ fun ActiveRecordingDisplay(
         topPane = {
             ActiveRecordingTranscriptPane(
                 transcriptionText = transcriptionText,
+                liveTranscriptFrame = liveTranscriptFrame,
+                audioLevels = audioLevels,
                 transcriptionIsFinal = transcriptionIsFinal,
                 transcriptionIsRefining = transcriptionIsRefining,
                 transcriptionHasError = transcriptionHasError,
                 isPaused = isPaused,
                 collapsed = transcriptCollapsed,
                 onToggleTranscript = { failedTranscriptExpanded = !failedTranscriptExpanded },
+                onClauseSettled = onClauseSettled,
                 modifier =
                     Modifier
                         .then(if (transcriptCollapsed) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
@@ -162,12 +175,15 @@ fun ActiveRecordingDisplay(
             ) {
                 ActiveRecordingTranscriptPane(
                     transcriptionText = transcriptionText,
+                    liveTranscriptFrame = liveTranscriptFrame,
+                    audioLevels = audioLevels,
                     transcriptionIsFinal = transcriptionIsFinal,
                     transcriptionIsRefining = transcriptionIsRefining,
                     transcriptionHasError = transcriptionHasError,
                     isPaused = isPaused,
                     collapsed = transcriptCollapsed,
                     onToggleTranscript = { failedTranscriptExpanded = !failedTranscriptExpanded },
+                    onClauseSettled = onClauseSettled,
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -194,19 +210,69 @@ fun ActiveRecordingDisplay(
 @Composable
 private fun ActiveRecordingTranscriptPane(
     transcriptionText: String?,
+    liveTranscriptFrame: LiveTranscriptFrame?,
+    audioLevels: List<Float>,
     transcriptionIsFinal: Boolean,
     transcriptionIsRefining: Boolean,
     transcriptionHasError: Boolean,
     isPaused: Boolean,
     collapsed: Boolean,
     onToggleTranscript: () -> Unit,
+    onClauseSettled: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
-    val transcriptToggleDescription = stringResource(if (collapsed) Res.string.show_transcript else Res.string.hide_transcript)
-    LaunchedEffect(transcriptionText, collapsed) {
-        scrollState.animateScrollTo(scrollState.maxValue)
+    val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val pinThresholdPx = with(density) { 72.dp.roundToPx() }
+    val fadeHeightPx = with(density) { 24.dp.toPx() }
+    val isPinnedToBottom by remember(scrollState, pinThresholdPx) {
+        derivedStateOf { scrollState.maxValue - scrollState.value <= pinThresholdPx }
     }
+    val showJumpToLive by remember(scrollState, isPinnedToBottom) {
+        derivedStateOf { scrollState.maxValue > 0 && !isPinnedToBottom }
+    }
+
+    val transcriptToggleDescription = stringResource(if (collapsed) Res.string.show_transcript else Res.string.hide_transcript)
+    val effectiveText = liveTranscriptFrame?.plainText?.takeIf { it.isNotBlank() } ?: transcriptionText
+
+    val settledClauseIds =
+        remember(liveTranscriptFrame) {
+            liveTranscriptFrame
+                ?.clauses
+                .orEmpty()
+                .filter { it.phase == TranscriptTokenPhase.SETTLED }
+                .map { it.clauseId }
+                .toSet()
+        }
+    var previousSettledCount by remember { mutableLongStateOf(0L) }
+    var lastHapticMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(settledClauseIds, isPaused) {
+        val nextCount = settledClauseIds.size.toLong()
+        if (!isPaused && nextCount > previousSettledCount && previousSettledCount >= 0L) {
+            val now =
+                kotlin.time.Clock.System
+                    .now()
+                    .toEpochMilliseconds()
+            if (now - lastHapticMs >= 1_200L) {
+                lastHapticMs = now
+                if (onClauseSettled != null) {
+                    onClauseSettled()
+                } else {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+            }
+        }
+        previousSettledCount = nextCount
+    }
+
+    LaunchedEffect(effectiveText, collapsed) {
+        if (!collapsed && isPinnedToBottom && !scrollState.isScrollInProgress) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
+
     Surface(
         modifier = modifier.testTag("recording_transcript_surface"),
         shape = RoundedCornerShape(LocalEditorCorners.current.cardRadius),
@@ -222,10 +288,10 @@ private fun ActiveRecordingTranscriptPane(
                         isPaused = isPaused,
                         isFinal = transcriptionIsFinal && !transcriptionHasError,
                         isRefining = transcriptionIsRefining && !transcriptionHasError,
-                        hasTranscript = !transcriptionText.isNullOrBlank() || transcriptionHasError,
+                        hasTranscript = !effectiveText.isNullOrBlank() || transcriptionHasError,
                     )
                 }
-                Presence(visible = transcriptionHasError && !transcriptionText.isNullOrBlank(), axis = PresenceAxis.Horizontal) {
+                Presence(visible = transcriptionHasError && !effectiveText.isNullOrBlank(), axis = PresenceAxis.Horizontal) {
                     Surface(
                         onClick = onToggleTranscript,
                         modifier =
@@ -247,23 +313,74 @@ private fun ActiveRecordingTranscriptPane(
                 }
             }
             Presence(visible = !collapsed, modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().verticalScroll(scrollState),
-                ) {
-                    // "Listening" until the first words arrive, then the live words.
-                    ContentSwap(
-                        targetState = transcriptionText.takeUnless { it.isNullOrBlank() },
-                        contentKey = { it != null },
-                    ) { text ->
-                        if (text != null) {
-                            LiveTranscriptText(text = text, isRefining = transcriptionIsRefining)
-                        } else {
-                            Presence(visible = !transcriptionHasError) {
-                                Text(
-                                    text = stringResource(Res.string.listening),
-                                    style = MaterialTheme.typography.displaySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                                .drawWithContent {
+                                    drawContent()
+                                    if (scrollState.value > 0) {
+                                        drawRect(
+                                            brush =
+                                                Brush.verticalGradient(
+                                                    colors = listOf(Color.Transparent, Color.Black),
+                                                    startY = 0f,
+                                                    endY = fadeHeightPx,
+                                                ),
+                                            blendMode = BlendMode.DstIn,
+                                        )
+                                    }
+                                }.verticalScroll(scrollState)
+                                .padding(bottom = 72.dp),
+                    ) {
+                        ContentSwap(
+                            targetState = effectiveText.takeUnless { it.isNullOrBlank() },
+                            contentKey = { it != null },
+                        ) { text ->
+                            if (text != null) {
+                                LiveTranscriptCanvas(
+                                    text = text,
+                                    liveFrame = liveTranscriptFrame,
+                                    isRefining = transcriptionIsRefining,
+                                    audioLevels = audioLevels,
+                                    isRecording = !isPaused,
                                 )
+                            } else {
+                                Presence(visible = !transcriptionHasError) {
+                                    Text(
+                                        text = stringResource(Res.string.listening),
+                                        style = MaterialTheme.typography.displaySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Presence(
+                        visible = showJumpToLive,
+                        axis = PresenceAxis.None,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
+                    ) {
+                        Surface(
+                            onClick = {
+                                coroutineScope.launch {
+                                    scrollState.animateScrollTo(scrollState.maxValue)
+                                }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("jump_to_live_button").buttonRole(),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(stringResource(Res.string.jump_to_live_transcript), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -562,32 +679,6 @@ private fun RecordingTranscriptStatus(
     }
 }
 
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun LiveTranscriptText(
-    text: String,
-    isRefining: Boolean,
-) {
-    val paragraphs = remember(text) { text.split(PARAGRAPH_BREAK).map { it.trim() }.filter { it.isNotBlank() } }
-    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        paragraphs.forEachIndexed { index, paragraph ->
-            val isLatest = index == paragraphs.lastIndex
-            Text(
-                text = paragraph,
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Normal),
-                color =
-                    if (isLatest && isRefining) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else if (isLatest && paragraphs.size > 1) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-            )
-        }
-    }
-}
-
 /** Formats [duration] as MM:SS, the elapsed-time format every recording surface uses. */
 internal fun formatDuration(duration: Duration): String {
     val totalSeconds = duration.inWholeSeconds
@@ -599,5 +690,3 @@ internal fun formatDuration(duration: Duration): String {
 
     return "$minutesStr:$secondsStr"
 }
-
-private val PARAGRAPH_BREAK = Regex("\\n\\s*\\n")

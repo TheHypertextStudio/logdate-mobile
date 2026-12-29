@@ -82,6 +82,16 @@ class AndroidHapticController(
         // No feedback on older devices for drag end
     }
 
+    override fun onClauseSettled() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            vibrateWithComposition {
+                addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.25f)
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            vibrateWithEffect(VibrationEffect.EFFECT_TICK)
+        }
+    }
+
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun vibrateWithEffect(effectId: Int) {
         vibrator?.vibrate(VibrationEffect.createPredefined(effectId))

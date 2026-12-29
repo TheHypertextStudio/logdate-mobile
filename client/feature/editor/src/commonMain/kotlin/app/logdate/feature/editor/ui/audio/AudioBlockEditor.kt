@@ -313,6 +313,7 @@ fun AudioBlockEditor(
                             audioLevels = audioLevels,
                             recordingDuration = audioUiState.duration,
                             transcriptionText = audioUiState.transcription,
+                            liveTranscriptFrame = audioUiState.liveTranscriptFrame,
                             transcriptionIsFinal = audioUiState.isTranscriptionFinal,
                             transcriptionIsRefining = audioUiState.isTranscriptionRefining,
                             transcriptionHasError = audioUiState.hasTranscriptionError,
