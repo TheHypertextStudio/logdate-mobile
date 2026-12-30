@@ -4,9 +4,7 @@
 package app.logdate.feature.core.settings.account.migration
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,13 +19,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -58,12 +56,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.account.BlueskyMigrationMode
 import app.logdate.ui.common.FilledTextField
-import app.logdate.ui.common.MaterialCard
 import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsEntityAvatar
 import app.logdate.ui.common.SettingsRow
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -132,7 +131,7 @@ internal fun SignInStep(
         supportingText = stringResource(Res.string.bluesky_migration_signin_body),
         onBack = actions.onClose,
         progress = StepProgress(current = 1, total = 4),
-        hero = { StepHeroIcon(Icons.Outlined.SwapHoriz, mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Secondary)) },
+        hero = { StepHeroIcon(Icons.Rounded.SwapHoriz, mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Secondary)) },
         actions = {
             StepPrimaryButton(
                 text = stringResource(Res.string.bluesky_migration_inspect_cta),
@@ -176,7 +175,7 @@ internal fun SignInStep(
                         )
                     IconButton(onClick = { showPassword = !showPassword }, enabled = !state.isSubmitting) {
                         Icon(
-                            imageVector = if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                             contentDescription = description,
                         )
                     }
@@ -216,9 +215,9 @@ internal fun SignInStep(
                 Text(stringResource(Res.string.bluesky_migration_advanced_toggle))
                 Spacer(modifier = Modifier.size(Spacing.xs))
                 Icon(
-                    imageVector = Icons.Outlined.ExpandMore,
+                    imageVector = Icons.Rounded.ExpandMore,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp).rotate(chevronRotation),
+                    modifier = Modifier.size(SettingsDefaults.IconSize).rotate(chevronRotation),
                 )
             }
 
@@ -274,14 +273,13 @@ internal fun ReviewModeStep(
     val estimatedLabel = inspection.estimatedRepoBytes?.let(::formatMigrationBytes)
     val quotaLabel = formatMigrationBytes(inspection.maxRepoBytes)
     val overQuota = state.isFullRepoOverQuota
-    val initial = inspection.handle.firstOrNull()?.uppercase() ?: stringResource(Res.string.bluesky_migration_handle_prefix)
 
     StepScaffold(
         title = stringResource(Res.string.bluesky_migration_review_title),
         supportingText = stringResource(Res.string.bluesky_migration_review_body),
         onBack = actions.onBack.takeUnless { state.isStaging },
         progress = StepProgress(current = 2, total = 4),
-        hero = { StepHeroIcon(Icons.Outlined.CloudSync, mark = StepMark(MaterialShapes.Puffy)) },
+        hero = { StepHeroIcon(Icons.Rounded.CloudSync, mark = StepMark(MaterialShapes.Puffy)) },
         actions = {
             StepPrimaryButton(
                 text = stringResource(Res.string.bluesky_migration_stage_cta),
@@ -295,10 +293,7 @@ internal fun ReviewModeStep(
                 InlineErrorBanner(message = migrationErrorMessage(error))
             }
 
-            MaterialCard(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentPadding = Spacing.lg,
-            ) {
+            SettingsSummaryCard {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -307,16 +302,12 @@ internal fun ReviewModeStep(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
-                        Box(
-                            modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = initial,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
+                        SettingsEntityAvatar(
+                            label = inspection.handle,
+                            size = SettingsDefaults.EntityAvatarSize,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             Text(
                                 text = "@${inspection.handle}",
@@ -345,7 +336,7 @@ internal fun ReviewModeStep(
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerHighest
                             },
-                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                        modifier = Modifier.fillMaxWidth().height(Spacing.sm).clip(CircleShape),
                     )
 
                     Row(
@@ -450,7 +441,7 @@ private fun MigrationModeRow(
         trailingContent = {
             ContentSwap(targetState = selected, label = "mode_selection_mark") { isSelected ->
                 Icon(
-                    imageVector = if (isSelected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                    imageVector = if (isSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                     contentDescription = null,
                     tint =
                         when {

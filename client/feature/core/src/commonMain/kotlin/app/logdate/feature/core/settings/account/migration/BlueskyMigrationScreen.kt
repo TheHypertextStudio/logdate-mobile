@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -26,11 +26,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.repository.account.BlueskyMigrationMode
-import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -172,7 +171,7 @@ private fun UnavailableStep(onClose: () -> Unit) {
         title = stringResource(Res.string.bluesky_migration_unavailable_title),
         supportingText = stringResource(Res.string.bluesky_migration_unavailable_body),
         onBack = onClose,
-        hero = { StepHeroIcon(Icons.Outlined.ErrorOutline, mark = StepMark(MaterialShapes.SoftBurst, StepMarkTone.Secondary)) },
+        hero = { StepHeroIcon(Icons.Rounded.ErrorOutline, mark = StepMark(MaterialShapes.SoftBurst, StepMarkTone.Secondary)) },
         actions = {
             StepPrimaryButton(text = stringResource(Res.string.bluesky_migration_close), onClick = onClose)
         },
@@ -189,7 +188,7 @@ private fun NeedsRestartStep(
         supportingText = stringResource(Res.string.bluesky_migration_resume_body, "@${state.status.handle}"),
         onBack = actions.onClose,
         progress = StepProgress(current = 4, total = 4),
-        hero = { StepHeroIcon(Icons.Outlined.CloudSync, mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Secondary)) },
+        hero = { StepHeroIcon(Icons.Rounded.CloudSync, mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Secondary)) },
         actions = {
             StepPrimaryButton(text = stringResource(Res.string.bluesky_migration_start_over), onClick = actions.onStartOver)
             TextButton(
@@ -213,7 +212,7 @@ private fun FailedStep(
         supportingText = migrationErrorMessage(state.error),
         onBack = actions.onClose,
         progress = StepProgress(current = 4, total = 4),
-        hero = { StepHeroIcon(Icons.Outlined.ErrorOutline, mark = StepMark(MaterialShapes.SoftBurst, StepMarkTone.Secondary)) },
+        hero = { StepHeroIcon(Icons.Rounded.ErrorOutline, mark = StepMark(MaterialShapes.SoftBurst, StepMarkTone.Secondary)) },
         actions = {
             StepPrimaryButton(text = stringResource(Res.string.bluesky_migration_try_again), onClick = actions.onRetry)
             OutlinedButton(
@@ -232,36 +231,10 @@ private fun FailedStep(
 }
 
 @Composable
-internal fun InfoLine(
-    icon: ImageVector,
-    text: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
 internal fun InlineErrorBanner(message: String) {
-    MaterialCard(
+    SettingsSummaryCard(
         containerColor = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        contentPadding = Spacing.lg,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -269,10 +242,10 @@ internal fun InlineErrorBanner(message: String) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
+                imageVector = Icons.Rounded.ErrorOutline,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(SettingsDefaults.IconSize),
             )
             Text(
                 text = message,
