@@ -231,10 +231,8 @@ class TranscriptShareSheetTest {
             waitForIdle()
             val outputPath =
                 File(
-                    System.getProperty(
-                        "logdate.transcript.share.screenshot",
-                        "/Users/williecubed/.gemini/antigravity/brain/eb68f848-6c00-433b-8122-f4dac026cef9/transcript-share-sheet.png",
-                    ),
+                    System.getProperty("logdate.review.screenshots", "build/reports/editor-screenshots"),
+                    "transcript-share-sheet.png",
                 )
             outputPath.parentFile?.mkdirs()
             outputPath.writeBytes(
