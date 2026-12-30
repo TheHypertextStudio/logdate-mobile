@@ -3,7 +3,6 @@
 
 package app.logdate.feature.core.assistants
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +10,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Mic
@@ -26,28 +23,24 @@ import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.assistants.AssistantCapability
+import app.logdate.ui.common.ExpandableToggleSettingsCard
 import app.logdate.ui.common.LabeledCheckbox
-import app.logdate.ui.common.SettingsSwitch
-import app.logdate.ui.common.headingText
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsSubsection
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -70,8 +63,6 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Journals named in a summary before the rest are counted. */
 private const val NAMED_JOURNALS = 2
-
-private val ContentMaxWidth = 600.dp
 
 private val seeCapabilities = listOf(AssistantCapability.READ_MEMORIES, AssistantCapability.READ_PLACES, AssistantCapability.READ_PEOPLE)
 private val doCapabilities = listOf(AssistantCapability.START_CAPTURE)
@@ -103,7 +94,7 @@ private val AssistantCapability.description: StringResource
             AssistantCapability.START_CAPTURE -> Res.string.assistant_capability_capture_description
         }
 
-/** Full-height page for assistant surfaces: one top bar action, content capped to a readable width. */
+/** Modal page shell for the assistant connect prompt with a close button and pinned action bar. */
 @Composable
 internal fun AssistantPage(
     navigationIcon: @Composable () -> Unit,
@@ -125,70 +116,18 @@ internal fun AssistantPage(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth(),
-                contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.xl),
+                modifier = Modifier.widthIn(max = SettingsDefaults.SingleColumnMaxWidth).fillMaxWidth(),
+                contentPadding =
+                    PaddingValues(
+                        start = SettingsDefaults.ContentHorizontalPadding,
+                        end = SettingsDefaults.ContentHorizontalPadding,
+                        bottom = SettingsDefaults.SectionSpacing,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 content = content,
             )
         }
     }
-}
-
-/** The assistant's initial inside an expressive shape, so each assistant reads as a distinct presence. */
-@Composable
-internal fun AssistantAvatar(
-    name: String,
-    size: Dp,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier.size(size).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.tertiaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = name.take(1).uppercase(),
-            style = if (size >= 64.dp) MaterialTheme.typography.displaySmallEmphasized else MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
-        )
-    }
-}
-
-@Composable
-internal fun AssistantIconBadge(
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    container: Color = MaterialTheme.colorScheme.secondaryContainer,
-    content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
-) {
-    Box(
-        modifier = modifier.size(40.dp).clip(MaterialShapes.Cookie4Sided.toShape()).background(container),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
-    }
-}
-
-/** A short fact with an icon; used instead of paragraphs. */
-@Composable
-internal fun AssistantFact(
-    icon: ImageVector,
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-internal fun AssistantSectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = Spacing.sm).headingText(),
-    )
 }
 
 /**
@@ -202,36 +141,76 @@ internal fun LazyListScope.assistantAccessTiles(
     enabled: Boolean,
     onSelectionChange: (AssistantAccessSelection) -> Unit,
     showGroupLabels: Boolean = true,
+    itemHorizontalPadding: Dp = 0.dp,
 ) {
     val availableIds = journals.map { it.id }.toSet()
     val groups = listOf(Res.string.assistant_connect_see to seeCapabilities, Res.string.assistant_connect_do to doCapabilities)
     groups.forEach { (label, group) ->
         val shown = group.filter { it in offered }
         if (shown.isEmpty()) return@forEach
-        if (showGroupLabels) item(key = label.key) { AssistantSectionLabel(stringResource(label)) }
-        shown.forEach { capability ->
-            item(key = capability.name) {
-                val checked = capability in selection.capabilities
-                AssistantToggleTile(
-                    icon = capability.icon,
-                    title = stringResource(capability.title),
-                    subtitle =
-                        if (capability == AssistantCapability.READ_MEMORIES && checked) {
-                            entriesSummary(journals, selection)
-                        } else {
-                            stringResource(capability.description)
-                        },
-                    checked = checked,
-                    enabled = enabled,
-                    onCheckedChange = { onSelectionChange(selection.withCapability(capability, it, availableIds)) },
+        if (showGroupLabels) {
+            item(key = label.key) {
+                SettingsSubsection(
+                    title = stringResource(label),
+                    modifier = Modifier.padding(horizontal = itemHorizontalPadding),
                 ) {
-                    Presence(visible = capability == AssistantCapability.READ_MEMORIES && checked) {
-                        AssistantJournalPicker(journals, selection, enabled, onSelectionChange)
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        shown.forEach { capability ->
+                            AssistantCapabilityCard(capability, journals, availableIds, selection, enabled, onSelectionChange)
+                        }
                     }
+                }
+            }
+        } else {
+            shown.forEach { capability ->
+                item(key = capability.name) {
+                    AssistantCapabilityCard(
+                        capability = capability,
+                        journals = journals,
+                        availableIds = availableIds,
+                        selection = selection,
+                        enabled = enabled,
+                        onSelectionChange = onSelectionChange,
+                        modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun AssistantCapabilityCard(
+    capability: AssistantCapability,
+    journals: List<AssistantJournalOption>,
+    availableIds: Set<kotlin.uuid.Uuid>,
+    selection: AssistantAccessSelection,
+    enabled: Boolean,
+    onSelectionChange: (AssistantAccessSelection) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val checked = capability in selection.capabilities
+    val extra: (@Composable () -> Unit)? =
+        if (capability == AssistantCapability.READ_MEMORIES) {
+            { AssistantJournalPicker(journals, selection, enabled, onSelectionChange) }
+        } else {
+            null
+        }
+    ExpandableToggleSettingsCard(
+        icon = capability.icon,
+        title = stringResource(capability.title),
+        subtitle =
+            if (capability == AssistantCapability.READ_MEMORIES && checked) {
+                entriesSummary(journals, selection)
+            } else {
+                stringResource(capability.description)
+            },
+        checked = checked,
+        enabled = enabled,
+        onCheckedChange = { onSelectionChange(selection.withCapability(capability, it, availableIds)) },
+        modifier = modifier,
+        extra = extra,
+    )
 }
 
 @Composable
@@ -254,7 +233,7 @@ private fun AssistantJournalPicker(
     onSelectionChange: (AssistantAccessSelection) -> Unit,
 ) {
     val availableIds = journals.map { it.id }.toSet()
-    Column(Modifier.padding(top = Spacing.sm)) {
+    Column(Modifier.padding(top = Spacing.xs)) {
         journals.forEach { journal ->
             AssistantCheckRow(journal.title, journal.id in selection.journalIds, enabled) { checked ->
                 val ids = if (checked) selection.journalIds + journal.id else selection.journalIds - journal.id
@@ -301,50 +280,6 @@ private fun AssistantCheckRow(
     }
 }
 
-/** A tonal tile whose whole surface toggles one capability; [extra] sits under the row when present. */
-@Composable
-internal fun AssistantToggleTile(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    extra: @Composable () -> Unit = {},
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(Modifier.padding(Spacing.md)) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clip(MaterialTheme.shapes.large)
-                        .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                AssistantIconBadge(
-                    icon = icon,
-                    container = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                    content = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                SettingsSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
-            }
-            extra()
-        }
-    }
-}
-
 /** Small capability glyphs used to summarize an assistant's access in one line. */
 @Composable
 internal fun AssistantCapabilityIcons(
@@ -353,7 +288,7 @@ internal fun AssistantCapabilityIcons(
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         AssistantCapability.entries.filter { it in capabilities }.forEach { capability ->
-            Icon(capability.icon, contentDescription = stringResource(capability.title), modifier = Modifier.size(18.dp))
+            Icon(capability.icon, contentDescription = stringResource(capability.title), modifier = Modifier.size(Spacing.lg))
         }
     }
 }

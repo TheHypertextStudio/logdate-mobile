@@ -7,14 +7,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -29,7 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsHeroCard
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
@@ -59,34 +59,22 @@ internal fun SyncPromotionCard(
     title: String = stringResource(Res.string.sync_promotion_title),
     description: String = stringResource(Res.string.sync_devices_subtitle),
 ) {
-    MaterialCard(
+    SettingsHeroCard(
+        title = title,
+        description = description,
         modifier =
             modifier.then(
-                if (onNavigateToSync !=
-                    null
-                ) {
+                if (onNavigateToSync != null) {
                     Modifier.clip(MaterialTheme.shapes.extraLarge).clickableButton(onClick = onNavigateToSync)
                 } else {
                     Modifier
                 },
             ),
-        title = title,
-        titleStyle = MaterialTheme.typography.titleLarge,
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Text(description, style = MaterialTheme.typography.bodyMedium)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Button(onClick = onCreateAccount, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.create_account)) }
-                TextButton(onClick = onSignIn, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.sign_in)) }
-            }
-        }
-    }
+        actions = {
+            Button(onClick = onCreateAccount, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.create_account)) }
+            TextButton(onClick = onSignIn, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.sign_in)) }
+        },
+    )
 }
 
 @Composable
@@ -115,7 +103,7 @@ internal fun SettingsIdentityCard(
                 .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.primaryContainer)
                 .clickableButton(onClick = onEditProfile)
-                .padding(Spacing.lg),
+                .padding(SettingsDefaults.CardPadding),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Row(
@@ -125,22 +113,20 @@ internal fun SettingsIdentityCard(
             Box(
                 modifier =
                     Modifier
-                        .size(80.dp)
+                        .size(SettingsDefaults.HeroAvatarSize)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Person,
+                    imageVector = Icons.Rounded.Person,
                     contentDescription = null,
                     modifier = Modifier.size(44.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
 
-            Column(
-                verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
-            ) {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
                 Text(
                     text = displayName,
                     style = MaterialTheme.typography.headlineSmall,
@@ -181,7 +167,7 @@ private fun CampfireBadge(campfire: CampfirePresentation) {
             phase = campfire.phase,
             size = campfire.size,
             waitingForToday = campfire.isWaitingForToday,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(SettingsDefaults.IconSize),
         )
         Text(
             text = stringResource(Res.string.campfire_badge, campfire.runDays),

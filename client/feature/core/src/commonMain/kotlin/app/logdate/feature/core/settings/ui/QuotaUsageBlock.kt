@@ -34,7 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.PresenceArrangement
@@ -66,11 +66,11 @@ fun QuotaUsageBlock(
                             stiffness = Spring.StiffnessLow,
                         ),
                 ),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(Spacing.md),
         color = MaterialTheme.colorScheme.tertiaryContainer,
     ) {
         Column(
-            modifier = Modifier.padding(Spacing.lg),
+            modifier = Modifier.padding(SettingsDefaults.CardPadding),
             verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         ) {
             // Header (always visible)
@@ -81,7 +81,6 @@ fun QuotaUsageBlock(
                     text = stringResource(Res.string.total_usage),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    fontWeight = FontWeight.Medium,
                     modifier = Modifier.headingText(),
                 )
 
@@ -97,8 +96,8 @@ fun QuotaUsageBlock(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
+                            .height(Spacing.sm)
+                            .clip(RoundedCornerShape(Spacing.xs)),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.3f),
                 )
@@ -130,7 +129,7 @@ fun QuotaUsageBlock(
                     // Detailed breakdown box
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(Spacing.sm),
                         color = MaterialTheme.colorScheme.surface,
                     ) {
                         Column(
@@ -142,8 +141,8 @@ fun QuotaUsageBlock(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .height(24.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .height(SettingsDefaults.IconSize)
+                                        .clip(RoundedCornerShape(Spacing.md))
                                         .background(MaterialTheme.colorScheme.surfaceVariant),
                             ) {
                                 var currentOffset = 0f
@@ -153,7 +152,7 @@ fun QuotaUsageBlock(
                                         modifier =
                                             Modifier
                                                 .fillMaxWidth(currentOffset + categoryProgress)
-                                                .height(24.dp)
+                                                .height(SettingsDefaults.IconSize)
                                                 .background(category.color),
                                     )
                                     currentOffset += categoryProgress
@@ -164,7 +163,6 @@ fun QuotaUsageBlock(
                                 text = "${quotaUsage.formattedUsed} / ${quotaUsage.formattedTotal}",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Medium,
                             )
                         }
                     }
@@ -186,7 +184,7 @@ fun QuotaUsageBlock(
                                     Box(
                                         modifier =
                                             Modifier
-                                                .size(12.dp)
+                                                .size(Spacing.md)
                                                 .background(
                                                     color = category.color,
                                                     shape = CircleShape,
@@ -251,8 +249,8 @@ private fun QuotaUsageBlockPreview() {
         )
 
     Column(
-        modifier = Modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(SettingsDefaults.ContentHorizontalPadding),
+        verticalArrangement = Arrangement.spacedBy(SettingsDefaults.CardPadding),
     ) {
         Text(
             text = stringResource(Res.string.quota_usage_block),

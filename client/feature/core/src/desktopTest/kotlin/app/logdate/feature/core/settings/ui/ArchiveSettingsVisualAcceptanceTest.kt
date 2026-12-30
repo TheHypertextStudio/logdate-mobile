@@ -260,11 +260,21 @@ class ArchiveSettingsVisualAcceptanceTest {
                     }
                     save("$page-${variant.name}-initial", onRoot().captureToImage())
                     val label = if (page == "data") "Export data" else "Export & Import"
-                    onNode(hasScrollToNodeAction()).performScrollToNode(hasText(label))
+                    val scrollables = onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes()
+                    val scrollContainer =
+                        scrollables.indices
+                            .map { index -> onAllNodes(hasScrollToNodeAction())[index] }
+                            .firstOrNull { node ->
+                                runCatching { node.performScrollToNode(hasText(label)) }.isSuccess
+                            }
+                            ?: error("Could not find '$label' in any scrollable container")
+                    scrollContainer.performScrollToNode(hasText(label))
                     onNodeWithText(label).assertIsDisplayed().performClick()
                     runOnIdle { assertEquals(1, exports) }
                     save("$page-${variant.name}-export", onRoot().captureToImage())
-                    onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Cloud backup"))
+                    onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().indices.firstOrNull { index ->
+                        runCatching { onAllNodes(hasScrollToNodeAction())[index].performScrollToNode(hasText("Cloud backup")) }.isSuccess
+                    } ?: error("Could not find 'Cloud backup' in any scrollable container")
                     save("$page-${variant.name}-coverage", onRoot().captureToImage())
                 }
             }

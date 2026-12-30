@@ -5,8 +5,8 @@ package app.logdate.feature.core.settings.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assistant
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.rounded.Assistant
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -24,13 +24,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.feature.core.assistants.androidAssistantsSummary
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.headingText
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.android_assistants_title
 import logdate.client.feature.core.generated.resources.app_security
@@ -152,7 +150,7 @@ fun PrivacySettingsContent(
         item {
             SettingsSection(
                 title = stringResource(Res.string.app_security),
-                modifier = Modifier.padding(horizontal = Spacing.lg),
+                modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
             ) {
                 PrivacyPreferenceItem(
                     title = stringResource(Res.string.settings_biometric_label),
@@ -174,7 +172,7 @@ fun PrivacySettingsContent(
             item {
                 SettingsSection(
                     title = stringResource(Res.string.system_search_visibility_section),
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
                 ) {
                     PrivacyPreferenceItem(
                         title = stringResource(Res.string.system_search_visibility_label),
@@ -189,7 +187,11 @@ fun PrivacySettingsContent(
 
         keyBackupChoice?.let { choice ->
             item {
-                KeyBackupChoiceSection(choice, onKeepKeyOnDeviceChange, Modifier.padding(horizontal = Spacing.lg))
+                KeyBackupChoiceSection(
+                    choice,
+                    onKeepKeyOnDeviceChange,
+                    Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                )
             }
         }
 
@@ -197,12 +199,12 @@ fun PrivacySettingsContent(
             item {
                 SettingsSection(
                     title = stringResource(Res.string.assistants_title),
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
                 ) {
                     SettingsNavigationItem(
                         title = stringResource(Res.string.android_assistants_title),
                         description = androidAssistantsSummary(allowed),
-                        icon = { Icon(Icons.Default.Assistant, contentDescription = null) },
+                        icon = { Icon(Icons.Rounded.Assistant, contentDescription = null) },
                         onClick = onNavigateToAndroidAssistants,
                     )
                 }
@@ -212,12 +214,12 @@ fun PrivacySettingsContent(
         item {
             SettingsSection(
                 title = stringResource(Res.string.location_privacy),
-                modifier = Modifier.padding(horizontal = Spacing.lg),
+                modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
             ) {
                 SettingsNavigationItem(
                     title = stringResource(Res.string.location_settings),
                     description = stringResource(Res.string.manage_location_tracking_and_privacy_preferences),
-                    icon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                    icon = { Icon(Icons.Rounded.LocationOn, contentDescription = null) },
                     onClick = onNavigateToLocationSettings,
                     onClickLabel = stringResource(Res.string.navigate_to_location_settings),
                 )

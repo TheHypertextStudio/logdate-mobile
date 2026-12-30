@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -38,7 +38,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -78,7 +79,7 @@ internal fun RecoveryPhraseInfoSheet(onDismiss: () -> Unit) {
     }
     PlatformSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SettingsDefaults.ContentHorizontalPadding, vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -89,7 +90,7 @@ internal fun RecoveryPhraseInfoSheet(onDismiss: () -> Unit) {
                     modifier = Modifier.weight(1f).headingText(),
                 )
                 IconButton(onClick = ::dismiss, enabled = !closing) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.recovery_phrase_close_help))
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.recovery_phrase_close_help))
                 }
             }
             Column(
@@ -97,21 +98,10 @@ internal fun RecoveryPhraseInfoSheet(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
                 RecoveryRestoreDiagram()
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    Icon(
-                        Icons.Outlined.Key,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Text(
-                        stringResource(Res.string.recovery_phrase_help_fallback),
-                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
-                        textAlign = textAlignment,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                SettingsFactRow(
+                    icon = Icons.Rounded.Key,
+                    text = stringResource(Res.string.recovery_phrase_help_fallback),
+                )
             }
             Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                 TextButton(
@@ -130,12 +120,12 @@ internal fun RecoveryPhraseInfoSheet(onDismiss: () -> Unit) {
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(stringResource(Res.string.recovery_phrase_policy), modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 }
                 Presence(visible = linkFailed) {
                     Text(
                         stringResource(Res.string.recovery_phrase_link_failed),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
