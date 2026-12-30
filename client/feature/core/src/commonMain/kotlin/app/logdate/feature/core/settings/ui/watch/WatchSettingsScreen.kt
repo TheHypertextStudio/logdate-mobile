@@ -2,35 +2,24 @@
 
 package app.logdate.feature.core.settings.ui.watch
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
-import app.logdate.client.domain.watch.SharedPreferenceKey
 import app.logdate.feature.core.settings.ui.watch.v2.SearchingPicture
 import app.logdate.feature.core.settings.ui.watch.v2.WatchCompanionPage
-import app.logdate.feature.core.settings.ui.watch.v2.WatchCompanionPreferencesViewModel
-import app.logdate.feature.core.settings.ui.watch.v2.WatchCompanionSections
 import app.logdate.feature.core.settings.ui.watch.v2.WatchFlowScaffold
-import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.motion.ContentSwap
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.theme.Spacing
 import app.logdate.ui.watch.rememberPhonePlayStoreLauncher
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.watch_help
@@ -123,37 +112,10 @@ fun WatchSettingsScreen(
                 onOpenOnWatch = viewModel::openAppOnWatch,
                 onNavigateToNotifications = onNavigateToNotifications,
                 onNavigateToTroubleshooting = onNavigateToTroubleshooting,
-                companionSettings =
-                    if (useRedesign) {
-                        { WatchCompanionSettings() }
-                    } else {
-                        null
-                    },
+                companionSettings = null,
             )
         }
     }
-}
-
-@Composable
-private fun WatchCompanionSettings(
-    captureActions: @Composable () -> Unit = {},
-    viewModel: WatchCompanionPreferencesViewModel = koinViewModel(),
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val saving by viewModel.saving.collectAsStateWithLifecycle()
-    val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
-    WatchCompanionSections(
-        state = state,
-        saving = saving,
-        saveFailed = saveFailed,
-        onDays = { viewModel.set(SharedPreferenceKey.WindowDays, it) },
-        onThisDay = { viewModel.set(SharedPreferenceKey.WindowOnThisDay, it) },
-        onRewind = { viewModel.set(SharedPreferenceKey.WindowRewind, it) },
-        onPlaces = { viewModel.set(SharedPreferenceKey.CapturePlaces, it) },
-        onMood = { viewModel.set(SharedPreferenceKey.MoodAfterRecording, it) },
-        onAudioDownloads = { viewModel.set(SharedPreferenceKey.AudioDownloadPolicy, it.stored) },
-        captureActions = captureActions,
-    )
 }
 
 @Composable
@@ -172,78 +134,33 @@ fun WatchSettingsContent(
     onConfirmMissing: (String) -> Unit = {},
     onOpenOnWatch: (() -> Unit)? = null,
 ) {
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            ) {
-                WatchStatusCard(
-                    status = status,
-                    requestFailure = requestFailure,
-                    onBeginAssociation = onBeginAssociation,
-                    onInstallOnWatch = onInstallOnWatch,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                    onRequestSync = onRequestSync,
-                    onRetry = onRetry,
-                    onConfirmMissing = onConfirmMissing,
-                    onOpenOnWatch = onOpenOnWatch,
-                    onDiagnostics = onNavigateToTroubleshooting,
-                )
+    SettingsScaffold(
+        title = stringResource(Res.string.watch_settings),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            if (status.hasLogDate()) {
+                companionSettings?.let { settings -> item(key = "companion_settings") { settings() } }
+                item(key = "notifications") { WatchConnectedSections(onNavigateToNotifications) }
             }
+            item(key = "troubleshooting") { WatchTroubleshootingSection(onNavigateToTroubleshooting) }
         },
-        endPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
-            ) {
-                Presence(value = companionSettings.takeIf { status.hasLogDate() }) { settings -> settings() }
-                WatchConnectedSections(onNavigateToNotifications)
-                WatchTroubleshootingSection(onNavigateToTroubleshooting)
-            }
-        },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.watch_settings),
-                onBack = onBack,
-                modifier = modifier,
-            ) {
-                item {
-                    WatchStatusCard(
-                        status = status,
-                        requestFailure = requestFailure,
-                        onBeginAssociation = onBeginAssociation,
-                        onInstallOnWatch = onInstallOnWatch,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                        onRequestSync = onRequestSync,
-                        onRetry = onRetry,
-                        onConfirmMissing = onConfirmMissing,
-                        onOpenOnWatch = onOpenOnWatch,
-                        onDiagnostics = onNavigateToTroubleshooting,
-                    )
-                }
-                if (status.hasLogDate()) {
-                    companionSettings?.let { settings -> item { settings() } }
-                    item {
-                        WatchConnectedSections(onNavigateToNotifications)
-                    }
-                }
-                item {
-                    WatchTroubleshootingSection(onNavigateToTroubleshooting)
-                }
-            }
-        },
-    )
+    ) {
+        item(key = "status") {
+            WatchStatusCard(
+                status = status,
+                requestFailure = requestFailure,
+                onBeginAssociation = onBeginAssociation,
+                onInstallOnWatch = onInstallOnWatch,
+                modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                onRequestSync = onRequestSync,
+                onRetry = onRetry,
+                onConfirmMissing = onConfirmMissing,
+                onOpenOnWatch = onOpenOnWatch,
+                onDiagnostics = onNavigateToTroubleshooting,
+            )
+        }
+    }
 }
 
 /** Notification settings exist only for a watch that has LogDate. */
@@ -253,7 +170,7 @@ private fun WatchStatus?.hasLogDate(): Boolean = this is WatchStatus.Ready || th
 private fun WatchConnectedSections(onNavigateToNotifications: () -> Unit) {
     SettingsSection(
         title = stringResource(Res.string.watch_notifications),
-        modifier = Modifier.padding(horizontal = Spacing.lg),
+        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
     ) {
         SettingsNavigationItem(
             title = stringResource(Res.string.watch_notifications_title),
@@ -267,7 +184,7 @@ private fun WatchConnectedSections(onNavigateToNotifications: () -> Unit) {
 private fun WatchTroubleshootingSection(onNavigateToTroubleshooting: () -> Unit) {
     SettingsSection(
         title = stringResource(Res.string.watch_help),
-        modifier = Modifier.padding(horizontal = Spacing.lg),
+        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
     ) {
         SettingsNavigationItem(
             title = stringResource(Res.string.watch_troubleshooting),

@@ -2,32 +2,23 @@
 
 package app.logdate.feature.core.settings.ui.watch
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.SimpleSettingsItem
-import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -77,65 +68,26 @@ fun WatchTroubleshootingContent(
     onOpenOnWatch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-            ) {
-                WatchTroubleshootingActions(
-                    connectionState = connectionState,
-                    requestFailure = requestFailure,
-                    onBeginAssociation = onBeginAssociation,
-                    onInstallOnWatch = onInstallOnWatch,
-                    onOpenOnWatch = onOpenOnWatch,
-                )
-            }
+    SettingsScaffold(
+        title = stringResource(Res.string.watch_troubleshooting),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            item(key = "tips") { TroubleshootingTips() }
         },
-        endPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-            ) {
-                TroubleshootingTips()
-            }
-        },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.watch_troubleshooting),
-                onBack = onBack,
-                modifier = modifier,
-            ) {
-                item {
-                    WatchTroubleshootingActions(
-                        connectionState = connectionState,
-                        requestFailure = requestFailure,
-                        onBeginAssociation = onBeginAssociation,
-                        onInstallOnWatch = onInstallOnWatch,
-                        onOpenOnWatch = onOpenOnWatch,
-                    )
-                }
-
-                item {
-                    TroubleshootingTips()
-                }
-            }
-        },
-    )
+    ) {
+        item(key = "actions") {
+            WatchTroubleshootingActions(
+                connectionState = connectionState,
+                requestFailure = requestFailure,
+                onBeginAssociation = onBeginAssociation,
+                onInstallOnWatch = onInstallOnWatch,
+                onOpenOnWatch = onOpenOnWatch,
+            )
+        }
+    }
 }
 
-/**
- * The watch app actions as rows of one settings section. A failed request is explained below the
- * section rather than inside it, where the container's rounded corners would cut into the text.
- */
 @Composable
 private fun WatchTroubleshootingActions(
     connectionState: WatchConnectionState,
@@ -145,7 +97,7 @@ private fun WatchTroubleshootingActions(
     onOpenOnWatch: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = Spacing.lg),
+        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
         verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
         SettingsSection(title = stringResource(Res.string.watch_troubleshooting_watch_app)) {
@@ -156,7 +108,7 @@ private fun WatchTroubleshootingActions(
                 enabled =
                     connectionState is WatchConnectionState.NeedsAssociation ||
                         connectionState is WatchConnectionState.NoPairedWatch,
-                leadingContent = { Icon(Icons.Default.Info, contentDescription = null) },
+                leadingContent = { Icon(Icons.Rounded.Info, contentDescription = null) },
                 action = {},
             )
             Presence(visible = connectionState is WatchConnectionState.AppNotInstalled) {
@@ -164,7 +116,7 @@ private fun WatchTroubleshootingActions(
                     title = stringResource(Res.string.watch_troubleshooting_install),
                     description = null,
                     onClick = onInstallOnWatch,
-                    leadingContent = { Icon(Icons.Default.Download, contentDescription = null) },
+                    leadingContent = { Icon(Icons.Rounded.Download, contentDescription = null) },
                     action = {},
                 )
             }
@@ -173,7 +125,7 @@ private fun WatchTroubleshootingActions(
                 description = null,
                 onClick = onOpenOnWatch,
                 enabled = connectionState is WatchConnectionState.Connected || connectionState is WatchConnectionState.AppUnknown,
-                leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
+                leadingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null) },
                 action = {},
             )
         }
@@ -183,31 +135,13 @@ private fun WatchTroubleshootingActions(
 
 @Composable
 private fun TroubleshootingTips() {
-    Surface {
-        Column(
-            modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Icon(
-                    Icons.Default.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(Res.string.watch_troubleshooting_common_issues),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.headingText(),
-                )
-            }
-            Text(
-                text = stringResource(Res.string.watch_troubleshooting_tips),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    SettingsSummaryCard(
+        title = stringResource(Res.string.watch_troubleshooting_common_issues),
+        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+    ) {
+        SettingsFactRow(
+            icon = Icons.Rounded.Info,
+            text = stringResource(Res.string.watch_troubleshooting_tips),
+        )
     }
 }

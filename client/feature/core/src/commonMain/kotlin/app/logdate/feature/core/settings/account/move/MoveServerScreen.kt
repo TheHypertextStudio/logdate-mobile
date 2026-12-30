@@ -6,20 +6,23 @@ package app.logdate.feature.core.settings.account.move
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.CloudQueue
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Password
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
@@ -40,18 +43,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.feature.core.settings.ui.CheckedServer
-import app.logdate.feature.core.settings.ui.ServerProblem
 import app.logdate.shared.config.DefaultLogDateConfigRepository
-import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.FilledTextField
-import app.logdate.ui.common.SettingsRow
-import app.logdate.ui.common.SettingsSection
-import app.logdate.ui.common.headingText
+import app.logdate.ui.common.SettingsFactRow
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
@@ -70,32 +69,7 @@ import logdate.client.feature.core.generated.resources.move_choose_body
 import logdate.client.feature.core.generated.resources.move_choose_continue
 import logdate.client.feature.core.generated.resources.move_choose_logdate_cloud
 import logdate.client.feature.core.generated.resources.move_choose_title
-import logdate.client.feature.core.generated.resources.move_done_blocked_media
-import logdate.client.feature.core.generated.resources.move_done_blocked_uploads
-import logdate.client.feature.core.generated.resources.move_done_body
-import logdate.client.feature.core.generated.resources.move_done_close
-import logdate.client.feature.core.generated.resources.move_done_confirm_message
-import logdate.client.feature.core.generated.resources.move_done_confirm_title
-import logdate.client.feature.core.generated.resources.move_done_delete
-import logdate.client.feature.core.generated.resources.move_done_delete_body
-import logdate.client.feature.core.generated.resources.move_done_failed
-import logdate.client.feature.core.generated.resources.move_done_failed_offline
-import logdate.client.feature.core.generated.resources.move_done_keep
-import logdate.client.feature.core.generated.resources.move_done_needs_sign_in
-import logdate.client.feature.core.generated.resources.move_done_sign_in_and_delete
-import logdate.client.feature.core.generated.resources.move_done_title
-import logdate.client.feature.core.generated.resources.move_problem_account_server
-import logdate.client.feature.core.generated.resources.move_problem_invalid_address
-import logdate.client.feature.core.generated.resources.move_problem_invalid_username
-import logdate.client.feature.core.generated.resources.move_problem_not_logdate
-import logdate.client.feature.core.generated.resources.move_problem_offline
-import logdate.client.feature.core.generated.resources.move_problem_out_of_date
-import logdate.client.feature.core.generated.resources.move_problem_passkey
-import logdate.client.feature.core.generated.resources.move_problem_passkeys_unavailable
-import logdate.client.feature.core.generated.resources.move_problem_same_server
 import logdate.client.feature.core.generated.resources.move_problem_switch_failed
-import logdate.client.feature.core.generated.resources.move_problem_unreachable
-import logdate.client.feature.core.generated.resources.move_problem_username_taken
 import logdate.client.feature.core.generated.resources.move_review_continue
 import logdate.client.feature.core.generated.resources.move_review_drafts
 import logdate.client.feature.core.generated.resources.move_review_entries
@@ -116,11 +90,9 @@ import logdate.client.feature.core.generated.resources.move_uploading_progress
 import logdate.client.feature.core.generated.resources.move_uploading_starting
 import logdate.client.feature.core.generated.resources.move_uploading_title
 import logdate.client.feature.core.generated.resources.sign_in_methods_detail_pair
-import logdate.client.ui.generated.resources.common_cancel
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import logdate.client.ui.generated.resources.Res as UiRes
 
 /** Moves the signed-in account to another server, one step at a time. */
 @Composable
@@ -170,10 +142,9 @@ fun MoveServerContent(
     ) { step ->
         when (step) {
             MoveServerUiState.Loading, MoveServerUiState.Closed -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) { LoadingIndicator(Modifier.loadingDescription()) }
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    LoadingIndicator(Modifier.loadingDescription())
+                }
             }
 
             is MoveServerUiState.ChooseServer -> {
@@ -211,7 +182,7 @@ private fun ChooseServerStep(
         title = stringResource(Res.string.move_choose_title),
         onBack = onClose,
         supportingText = stringResource(Res.string.move_choose_body, state.source.name),
-        hero = { StepHeroIcon(Icons.Outlined.Dns, mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Secondary)) },
+        hero = { StepHeroIcon(Icons.Rounded.Dns, mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Secondary)) },
         actions = {
             StepPrimaryButton(
                 text = stringResource(Res.string.move_choose_continue),
@@ -264,7 +235,7 @@ private fun ReviewStep(
     StepScaffold(
         title = stringResource(Res.string.move_review_title, destination),
         onBack = onBack.takeUnless { state.isWorking },
-        hero = { StepHeroIcon(Icons.Outlined.CloudSync, mark = StepMark(MaterialShapes.Puffy)) },
+        hero = { StepHeroIcon(Icons.Rounded.CloudSync, mark = StepMark(MaterialShapes.Puffy)) },
         actions = {
             StepPrimaryButton(text = stringResource(Res.string.move_review_continue), onClick = onContinue, busy = state.isWorking)
         },
@@ -277,39 +248,56 @@ private fun ReviewStep(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            SettingsSection(stringResource(Res.string.move_review_what_moves)) {
-                Fact(
-                    stringResource(
-                        Res.string.sign_in_methods_detail_pair,
-                        pluralStringResource(Res.plurals.move_review_entries, state.survey.entries, state.survey.entries),
-                        pluralStringResource(Res.plurals.move_review_journals, state.survey.journals, state.survey.journals),
-                    ),
-                )
-                Presence(visible = state.survey.media > 0) {
-                    Fact(pluralStringResource(Res.plurals.move_review_media, state.survey.media, state.survey.media))
-                }
-                Presence(visible = state.survey.drafts > 0) {
-                    Fact(pluralStringResource(Res.plurals.move_review_drafts, state.survey.drafts, state.survey.drafts))
+            SettingsSummaryCard(title = stringResource(Res.string.move_review_what_moves)) {
+                Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
+                    SettingsFactRow(
+                        icon = Icons.Rounded.Description,
+                        text =
+                            stringResource(
+                                Res.string.sign_in_methods_detail_pair,
+                                pluralStringResource(Res.plurals.move_review_entries, state.survey.entries, state.survey.entries),
+                                pluralStringResource(Res.plurals.move_review_journals, state.survey.journals, state.survey.journals),
+                            ),
+                    )
+                    Presence(visible = state.survey.media > 0) {
+                        SettingsFactRow(
+                            icon = Icons.Rounded.PhotoLibrary,
+                            text = pluralStringResource(Res.plurals.move_review_media, state.survey.media, state.survey.media),
+                        )
+                    }
+                    Presence(visible = state.survey.drafts > 0) {
+                        SettingsFactRow(
+                            icon = Icons.Rounded.EditNote,
+                            text = pluralStringResource(Res.plurals.move_review_drafts, state.survey.drafts, state.survey.drafts),
+                        )
+                    }
                 }
             }
-            SettingsSection(stringResource(Res.string.move_review_what_changes)) {
-                ContentSwap(
-                    targetState = state.migrationPlan.strategy,
-                    label = "move_review_identity_strategy",
-                ) { strategy ->
-                    Fact(
-                        stringResource(
-                            if (strategy == ServerMoveStrategy.PRESERVE_DID) {
-                                Res.string.move_review_identity_preserved
-                            } else {
-                                Res.string.move_review_identity_separate
-                            },
-                        ),
+            SettingsSummaryCard(title = stringResource(Res.string.move_review_what_changes)) {
+                Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
+                    ContentSwap(
+                        targetState = state.migrationPlan.strategy,
+                        label = "move_review_identity_strategy",
+                    ) { strategy ->
+                        SettingsFactRow(
+                            icon = Icons.Rounded.Badge,
+                            text =
+                                stringResource(
+                                    if (strategy == ServerMoveStrategy.PRESERVE_DID) {
+                                        Res.string.move_review_identity_preserved
+                                    } else {
+                                        Res.string.move_review_identity_separate
+                                    },
+                                ),
+                        )
+                    }
+                    SettingsFactRow(icon = Icons.Rounded.Key, text = stringResource(Res.string.move_review_passkey, destination))
+                    SettingsFactRow(icon = Icons.Rounded.Password, text = stringResource(Res.string.move_review_recovery_phrase))
+                    SettingsFactRow(
+                        icon = Icons.Rounded.CloudQueue,
+                        text = stringResource(Res.string.move_review_source_copy, state.source.name),
                     )
                 }
-                Fact(stringResource(Res.string.move_review_passkey, destination))
-                Fact(stringResource(Res.string.move_review_recovery_phrase))
-                Fact(stringResource(Res.string.move_review_source_copy, state.source.name))
             }
             Presence(visible = state.survey.remoteOnlyMedia > 0) {
                 Text(
@@ -341,7 +329,7 @@ private fun CreateAccountStep(
         title = stringResource(Res.string.move_account_title, destination),
         onBack = onBack.takeUnless { state.isWorking },
         supportingText = stringResource(Res.string.move_account_body, destination),
-        hero = { StepHeroIcon(Icons.Outlined.PersonAdd) },
+        hero = { StepHeroIcon(Icons.Rounded.PersonAdd) },
         actions = {
             StepPrimaryButton(
                 text = stringResource(Res.string.move_account_create),
@@ -391,7 +379,7 @@ private fun UploadingStep(
         title = stringResource(Res.string.move_uploading_title, state.record.to.name),
         onBack = null,
         supportingText = stringResource(Res.string.move_uploading_body),
-        hero = { StepHeroIcon(Icons.Outlined.CloudSync) },
+        hero = { StepHeroIcon(Icons.Rounded.CloudSync) },
         actions = {
             OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.move_uploading_close))
@@ -413,191 +401,5 @@ private fun UploadingStep(
         }
     }
 }
-
-@Composable
-private fun FinishedStep(
-    state: MoveServerUiState.Finished,
-    onDelete: () -> Unit,
-    onSignInAndDelete: () -> Unit,
-    onKeep: () -> Unit,
-) {
-    val source = state.record.from.name
-    val destination = state.record.to.name
-    val cleanup = state.cleanup
-    var confirming by remember { mutableStateOf<(() -> Unit)?>(null) }
-    confirming?.let { delete ->
-        AlertDialog(
-            onDismissRequest = { confirming = null },
-            icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text(stringResource(Res.string.move_done_confirm_title, source), modifier = Modifier.headingText()) },
-            text = { Text(stringResource(Res.string.move_done_confirm_message, source, destination)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirming = null
-                        delete()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(Res.string.move_done_delete, source), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirming = null },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(UiRes.string.common_cancel)) }
-            },
-        )
-    }
-    StepScaffold(
-        title = stringResource(Res.string.move_done_title, destination),
-        onBack = null,
-        supportingText = stringResource(Res.string.move_done_body, destination),
-        hero = { StepHeroIcon(Icons.Outlined.CloudDone) },
-        actions = {
-            ContentSwap(
-                targetState = cleanup,
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.TopCenter,
-                contentKey = {
-                    when (it) {
-                        is Cleanup.Blocked -> FinishedActions.CLOSE
-                        Cleanup.NeedsSignIn -> FinishedActions.SIGN_IN_AND_DELETE
-                        else -> FinishedActions.DELETE
-                    }
-                },
-                label = "move_finished_actions",
-            ) { shownCleanup ->
-                when (shownCleanup) {
-                    is Cleanup.Blocked -> {
-                        StepPrimaryButton(stringResource(Res.string.move_done_close), onClick = onKeep, busy = false)
-                    }
-
-                    Cleanup.NeedsSignIn -> {
-                        FinishedActionColumn {
-                            StepPrimaryButton(
-                                stringResource(Res.string.move_done_sign_in_and_delete),
-                                onClick = { confirming = onSignInAndDelete },
-                                busy = false,
-                            )
-                            TextButton(
-                                onClick = onKeep,
-                                modifier = Modifier.fillMaxWidth(),
-                                shapes = ButtonDefaults.shapes(),
-                            ) { Text(stringResource(Res.string.move_done_keep)) }
-                        }
-                    }
-
-                    else -> {
-                        FinishedActionColumn {
-                            StepPrimaryButton(
-                                text = stringResource(Res.string.move_done_delete, source),
-                                onClick = { confirming = onDelete },
-                                busy = shownCleanup == Cleanup.Deleting,
-                            )
-                            TextButton(
-                                onClick = onKeep,
-                                enabled = shownCleanup != Cleanup.Deleting,
-                                modifier = Modifier.fillMaxWidth(),
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(stringResource(Res.string.move_done_keep))
-                            }
-                        }
-                    }
-                }
-            }
-        },
-    ) {
-        val (message, isError) =
-            when (cleanup) {
-                Cleanup.Offered, Cleanup.Deleting -> {
-                    stringResource(Res.string.move_done_delete_body, destination, source) to false
-                }
-
-                Cleanup.NeedsSignIn -> {
-                    stringResource(Res.string.move_done_needs_sign_in, source) to false
-                }
-
-                is Cleanup.Failed -> {
-                    stringResource(if (cleanup.offline) Res.string.move_done_failed_offline else Res.string.move_done_failed, source) to
-                        true
-                }
-
-                is Cleanup.Blocked -> {
-                    when (cleanup.reason) {
-                        CleanupBlock.MEDIA_ONLY_ON_OLD_SERVER -> {
-                            pluralStringResource(
-                                Res.plurals.move_done_blocked_media,
-                                state.record.remoteOnlyMedia,
-                                state.record.remoteOnlyMedia,
-                                source,
-                            )
-                        }
-
-                        CleanupBlock.UPLOADS_FAILED -> {
-                            stringResource(Res.string.move_done_blocked_uploads, destination, source)
-                        }
-                    } to false
-                }
-            }
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/** Which buttons the finished move offers, so the row swaps only when what it offers changes. */
-private enum class FinishedActions { CLOSE, SIGN_IN_AND_DELETE, DELETE }
-
-/** Two finishing buttons spaced as the step's own action area spaces them. */
-@Composable
-private fun FinishedActionColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        content = content,
-    )
-}
-
-@Composable
-private fun Fact(text: String) {
-    SettingsRow(headlineContent = { Text(text) })
-}
-
-@Composable
-private fun chooseProblemMessage(problem: ChooseProblem): String =
-    stringResource(
-        when (problem) {
-            ChooseProblem.SameAsCurrent -> {
-                Res.string.move_problem_same_server
-            }
-
-            is ChooseProblem.Server -> {
-                when (problem.problem) {
-                    ServerProblem.INVALID_ADDRESS -> Res.string.move_problem_invalid_address
-                    ServerProblem.UNREACHABLE -> Res.string.move_problem_unreachable
-                    ServerProblem.NOT_LOGDATE -> Res.string.move_problem_not_logdate
-                    ServerProblem.OUT_OF_DATE -> Res.string.move_problem_out_of_date
-                    ServerProblem.PASSKEYS_UNAVAILABLE_HERE -> Res.string.move_problem_passkeys_unavailable
-                }
-            }
-        },
-    )
-
-@Composable
-private fun accountProblemMessage(
-    problem: AccountProblem,
-    destination: String,
-): String =
-    when (problem) {
-        AccountProblem.USERNAME_TAKEN -> stringResource(Res.string.move_problem_username_taken, destination)
-        AccountProblem.INVALID_USERNAME -> stringResource(Res.string.move_problem_invalid_username)
-        AccountProblem.OFFLINE -> stringResource(Res.string.move_problem_offline, destination)
-        AccountProblem.PASSKEY_FAILED -> stringResource(Res.string.move_problem_passkey)
-        AccountProblem.SERVER -> stringResource(Res.string.move_problem_account_server, destination)
-    }
 
 private fun CheckedServer.name(): String = MoveEndpoint(origin, descriptor).name

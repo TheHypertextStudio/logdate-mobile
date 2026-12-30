@@ -3,7 +3,6 @@
 
 package app.logdate.feature.core.assistants
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
@@ -37,8 +35,11 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsEntityAvatar
+import app.logdate.ui.common.SettingsFactRow
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -99,16 +100,16 @@ fun AssistantConnectContent(
         item(key = "header") { AssistantConnectHeader(name) }
         assistantAccessTiles(request.requestedCapabilities, journals, selection, enabled = !allowing, onSelectionChange)
         item(key = "facts") {
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.padding(Spacing.lg), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
-                    AssistantFact(Icons.Rounded.Lock, stringResource(Res.string.assistant_connect_never_writes))
-                    AssistantFact(Icons.Rounded.History, stringResource(Res.string.assistant_connect_activity))
-                    AssistantFact(Icons.Rounded.ContentCopy, stringResource(Res.string.assistant_connect_retention))
+            SettingsSummaryCard {
+                Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
+                    SettingsFactRow(Icons.Rounded.Lock, stringResource(Res.string.assistant_connect_never_writes))
+                    SettingsFactRow(Icons.Rounded.History, stringResource(Res.string.assistant_connect_activity))
+                    SettingsFactRow(Icons.Rounded.ContentCopy, stringResource(Res.string.assistant_connect_retention))
                     ContentSwap(targetState = anytimeAccess, label = "AssistantConnectReach") { anytime ->
                         if (anytime) {
-                            AssistantFact(Icons.Rounded.Bedtime, stringResource(Res.string.assistant_connect_anytime))
+                            SettingsFactRow(Icons.Rounded.Bedtime, stringResource(Res.string.assistant_connect_anytime))
                         } else {
-                            AssistantFact(
+                            SettingsFactRow(
                                 Icons.Rounded.Laptop,
                                 stringResource(Res.string.assistant_connect_device_only, request.deviceName),
                             )
@@ -124,22 +125,15 @@ fun AssistantConnectContent(
 private fun AssistantConnectHeader(name: String) {
     Column(Modifier.fillMaxWidth().padding(bottom = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            AssistantAvatar(name, 64.dp)
+            SettingsEntityAvatar(label = name, size = 64.dp)
             Icon(Icons.Rounded.Link, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Box(
-                modifier =
-                    Modifier
-                        .size(64.dp)
-                        .clip(MaterialShapes.Cookie12Sided.toShape())
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(Res.string.app_name).take(1),
-                    style = MaterialTheme.typography.displaySmallEmphasized,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
+            SettingsEntityAvatar(
+                label = stringResource(Res.string.app_name),
+                size = 64.dp,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = MaterialShapes.Cookie12Sided.toShape(),
+            )
         }
         Text(
             stringResource(Res.string.assistant_connect_title, name),
@@ -167,7 +161,11 @@ private fun AssistantConnectActions(
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
             Column(
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(Spacing.lg),
+                modifier =
+                    Modifier
+                        .widthIn(max = SettingsDefaults.SingleColumnMaxWidth)
+                        .fillMaxWidth()
+                        .padding(SettingsDefaults.ContentHorizontalPadding),
                 verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
             ) {
                 Presence(value = message?.takeIf { !allowing }?.let { it to isFailure }) { (shown, failure) ->

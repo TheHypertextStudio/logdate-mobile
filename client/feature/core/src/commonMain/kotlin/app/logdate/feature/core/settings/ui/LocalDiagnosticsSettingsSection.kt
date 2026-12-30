@@ -10,9 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -29,13 +29,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.SettingsDestructiveItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.diagnostics_clear
@@ -87,7 +87,7 @@ internal fun LocalDiagnosticsSettingsSection(
                 onCheckedChange = onSetVerboseEnabled,
             )
             DiagnosticsActionItem(
-                icon = Icons.Outlined.Description,
+                icon = Icons.Rounded.Description,
                 title = stringResource(Res.string.diagnostics_preview),
                 description = stringResource(Res.string.diagnostics_local_description),
                 onClick = {
@@ -96,13 +96,13 @@ internal fun LocalDiagnosticsSettingsSection(
                 },
             )
             DiagnosticsActionItem(
-                icon = Icons.Outlined.FileDownload,
+                icon = Icons.Rounded.FileDownload,
                 title = stringResource(Res.string.diagnostics_export),
                 description = stringResource(Res.string.diagnostics_export_description),
                 onClick = onExport,
             )
-            DiagnosticsActionItem(
-                icon = Icons.Outlined.Delete,
+            SettingsDestructiveItem(
+                icon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
                 title = stringResource(Res.string.diagnostics_clear),
                 description = stringResource(Res.string.diagnostics_clear_description),
                 enabled = hasHistory,

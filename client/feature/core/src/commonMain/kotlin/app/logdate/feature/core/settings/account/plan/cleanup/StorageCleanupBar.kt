@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.core.settings.ui.formatByteSize
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.platform.LocalLogDateHaptics
@@ -176,7 +177,11 @@ private fun ChoosingLine(
                 ).padding(start = Spacing.xs, end = Spacing.sm, top = Spacing.sm, bottom = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onClear, enabled = !deleting, modifier = Modifier.size(TOUCH_TARGET).testTag(STORAGE_CLEANUP_CLEAR_TAG)) {
+        IconButton(
+            onClick = onClear,
+            enabled = !deleting,
+            modifier = Modifier.size(SettingsDefaults.MinimumTouchTarget).testTag(STORAGE_CLEANUP_CLEAR_TAG),
+        ) {
             Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.storage_cleanup_clear_selection))
         }
         Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.xs)) {
@@ -206,13 +211,13 @@ private fun ChoosingLine(
         Button(
             onClick = onDelete,
             enabled = !deleting,
-            modifier = Modifier.heightIn(min = TOUCH_TARGET).testTag(STORAGE_CLEANUP_DELETE_TAG),
+            modifier = Modifier.heightIn(min = SettingsDefaults.MinimumTouchTarget).testTag(STORAGE_CLEANUP_DELETE_TAG),
             shapes = ButtonDefaults.shapes(),
         ) {
             ContentSwap(targetState = deleting, contentAlignment = Alignment.Center, label = "storage_cleanup_delete") { busy ->
                 if (busy) {
                     LoadingIndicator(
-                        modifier = Modifier.size(PROGRESS_SIZE),
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
                         color = LocalContentColor.current,
                     )
                 } else {
@@ -237,9 +242,7 @@ private fun DeletedMessage(content: BarContent.Deleted) {
     }
 }
 
-private val TOUCH_TARGET = 48.dp
 private val BAR_MAX_WIDTH = 480.dp
 private val BAR_MIN_HEIGHT = 64.dp
 private val BAR_ELEVATION = 3.dp
-private val PROGRESS_SIZE = 18.dp
 private const val RESULT_SHOWN_MILLIS = 4_000L

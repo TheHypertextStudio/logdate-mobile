@@ -15,10 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.recovery_phrase_backup_visual
@@ -67,14 +68,14 @@ internal fun RecoveryPhrasePrivacyVisual(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(
-                modifier = Modifier.padding(24.dp * scale),
-                verticalArrangement = Arrangement.spacedBy(12.dp * scale),
+                modifier = Modifier.padding(Spacing.xl * scale),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md * scale),
             ) {
                 listOf(0.85f, 1f, 0.65f).forEach { fraction ->
                     Box(
-                        Modifier.fillMaxWidth(fraction).height(8.dp * scale).background(
+                        Modifier.fillMaxWidth(fraction).height(Spacing.sm * scale).background(
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
-                            RoundedCornerShape(4.dp * scale),
+                            RoundedCornerShape(Spacing.xs * scale),
                         ),
                     )
                 }
@@ -86,7 +87,7 @@ internal fun RecoveryPhrasePrivacyVisual(
             color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.VisibilityOff, contentDescription = null, modifier = Modifier.size(28.dp * scale))
+                Icon(Icons.Rounded.VisibilityOff, contentDescription = null, modifier = Modifier.size(28.dp * scale))
             }
         }
     }
@@ -119,20 +120,24 @@ internal fun RecoveryRestoreDiagram(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            RecoveryDiagramNode { Icon(Icons.Outlined.Cloud, contentDescription = null, modifier = Modifier.size(36.dp)) }
+            RecoveryDiagramNode { Icon(Icons.Rounded.Cloud, contentDescription = null, modifier = Modifier.size(36.dp)) }
             Text(
                 stringResource(Res.string.recovery_phrase_backup_visual),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
         }
-        Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, modifier = Modifier.padding(top = 24.dp).size(24.dp))
+        Icon(
+            Icons.AutoMirrored.Rounded.ArrowForward,
+            contentDescription = null,
+            modifier = Modifier.padding(top = Spacing.xl).size(SettingsDefaults.IconSize),
+        )
         Column(
             Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            RecoveryDiagramNode { Icon(Icons.Outlined.Smartphone, contentDescription = null, modifier = Modifier.size(36.dp)) }
+            RecoveryDiagramNode { Icon(Icons.Rounded.Smartphone, contentDescription = null, modifier = Modifier.size(36.dp)) }
             Text(
                 stringResource(Res.string.recovery_phrase_device_visual),
                 style = MaterialTheme.typography.bodyMedium,

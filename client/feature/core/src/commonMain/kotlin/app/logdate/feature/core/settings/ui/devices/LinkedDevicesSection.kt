@@ -6,7 +6,7 @@ package app.logdate.feature.core.settings.ui.devices
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -202,7 +202,7 @@ private fun LinkedDeviceRow(
                 },
             )
         },
-        leadingContent = { Icon(Icons.Outlined.Watch, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        leadingContent = { Icon(Icons.Rounded.Watch, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         trailingContent = {
             ContentSwap(targetState = removing) { shownRemoving ->
                 if (shownRemoving) {

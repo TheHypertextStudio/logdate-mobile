@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.PersonOff
-import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.PersonOff
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -33,20 +33,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.account_delete_title
@@ -118,7 +118,7 @@ fun DeleteAccountContent(
                 val phase = shown.phase
                 if (phase is DeleteAccountUiState.Phase.Deleted) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
                         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                     ) {
                         Text(
@@ -135,14 +135,19 @@ fun DeleteAccountContent(
                     }
                 } else {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
                         verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
                     ) {
-                        MaterialContainer {
-                            Consequence(Icons.Outlined.PersonOff, stringResource(Res.string.delete_account_what_account, shown.serverName))
-                            Consequence(Icons.Outlined.CloudOff, stringResource(Res.string.delete_account_what_synced))
-                            Consequence(Icons.Outlined.Key, stringResource(Res.string.delete_account_what_passkeys))
-                            Consequence(Icons.Outlined.WarningAmber, stringResource(Res.string.delete_account_what_permanent))
+                        SettingsSummaryCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                                SettingsFactRow(
+                                    Icons.Rounded.PersonOff,
+                                    stringResource(Res.string.delete_account_what_account, shown.serverName),
+                                )
+                                SettingsFactRow(Icons.Rounded.CloudOff, stringResource(Res.string.delete_account_what_synced))
+                                SettingsFactRow(Icons.Rounded.Key, stringResource(Res.string.delete_account_what_passkeys))
+                                SettingsFactRow(Icons.Rounded.WarningAmber, stringResource(Res.string.delete_account_what_permanent))
+                            }
                         }
                         MaterialContainer {
                             SettingsRow(
@@ -183,12 +188,12 @@ fun DeleteAccountContent(
                             ) { deleting ->
                                 if (deleting) {
                                     LoadingIndicator(
-                                        modifier = Modifier.size(18.dp),
+                                        modifier = Modifier.size(SettingsDefaults.IconSize),
                                         color = MaterialTheme.colorScheme.onError,
                                     )
                                 } else {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Outlined.DeleteForever, contentDescription = null)
+                                        Icon(Icons.Rounded.DeleteForever, contentDescription = null)
                                         Text(
                                             stringResource(Res.string.delete_account_action),
                                             modifier = Modifier.padding(start = Spacing.sm),
@@ -206,7 +211,7 @@ fun DeleteAccountContent(
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(Res.string.delete_account_confirm_title), modifier = Modifier.headingText()) },
             text = {
                 val message =
@@ -234,17 +239,6 @@ fun DeleteAccountContent(
             },
         )
     }
-}
-
-@Composable
-private fun Consequence(
-    icon: ImageVector,
-    text: String,
-) {
-    SettingsRow(
-        leadingContent = { Icon(icon, contentDescription = null) },
-        headlineContent = { Text(text) },
-    )
 }
 
 @Composable

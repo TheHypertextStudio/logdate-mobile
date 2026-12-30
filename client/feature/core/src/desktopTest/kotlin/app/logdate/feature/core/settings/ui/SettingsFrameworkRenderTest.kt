@@ -413,7 +413,7 @@ class SettingsFrameworkRenderTest {
                 item {
                     SettingsSection(
                         title = "Connected apps",
-                        modifier = Modifier.testTag("secondary_section"),
+                        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding).testTag("secondary_section"),
                         description = "Review services with access to your account.",
                     ) {
                         SettingsNavigationItem(title = "Assistants", description = "Manage connected assistants", onClick = {})
@@ -423,7 +423,10 @@ class SettingsFrameworkRenderTest {
             },
         ) {
             item {
-                SettingsSection(title = "Lock & access", modifier = Modifier.testTag("primary_section")) {
+                SettingsSection(
+                    title = "Lock & access",
+                    modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding).testTag("primary_section"),
+                ) {
                     SettingsNavigationItem(title = "App lock", description = "Require screen lock when opening LogDate", onClick = {})
                     SettingsNavigationItem(title = "Recovery phrase", description = "Back up your encryption key", onClick = {})
                 }

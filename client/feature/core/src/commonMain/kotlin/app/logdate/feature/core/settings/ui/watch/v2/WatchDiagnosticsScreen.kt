@@ -8,14 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -49,18 +46,19 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.logdate.feature.core.settings.ui.watch.WatchSystemSetupButton
 import app.logdate.feature.core.settings.ui.watch.WatchSystemSetupStyle
 import app.logdate.feature.core.settings.ui.watch.messageResource
 import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.Spacing
@@ -71,50 +69,14 @@ import logdate.client.feature.core.generated.resources.watch_diagnostics_prerequ
 import logdate.client.feature.core.generated.resources.watch_setup_complete_action
 import logdate.client.feature.core.generated.resources.watch_setup_pair_title
 import logdate.client.feature.core.generated.resources.watch_v2_action_failed
-import logdate.client.feature.core.generated.resources.watch_v2_action_sent_install
-import logdate.client.feature.core.generated.resources.watch_v2_action_sent_open
-import logdate.client.feature.core.generated.resources.watch_v2_action_sent_pair
-import logdate.client.feature.core.generated.resources.watch_v2_action_sent_sync
-import logdate.client.feature.core.generated.resources.watch_v2_action_sent_update_phone
-import logdate.client.feature.core.generated.resources.watch_v2_action_sent_update_watch
 import logdate.client.feature.core.generated.resources.watch_v2_check_again
-import logdate.client.feature.core.generated.resources.watch_v2_check_app_version
-import logdate.client.feature.core.generated.resources.watch_v2_check_connection
 import logdate.client.feature.core.generated.resources.watch_v2_check_error
 import logdate.client.feature.core.generated.resources.watch_v2_check_error_title
-import logdate.client.feature.core.generated.resources.watch_v2_check_notifications
 import logdate.client.feature.core.generated.resources.watch_v2_check_running
-import logdate.client.feature.core.generated.resources.watch_v2_check_sync
-import logdate.client.feature.core.generated.resources.watch_v2_detail_app_version_missing
-import logdate.client.feature.core.generated.resources.watch_v2_detail_app_version_ok_diff
-import logdate.client.feature.core.generated.resources.watch_v2_detail_app_version_ok_installed
-import logdate.client.feature.core.generated.resources.watch_v2_detail_app_version_ok_same
-import logdate.client.feature.core.generated.resources.watch_v2_detail_app_version_unknown
-import logdate.client.feature.core.generated.resources.watch_v2_detail_app_version_update_phone
-import logdate.client.feature.core.generated.resources.watch_v2_detail_app_version_update_phone_versions
-import logdate.client.feature.core.generated.resources.watch_v2_detail_app_version_update_watch
-import logdate.client.feature.core.generated.resources.watch_v2_detail_app_version_update_watch_versions
-import logdate.client.feature.core.generated.resources.watch_v2_detail_connection_missing_app
-import logdate.client.feature.core.generated.resources.watch_v2_detail_connection_needs_pair
-import logdate.client.feature.core.generated.resources.watch_v2_detail_connection_ok
-import logdate.client.feature.core.generated.resources.watch_v2_detail_connection_unresponsive
-import logdate.client.feature.core.generated.resources.watch_v2_detail_notifications_ok
-import logdate.client.feature.core.generated.resources.watch_v2_detail_notifications_waiting
-import logdate.client.feature.core.generated.resources.watch_v2_detail_sync_failed
-import logdate.client.feature.core.generated.resources.watch_v2_detail_sync_ok
-import logdate.client.feature.core.generated.resources.watch_v2_detail_sync_pending
-import logdate.client.feature.core.generated.resources.watch_v2_detail_sync_waiting
 import logdate.client.feature.core.generated.resources.watch_v2_diagnostics
 import logdate.client.feature.core.generated.resources.watch_v2_diagnostics_all_good
 import logdate.client.feature.core.generated.resources.watch_v2_diagnostics_all_passed_summary
 import logdate.client.feature.core.generated.resources.watch_v2_diagnostics_passed_count
-import logdate.client.feature.core.generated.resources.watch_v2_fix_install
-import logdate.client.feature.core.generated.resources.watch_v2_fix_open
-import logdate.client.feature.core.generated.resources.watch_v2_fix_pair
-import logdate.client.feature.core.generated.resources.watch_v2_fix_sync
-import logdate.client.feature.core.generated.resources.watch_v2_fix_update_phone
-import logdate.client.feature.core.generated.resources.watch_v2_fix_update_watch
-import logdate.client.feature.core.generated.resources.watch_v2_notifications_fix
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -220,20 +182,12 @@ fun WatchDiagnosticsContent(
             }
 
             is WatchDiagnosticsState.Ready -> {
-                WatchDiagnosticsReady(
-                    state = current,
-                    busy = busy,
-                    onCheck = onCheck,
-                    onBack = onBack,
-                    checkWithHaptic = checkWithHaptic,
-                    fixWithHaptic = fixWithHaptic,
-                )
+                WatchDiagnosticsReady(current, busy, onCheck, onBack, checkWithHaptic, fixWithHaptic)
             }
         }
     }
 }
 
-/** A finished check: one all-clear step when nothing needs doing, otherwise the report of what does. */
 @Composable
 private fun WatchDiagnosticsReady(
     state: WatchDiagnosticsState.Ready,
@@ -244,11 +198,7 @@ private fun WatchDiagnosticsReady(
     fixWithHaptic: (WatchDiagnosticFix) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    ContentSwap(
-        targetState = state,
-        contentKey = { it.allClear() },
-        label = "watch_diagnostics_report",
-    ) { current ->
+    ContentSwap(targetState = state, contentKey = { it.allClear() }, label = "watch_diagnostics_report") { current ->
         val actionSteps = current.steps.filter { it.outcome == WatchDiagnosticOutcome.NEEDS_ACTION }
         val waitingSteps = current.steps.filter { it.outcome == WatchDiagnosticOutcome.WAITING }
         val passedSteps = current.steps.filter { it.outcome == WatchDiagnosticOutcome.PASSED }
@@ -268,10 +218,7 @@ private fun WatchDiagnosticsReady(
                 announce = true,
                 picture = { ReadyPicture(it) },
             ) {
-                StepPrimaryButton(
-                    text = stringResource(Res.string.watch_setup_complete_action),
-                    onClick = onBack,
-                )
+                StepPrimaryButton(text = stringResource(Res.string.watch_setup_complete_action), onClick = onBack)
                 StepSecondaryButton(
                     text = stringResource(Res.string.watch_v2_check_again),
                     onClick = onCheck,
@@ -287,9 +234,7 @@ private fun WatchDiagnosticsReady(
                 actions = {
                     ContentSwap(targetState = busy, contentAlignment = Alignment.Center, label = "watch_diagnostics_refresh") { checking ->
                         if (checking) {
-                            LoadingIndicator(
-                                modifier = Modifier.padding(end = Spacing.md).size(20.dp),
-                            )
+                            LoadingIndicator(modifier = Modifier.padding(end = Spacing.md).size(SettingsDefaults.IconSize))
                         } else {
                             IconButton(onClick = checkWithHaptic) {
                                 Icon(
@@ -303,33 +248,23 @@ private fun WatchDiagnosticsReady(
             ) {
                 if (current.watchName != null || (current.watchVersion != null && current.phoneVersion != null)) {
                     item {
-                        DiagnosticDeviceHeader(
-                            watchName = current.watchName,
-                            watchVersion = current.watchVersion,
-                            phoneVersion = current.phoneVersion,
-                        )
+                        DiagnosticDeviceHeader(current.watchName, current.watchVersion, current.phoneVersion)
                     }
                 }
                 item {
-                    Presence(value = current.feedback) { feedback ->
-                        DiagnosticFeedbackBanner(feedback)
-                    }
+                    Presence(value = current.feedback) { feedback -> DiagnosticFeedbackBanner(feedback) }
                 }
                 if (actionSteps.isNotEmpty()) {
                     item {
-                        MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
-                            actionSteps.forEach { step ->
-                                WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic)
-                            }
+                        MaterialContainer(Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
+                            actionSteps.forEach { step -> WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic) }
                         }
                     }
                 }
                 if (waitingSteps.isNotEmpty()) {
                     item {
-                        MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
-                            waitingSteps.forEach { step ->
-                                WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic)
-                            }
+                        MaterialContainer(Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
+                            waitingSteps.forEach { step -> WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic) }
                         }
                     }
                 }
@@ -339,14 +274,10 @@ private fun WatchDiagnosticsReady(
                             targetValue = if (showPassed) 180f else 0f,
                             label = "diagnostics_passed_chevron",
                         )
-                        MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
+                        MaterialContainer(Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
                             SettingsRow(
                                 leadingContent = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
+                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 },
                                 headlineContent = {
                                     Text(
@@ -358,11 +289,7 @@ private fun WatchDiagnosticsReady(
                                     )
                                 },
                                 trailingContent = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ExpandMore,
-                                        contentDescription = null,
-                                        modifier = Modifier.rotate(chevronRotation),
-                                    )
+                                    Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.rotate(chevronRotation))
                                 },
                                 modifier =
                                     Modifier.clickableButton {
@@ -372,9 +299,7 @@ private fun WatchDiagnosticsReady(
                             )
                             Presence(visible = showPassed) {
                                 Column {
-                                    passedSteps.forEach { step ->
-                                        WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic)
-                                    }
+                                    passedSteps.forEach { step -> WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic) }
                                 }
                             }
                         }
@@ -394,39 +319,18 @@ private fun DiagnosticDeviceHeader(
     watchVersion: String?,
     phoneVersion: String?,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Watch,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Column(verticalArrangement = PresenceArrangement.spacedBy(2.dp)) {
-                Presence(value = watchName) { name ->
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                val versions = if (watchVersion != null && phoneVersion != null) watchVersion to phoneVersion else null
-                Presence(value = versions) { (watch, phone) ->
-                    Text(
-                        text = stringResource(Res.string.watch_companion_versions, watch, phone),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+    val versionsText =
+        if (watchVersion != null && phoneVersion != null) {
+            stringResource(Res.string.watch_companion_versions, watchVersion, phoneVersion)
+        } else {
+            ""
         }
+    SettingsSummaryCard(modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
+        SettingsFactRow(
+            icon = Icons.Rounded.Watch,
+            title = watchName,
+            text = versionsText,
+        )
     }
 }
 
@@ -450,17 +354,12 @@ private fun DiagnosticFeedbackBanner(feedback: WatchDiagnosticFeedback) {
                 )
             }
         }
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-        shape = RoundedCornerShape(16.dp),
-        color = container,
+    SettingsSummaryCard(
+        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+        containerColor = container,
         contentColor = content,
     ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
-        )
+        Text(text = message, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -474,7 +373,7 @@ private fun WatchDiagnosticRow(
     val statusText = step.detail.message()
     val fix = step.fix
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val stackActionBelow = largeText || maxWidth < 480.dp
+        val stackActionBelow = largeText || maxWidth < SettingsDefaults.CompactHeaderMaxHeight
         SettingsRow(
             enabled = !busy && step.outcome != WatchDiagnosticOutcome.WAITING,
             leadingContent = { DiagnosticStatusBadge(step.outcome) },
@@ -510,33 +409,25 @@ private fun DiagnosticStatusBadge(outcome: WatchDiagnosticOutcome) {
     ContentSwap(targetState = outcome, contentAlignment = Alignment.Center, label = "watch_diagnostic_badge") { shownOutcome ->
         when (shownOutcome) {
             WatchDiagnosticOutcome.PASSED -> {
-                Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
 
             WatchDiagnosticOutcome.WAITING -> {
-                Icon(
-                    imageVector = Icons.Rounded.HourglassEmpty,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Icon(Icons.Rounded.HourglassEmpty, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             WatchDiagnosticOutcome.NEEDS_ACTION -> {
                 Surface(
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(SettingsDefaults.IconBadgeSize),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.WarningAmber,
+                            Icons.Rounded.WarningAmber,
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(SettingsDefaults.IconBadgeGlyphSize),
                         )
                     }
                 }
@@ -551,124 +442,7 @@ private fun DiagnosticFixButton(
     busy: Boolean,
     onFix: (WatchDiagnosticFix) -> Unit,
 ) {
-    FilledTonalButton(
-        onClick = { onFix(fix) },
-        enabled = !busy,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-        shapes = ButtonDefaults.shapes(),
-    ) {
+    FilledTonalButton(onClick = { onFix(fix) }, enabled = !busy, shapes = ButtonDefaults.shapes()) {
         Text(stringResource(fix.label()))
     }
 }
-
-@Composable
-private fun WatchDiagnosticDetail.message(): String =
-    when (this) {
-        is WatchDiagnosticDetail.VersionSame -> {
-            stringResource(Res.string.watch_v2_detail_app_version_ok_same, version)
-        }
-
-        is WatchDiagnosticDetail.VersionCompatibleDifferent -> {
-            stringResource(Res.string.watch_v2_detail_app_version_ok_diff, watchVersion, phoneVersion)
-        }
-
-        is WatchDiagnosticDetail.AppInstalled -> {
-            stringResource(Res.string.watch_v2_detail_app_version_ok_installed, watchName)
-        }
-
-        is WatchDiagnosticDetail.AppMissing -> {
-            stringResource(Res.string.watch_v2_detail_app_version_missing, watchName)
-        }
-
-        is WatchDiagnosticDetail.AppUnconfirmed -> {
-            stringResource(Res.string.watch_v2_detail_app_version_unknown, watchName)
-        }
-
-        is WatchDiagnosticDetail.WatchNeedsUpdate -> {
-            if (watchVersion != null && phoneVersion != null) {
-                stringResource(Res.string.watch_v2_detail_app_version_update_watch_versions, watchVersion, phoneVersion)
-            } else {
-                stringResource(Res.string.watch_v2_detail_app_version_update_watch)
-            }
-        }
-
-        is WatchDiagnosticDetail.PhoneNeedsUpdate -> {
-            if (watchVersion != null && phoneVersion != null) {
-                stringResource(Res.string.watch_v2_detail_app_version_update_phone_versions, watchVersion, phoneVersion)
-            } else {
-                stringResource(Res.string.watch_v2_detail_app_version_update_phone)
-            }
-        }
-
-        is WatchDiagnosticDetail.ConnectionReady -> {
-            stringResource(Res.string.watch_v2_detail_connection_ok, watchName)
-        }
-
-        is WatchDiagnosticDetail.ConnectionNeedsLink -> {
-            stringResource(Res.string.watch_v2_detail_connection_needs_pair, watchName)
-        }
-
-        is WatchDiagnosticDetail.ConnectionUnresponsive -> {
-            stringResource(Res.string.watch_v2_detail_connection_unresponsive, watchName)
-        }
-
-        is WatchDiagnosticDetail.ConnectionWaitingOnApp -> {
-            stringResource(Res.string.watch_v2_detail_connection_missing_app, watchName)
-        }
-
-        WatchDiagnosticDetail.SyncUpToDate -> {
-            stringResource(Res.string.watch_v2_detail_sync_ok)
-        }
-
-        is WatchDiagnosticDetail.SyncPending -> {
-            pluralStringResource(Res.plurals.watch_v2_detail_sync_pending, waiting, waiting)
-        }
-
-        is WatchDiagnosticDetail.SyncFailed -> {
-            pluralStringResource(Res.plurals.watch_v2_detail_sync_failed, failed, failed)
-        }
-
-        WatchDiagnosticDetail.SyncWaitingOnConnection -> {
-            stringResource(Res.string.watch_v2_detail_sync_waiting)
-        }
-
-        WatchDiagnosticDetail.NotificationsAllowed -> {
-            stringResource(Res.string.watch_v2_detail_notifications_ok)
-        }
-
-        WatchDiagnosticDetail.NotificationsDisabled -> {
-            stringResource(Res.string.watch_v2_notifications_fix)
-        }
-
-        WatchDiagnosticDetail.NotificationsWaitingOnConnection -> {
-            stringResource(Res.string.watch_v2_detail_notifications_waiting)
-        }
-    }
-
-private fun WatchDiagnosticCheck.title() =
-    when (this) {
-        WatchDiagnosticCheck.APP_VERSION -> Res.string.watch_v2_check_app_version
-        WatchDiagnosticCheck.CONNECTION -> Res.string.watch_v2_check_connection
-        WatchDiagnosticCheck.SYNC -> Res.string.watch_v2_check_sync
-        WatchDiagnosticCheck.NOTIFICATIONS -> Res.string.watch_v2_check_notifications
-    }
-
-private fun WatchDiagnosticFix.label() =
-    when (this) {
-        WatchDiagnosticFix.PAIR -> Res.string.watch_v2_fix_pair
-        WatchDiagnosticFix.INSTALL -> Res.string.watch_v2_fix_install
-        WatchDiagnosticFix.UPDATE_WATCH -> Res.string.watch_v2_fix_update_watch
-        WatchDiagnosticFix.UPDATE_PHONE -> Res.string.watch_v2_fix_update_phone
-        WatchDiagnosticFix.OPEN_WATCH -> Res.string.watch_v2_fix_open
-        WatchDiagnosticFix.SYNC -> Res.string.watch_v2_fix_sync
-    }
-
-private fun WatchDiagnosticFix.sentResource() =
-    when (this) {
-        WatchDiagnosticFix.PAIR -> Res.string.watch_v2_action_sent_pair
-        WatchDiagnosticFix.INSTALL -> Res.string.watch_v2_action_sent_install
-        WatchDiagnosticFix.UPDATE_WATCH -> Res.string.watch_v2_action_sent_update_watch
-        WatchDiagnosticFix.UPDATE_PHONE -> Res.string.watch_v2_action_sent_update_phone
-        WatchDiagnosticFix.OPEN_WATCH -> Res.string.watch_v2_action_sent_open
-        WatchDiagnosticFix.SYNC -> Res.string.watch_v2_action_sent_sync
-    }

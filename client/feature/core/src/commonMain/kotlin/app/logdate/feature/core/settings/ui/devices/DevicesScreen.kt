@@ -12,11 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,7 +39,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.featureflags.FeatureFlag
@@ -51,12 +49,12 @@ import app.logdate.feature.core.settings.ui.watch.WatchSettingsViewModel
 import app.logdate.feature.core.settings.ui.watch.WatchStatus
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.device_state_load_failed
@@ -255,7 +253,7 @@ fun DevicesScreenContent(
         SettingsScaffold(
             title = stringResource(Res.string.devices),
             onBack = onBackClick,
-            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
         ) {
             if (uiState.availability == DeviceListAvailability.Loading) {
                 item { LoadingState() }
@@ -265,11 +263,11 @@ fun DevicesScreenContent(
                 if (uiState.refresh == DeviceRefreshState.Running) {
                     item {
                         Row(
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
+                            modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
                             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            LoadingIndicator(modifier = Modifier.size(16.dp))
+                            LoadingIndicator(modifier = Modifier.size(Spacing.lg))
                             Text(stringResource(Res.string.device_state_refreshing))
                         }
                     }
@@ -281,7 +279,7 @@ fun DevicesScreenContent(
                     MaterialContainer(
                         modifier =
                             Modifier
-                                .padding(horizontal = Spacing.lg)
+                                .padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
                                 .then(if (uiState.linked.isShown()) Modifier.testTag(LinkedDevicesTags.SECTION) else Modifier),
                     ) {
                         uiState.devices.forEach { device ->
@@ -316,7 +314,7 @@ fun DevicesScreenContent(
                 if (failures.isNotEmpty() || linkedNotice != null) {
                     item {
                         Column(
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
+                            modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
                             verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
                         ) {
                             failures.forEach { failure ->
@@ -333,7 +331,7 @@ fun DevicesScreenContent(
                     }
                 }
                 item {
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
                         connectionAction()
                     }
                 }
@@ -360,13 +358,16 @@ private fun CompanionDeviceInDevices(
         onClick = onClick,
         deviceName = name,
         overline = stringResource(Res.string.devices_platform_wear_os),
-        icon = { Icon(Icons.Outlined.Watch, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        icon = { Icon(Icons.Rounded.Watch, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
     )
 }
 
 @Composable
 private fun DeviceLoadFailure(onRetry: () -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    Column(
+        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
         Text(stringResource(Res.string.device_state_load_failed), color = MaterialTheme.colorScheme.error)
         TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.device_state_retry)) }
     }
@@ -424,7 +425,7 @@ private fun DeviceItem(
                 modifier = Modifier.testTag("device-supplemental-row"),
             )
         },
-        leadingContent = { Icon(Icons.Outlined.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        leadingContent = { Icon(Icons.Rounded.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         trailingContent =
             when {
                 running -> {
@@ -468,7 +469,7 @@ internal fun DeviceOptionsMenu(
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }, enabled = enabled) {
-            Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.sync_device_options_label))
+            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(Res.string.sync_device_options_label))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             items { expanded = false }
@@ -480,6 +481,6 @@ internal fun DeviceOptionsMenu(
 @Composable
 internal fun DeviceActionProgress() {
     Box(Modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
-        LoadingIndicator(modifier = Modifier.size(24.dp).loadingDescription())
+        LoadingIndicator(modifier = Modifier.size(SettingsDefaults.IconSize).loadingDescription())
     }
 }

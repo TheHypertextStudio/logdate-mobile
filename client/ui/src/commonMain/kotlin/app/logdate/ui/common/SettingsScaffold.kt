@@ -174,15 +174,15 @@ private fun SettingsDualColumnBody(
     val endInset = contentPadding.calculateEndPadding(layoutDirection)
     val startPanePadding =
         PaddingValues(
-            start = startInset + SettingsDefaults.ContentHorizontalPadding,
-            end = SettingsDefaults.ContentHorizontalPadding / 2,
+            start = startInset,
+            end = 0.dp,
             top = verticalTop,
             bottom = verticalBottom,
         )
     val endPanePadding =
         PaddingValues(
-            start = SettingsDefaults.ContentHorizontalPadding / 2,
-            end = endInset + SettingsDefaults.ContentHorizontalPadding,
+            start = 0.dp,
+            end = endInset,
             top = verticalTop,
             bottom = verticalBottom,
         )
@@ -218,14 +218,13 @@ private fun SettingsDualColumnBody(
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         Row(
                             modifier = Modifier.widthIn(max = TwoColumnMaxWidth).fillMaxSize(),
-                            horizontalArrangement = Arrangement.spacedBy(SettingsDefaults.SectionSpacing),
                         ) {
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                 contentPadding =
                                     PaddingValues(
-                                        start = startInset + SettingsDefaults.ContentHorizontalPadding,
+                                        start = startInset,
                                         end = 0.dp,
                                         top = verticalTop,
                                         bottom = verticalBottom,
@@ -239,7 +238,7 @@ private fun SettingsDualColumnBody(
                                 contentPadding =
                                     PaddingValues(
                                         start = 0.dp,
-                                        end = endInset + SettingsDefaults.ContentHorizontalPadding,
+                                        end = endInset,
                                         top = verticalTop,
                                         bottom = verticalBottom,
                                     ),
