@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Parcelable
 import android.widget.Toast
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
@@ -16,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import logdate.client.sharing.generated.resources.Res
 import logdate.client.sharing.generated.resources.share_link_copied
+import logdate.client.sharing.generated.resources.share_text_copied
 import logdate.client.sharing.generated.resources.share_title_share_qr_code
 import org.jetbrains.compose.resources.getString
 
@@ -30,11 +32,35 @@ class ShareReceiver : BroadcastReceiver() {
     ) {
         when (intent.action) {
             CustomIntents.ACTION_COPY_LINK -> {
-                finishAfter { copyLinkToClipboard(context, intent.getStringExtra(CustomIntents.EXTRA_SHARE_TEXT)) }
+                finishAfter {
+                    copyToClipboard(
+                        context = context,
+                        text = intent.getStringExtra(CustomIntents.EXTRA_SHARE_TEXT),
+                        confirmationMessage = getString(Res.string.share_link_copied),
+                    )
+                }
+            }
+
+            CustomIntents.ACTION_COPY_TEXT -> {
+                finishAfter {
+                    copyToClipboard(
+                        context = context,
+                        text = intent.getStringExtra(CustomIntents.EXTRA_SHARE_TEXT),
+                        confirmationMessage = getString(Res.string.share_text_copied),
+                    )
+                }
             }
 
             CustomIntents.ACTION_SHARE_QR_CODE -> {
                 finishAfter { shareQrCode(context, intent) }
+            }
+
+            CustomIntents.ACTION_SHARE_TEXT -> {
+                finishAfter { shareText(context, intent) }
+            }
+
+            CustomIntents.ACTION_SHARE_MEDIA -> {
+                finishAfter { shareMedia(context, intent) }
             }
 
             else -> {
@@ -75,14 +101,44 @@ class ShareReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun copyLinkToClipboard(
+    private fun copyToClipboard(
         context: Context,
         text: String?,
+        confirmationMessage: String,
     ) {
-        val linkText = text?.takeIf(String::isNotBlank) ?: return
+        val value = text?.takeIf(String::isNotBlank) ?: return
         val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboardManager.setPrimaryClip(ClipData.newPlainText("LogDate share", linkText))
-        Toast.makeText(context, getString(Res.string.share_link_copied), Toast.LENGTH_SHORT).show()
+        clipboardManager.setPrimaryClip(ClipData.newPlainText("LogDate share", value))
+        Toast.makeText(context, confirmationMessage, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun shareText(
+        context: Context,
+        intent: Intent,
+    ) {
+        val text = intent.getStringExtra(CustomIntents.EXTRA_SHARE_TEXT)?.takeIf(String::isNotBlank) ?: return
+        context.shareContent(
+            ShareContentRequest(
+                text = text,
+                title = intent.getStringExtra(CustomIntents.EXTRA_SHARE_TITLE),
+                chooserTitle = intent.getStringExtra(CustomIntents.EXTRA_CHOOSER_TITLE),
+            ),
+        )
+    }
+
+    private fun shareMedia(
+        context: Context,
+        intent: Intent,
+    ) {
+        val uris = intent.parcelableArrayListExtra<Uri>(CustomIntents.EXTRA_SHARE_URIS).orEmpty()
+        if (uris.isEmpty()) return
+        context.shareContent(
+            ShareContentRequest(
+                mediaUris = uris,
+                title = intent.getStringExtra(CustomIntents.EXTRA_SHARE_TITLE),
+                chooserTitle = intent.getStringExtra(CustomIntents.EXTRA_CHOOSER_TITLE),
+            ),
+        )
     }
 
     private suspend fun shareQrCode(
@@ -108,5 +164,13 @@ class ShareReceiver : BroadcastReceiver() {
         } else {
             @Suppress("DEPRECATION")
             getParcelableExtra(name)
+        }
+
+    private inline fun <reified T : Parcelable> Intent.parcelableArrayListExtra(name: String): ArrayList<T>? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getParcelableArrayListExtra(name, T::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            getParcelableArrayListExtra(name)
         }
 }
