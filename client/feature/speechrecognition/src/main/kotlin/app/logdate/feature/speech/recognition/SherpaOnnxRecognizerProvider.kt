@@ -1,5 +1,7 @@
 package app.logdate.feature.speech.recognition
 
+import app.logdate.client.media.audio.models.SpeechModelArchitecture
+import app.logdate.client.media.audio.models.SpeechModelSpec
 import com.k2fsa.sherpa.onnx.EndpointConfig
 import com.k2fsa.sherpa.onnx.EndpointRule
 import com.k2fsa.sherpa.onnx.FeatureConfig
@@ -19,9 +21,8 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Manages the lifecycle of the streaming Zipformer Kroko recognizer.
- * Kroko emits native truecase tokens and punctuation, so no separate
- * punctuation network is loaded or invoked.
+ * Manages the lifecycle of the streaming Sherpa-ONNX recognizer dispatched on
+ * [SpeechModelSpec.architecture].
  */
 class SherpaOnnxRecognizerProvider(
     private val modelManager: SherpaOnnxModelManager,
@@ -43,42 +44,16 @@ class SherpaOnnxRecognizerProvider(
                 withContext(modelLoadDispatcher) {
                     modelManager.getModelPath()
                 } ?: throw IllegalStateException("Sherpa-ONNX STT model not available")
-            val files =
-                modelManager.resolveTransducerFiles(File(sttModelPath))
-                    ?: throw IllegalStateException("Sherpa-ONNX STT transducer files missing at $sttModelPath")
+            val spec = modelManager.streamingModelSpec()
+            val config = buildRecognizerConfig(spec, File(sttModelPath))
 
-            Napier.d("STT model path: $sttModelPath")
-
-            val config =
-                OnlineRecognizerConfig(
-                    featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
-                    modelConfig =
-                        OnlineModelConfig(
-                            transducer =
-                                OnlineTransducerModelConfig(
-                                    encoder = files.encoder,
-                                    decoder = files.decoder,
-                                    joiner = files.joiner,
-                                ),
-                            tokens = files.tokens,
-                            numThreads = 2,
-                            provider = "cpu",
-                        ),
-                    endpointConfig =
-                        EndpointConfig(
-                            rule1 = EndpointRule(false, 1.4f, 0.0f),
-                            rule2 = EndpointRule(true, 0.6f, 0.0f),
-                            rule3 = EndpointRule(false, 0.0f, 20.0f),
-                        ),
-                    enableEndpoint = true,
-                    decodingMethod = "greedy_search",
-                )
+            Napier.d("STT model '${spec.id}' path: $sttModelPath")
 
             val createdRecognizer =
                 withContext(modelLoadDispatcher) {
                     OnlineRecognizer(assetManager = null, config = config)
                 }
-            Napier.d("Sherpa-ONNX Zipformer Kroko recognizer loaded from $sttModelPath")
+            Napier.d("Sherpa-ONNX online recognizer loaded for model '${spec.id}'")
 
             val discarded =
                 lifecycleLock.withLock {
@@ -93,6 +68,49 @@ class SherpaOnnxRecognizerProvider(
                 releaseSafely("recognizer") { createdRecognizer.release() }
             }
         }
+
+    internal fun buildRecognizerConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OnlineRecognizerConfig {
+        val modelConfig =
+            when (val architecture = spec.architecture) {
+                SpeechModelArchitecture.OnlineTransducer -> {
+                    val files =
+                        modelManager.resolveTransducerFiles(modelDir)
+                            ?: throw IllegalStateException("Online transducer files missing at ${modelDir.absolutePath}")
+                    OnlineModelConfig(
+                        transducer =
+                            OnlineTransducerModelConfig(
+                                encoder = files.encoder,
+                                decoder = files.decoder,
+                                joiner = files.joiner,
+                            ),
+                        tokens = files.tokens,
+                        numThreads = 2,
+                        provider = "cpu",
+                    )
+                }
+
+                else -> {
+                    throw IllegalArgumentException(
+                        "Unsupported online speech model architecture '$architecture' for model '${spec.id}'",
+                    )
+                }
+            }
+        return OnlineRecognizerConfig(
+            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
+            modelConfig = modelConfig,
+            endpointConfig =
+                EndpointConfig(
+                    rule1 = EndpointRule(false, 1.4f, 0.0f),
+                    rule2 = EndpointRule(true, 0.6f, 0.0f),
+                    rule3 = EndpointRule(false, 0.0f, 20.0f),
+                ),
+            enableEndpoint = true,
+            decodingMethod = "greedy_search",
+        )
+    }
 
     private fun requireRecognizer(): OnlineRecognizer =
         recognizer ?: throw IllegalStateException("Recognizer not initialized; call ensureInitialized() first")

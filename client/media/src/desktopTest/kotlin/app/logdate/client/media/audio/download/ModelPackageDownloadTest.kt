@@ -230,6 +230,68 @@ class ModelPackageDownloadTest {
         }
     }
 
+    @Test
+    fun sha256MismatchRejectsArchiveBeforeExtractionAndHealsWhenDigestMatches() {
+        val root = Files.createTempDirectory("sha256-mismatch-model").toFile()
+        val destination = root.resolve("model")
+        val body = "verified-model-bytes".toByteArray()
+        var extracted = false
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            exchange.responseHeaders.set("ETag", "v1")
+            if (exchange.requestMethod == "HEAD") {
+                exchange.sendResponseHeaders(200, -1)
+                exchange.close()
+            } else {
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+        }
+        server.start()
+        try {
+            val url = "http://127.0.0.1:${server.address.port}/model"
+            val badInstall =
+                ModelPackageInstallation(
+                    destination = destination,
+                    requiredNames = listOf("model.bin"),
+                    isReady = { destination.resolve("model.bin").isFile },
+                    unpackedBytes = { it.length() },
+                    extract = { _, _ -> extracted = true },
+                    expectedSha256 = "0".repeat(64),
+                )
+            val failure = runBlocking { downloadModelPackage(url, badInstall).toList() }
+            assertEquals(ModelDownloadStatus.ArchiveCorrupt, failure.last())
+            assertFalse(extracted)
+            assertFalse(root.resolve("model.downloaded").exists())
+
+            val actualDigest =
+                java.security.MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(body)
+                    .joinToString("") { "%02x".format(it) }
+            val goodInstall =
+                ModelPackageInstallation(
+                    destination = destination,
+                    requiredNames = listOf("model.bin"),
+                    isReady = { destination.resolve("model.bin").isFile },
+                    unpackedBytes = { it.length() },
+                    extract = { archive, staging ->
+                        extracted = true
+                        staging.mkdirs()
+                        archive.copyTo(staging.resolve("model.bin"))
+                    },
+                    expectedSha256 = actualDigest,
+                )
+            val success = runBlocking { downloadModelPackage(url, goodInstall).toList() }
+            assertEquals(ModelDownloadStatus.Completed, success.last())
+            assertTrue(extracted)
+            assertTrue(destination.resolve("model.bin").isFile)
+        } finally {
+            server.stop(0)
+            root.deleteRecursively()
+        }
+    }
+
     private fun installation(
         destination: File,
         expectedBody: String? = null,

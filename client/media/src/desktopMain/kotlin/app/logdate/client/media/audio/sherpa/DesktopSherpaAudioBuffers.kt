@@ -8,56 +8,11 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 
 internal const val DESKTOP_SAMPLE_RATE = 16_000
-internal const val DESKTOP_PRE_ROLL_SAMPLES = 4_000
-internal const val DESKTOP_SILENCE_TAIL_SAMPLES = 9_600
 internal const val DESKTOP_REFINEMENT_DRAIN_TIMEOUT_MS = 5_000L
-internal const val DESKTOP_REFINEMENT_CHANNEL_CAPACITY = 64
 internal const val DESKTOP_PCM_CHANNEL_CAPACITY = 128
-internal const val MILLIS_PER_SECOND = 1_000L
-internal val DESKTOP_SILENCE_CHUNK = FloatArray(512)
+private const val MILLIS_PER_SECOND = 1_000L
 
 internal fun desktopSamplesToMs(sampleCount: Long): Long = ((sampleCount * MILLIS_PER_SECOND) / DESKTOP_SAMPLE_RATE).coerceAtLeast(0L)
-
-internal data class PendingDesktopSegment(
-    val clauseId: Long,
-    val startMs: Long,
-    val durationMs: Long,
-    val samples: FloatArray,
-)
-
-/** Fixed-size circular buffer preserving speech onset audio before VAD triggers. */
-internal class DesktopPreRollBuffer(
-    private val capacity: Int = DESKTOP_PRE_ROLL_SAMPLES,
-) {
-    private val ring = FloatArray(capacity)
-    private var writePos = 0
-    private var count = 0
-
-    fun append(samples: FloatArray) {
-        for (sample in samples) {
-            ring[writePos] = sample
-            writePos = (writePos + 1) % capacity
-            if (count < capacity) count++
-        }
-    }
-
-    fun drain(): FloatArray {
-        if (count == 0) return floatArrayOf()
-        val out = FloatArray(count)
-        val start = if (count < capacity) 0 else writePos
-        for (index in 0 until count) {
-            out[index] = ring[(start + index) % capacity]
-        }
-        writePos = 0
-        count = 0
-        return out
-    }
-
-    fun clear() {
-        writePos = 0
-        count = 0
-    }
-}
 
 internal suspend fun transcribeDesktopAudioFile(
     audioUri: String,

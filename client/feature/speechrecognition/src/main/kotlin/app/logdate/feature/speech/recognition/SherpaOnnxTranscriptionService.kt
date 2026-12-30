@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import app.logdate.client.media.audio.download.ModelDownloadController
 import app.logdate.client.media.audio.download.ModelDownloadStatus
+import app.logdate.client.media.audio.sherpa.internal.DualPassLiveCoordinator
 import app.logdate.client.media.audio.transcription.FileTranscriptionProgress
 import app.logdate.client.media.audio.transcription.TranscriptAccumulator
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
@@ -64,7 +65,7 @@ class SherpaOnnxTranscriptionService(
             terminalizer = terminalizer,
         )
     private val liveDecoder =
-        SherpaOnnxLiveDecoder(
+        DualPassLiveCoordinator(
             streamBackend = SherpaOnnxStreamBackend(recognizerProvider),
             vadBackend = SherpaOnnxVadBackend(vadProvider),
             accumulator = accumulator,
@@ -333,7 +334,7 @@ class SherpaOnnxTranscriptionService(
 
     override fun getSupportedLanguages(): List<String> =
         if (modelManager.isMultilingualRefinementTier && modelManager.isRefinementModelReady()) {
-            SherpaOnnxModelManager.PARAKEET_V3_SUPPORTED_LANGUAGES
+            modelManager.refinementModelSpec().languages.ifEmpty { listOf("en-US") }
         } else {
             listOf("en-US")
         }

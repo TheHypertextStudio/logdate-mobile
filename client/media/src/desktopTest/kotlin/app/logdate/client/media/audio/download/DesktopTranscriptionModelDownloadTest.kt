@@ -1,5 +1,6 @@
 package app.logdate.client.media.audio.download
 
+import app.logdate.client.media.audio.models.CompiledSpeechModelManifestSource
 import app.logdate.client.media.audio.sherpa.DesktopSherpaModelManager
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.flow.onEach
@@ -21,6 +22,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DesktopTranscriptionModelDownloadTest {
+    private val manifest = CompiledSpeechModelManifestSource.currentManifest()
+    private val refinementSpec = checkNotNull(manifest.selectForSlot("refinement", Long.MAX_VALUE))
+    private val streamingSpec = checkNotNull(manifest.selectForSlot("streaming"))
+    private val vadSpec = checkNotNull(manifest.selectForSlot("vad"))
+
     @Test
     fun cleanInstallationAcquiresParakeetVadAndStreamingBeforeReportingReady() {
         withServer(parakeetArchive(), streamingArchive()) { root, manager, _ ->
@@ -37,8 +43,8 @@ class DesktopTranscriptionModelDownloadTest {
             assertEquals(1, statuses.count { it == ModelDownloadStatus.Completed })
             assertTrue(manager.isRefinementModelReady())
             assertTrue(manager.isStreamingModelReady())
-            assertTrue(root.resolve("silero-vad/silero_vad.onnx").isFile)
-            assertFalse(root.resolve("${DesktopSherpaModelManager.PARAKEET_V3_MODEL_DIR_NAME}.installing").exists())
+            assertTrue(root.resolve("${vadSpec.slot}/${vadSpec.id}/silero_vad.onnx").isFile)
+            assertFalse(root.resolve("${refinementSpec.slot}/${refinementSpec.id}.installing").exists())
         }
     }
 
@@ -58,7 +64,7 @@ class DesktopTranscriptionModelDownloadTest {
         withServer(byteArrayOf(1, 2, 3)) { root, manager, _ ->
             val external = root.resolve("external").apply { mkdir() }
             val sentinel = external.resolve("keep.txt").apply { writeText("keep this file") }
-            val destination = root.resolve(DesktopSherpaModelManager.PARAKEET_V3_MODEL_DIR_NAME)
+            val destination = root.resolve("${refinementSpec.slot}/${refinementSpec.id}").apply { parentFile.mkdirs() }
             Files.createSymbolicLink(destination.toPath(), external.toPath())
             val statuses = runBlocking { manager.downloadRefinementModel().toList() }
             assertEquals(ModelDownloadStatus.ArchiveCorrupt, statuses.last())
@@ -97,8 +103,8 @@ class DesktopTranscriptionModelDownloadTest {
             availableBytes = { freeBytes },
             onParakeetRequest = { transfers.incrementAndGet() },
         ) { root, manager, origin ->
-            root.resolve("silero-vad").mkdirs()
-            root.resolve("silero-vad/silero_vad.onnx").writeText("existing speech detection")
+            root.resolve("${vadSpec.slot}/${vadSpec.id}").mkdirs()
+            root.resolve("${vadSpec.slot}/${vadSpec.id}/silero_vad.onnx").writeText("existing speech detection")
             assertEquals(ModelDownloadStatus.OutOfStorage, runBlocking { manager.downloadRefinementModel().toList() }.last())
             assertEquals(1, transfers.get())
             assertEquals(ModelDownloadStatus.OutOfStorage, runBlocking { manager.downloadRefinementModel().toList() }.last())
@@ -111,7 +117,7 @@ class DesktopTranscriptionModelDownloadTest {
             assertEquals(ModelDownloadStatus.Completed, runBlocking { restarted.downloadRefinementModel().toList() }.last())
             assertEquals(1, transfers.get())
             assertTrue(restarted.isRefinementModelReady())
-            assertFalse(root.resolve("${DesktopSherpaModelManager.PARAKEET_V3_MODEL_DIR_NAME}.downloaded").exists())
+            assertFalse(root.resolve("${refinementSpec.slot}/${refinementSpec.id}.downloaded").exists())
         }
     }
 
@@ -119,23 +125,22 @@ class DesktopTranscriptionModelDownloadTest {
     fun startupReconcilesCachedPackagesLeftAfterAnInstalledDirectoryWasPublished() {
         withServer(parakeetArchive(), streamingArchive()) { root, manager, _ ->
             assertEquals(ModelDownloadStatus.Completed, runBlocking { manager.downloadRefinementModel().toList() }.last())
-            for (name in listOf(DesktopSherpaModelManager.PARAKEET_V3_MODEL_DIR_NAME, "silero-vad")) {
-                root.resolve("$name.downloaded").writeText("leftover archive")
-                root.resolve("$name.transfer-state").writeText("leftover state")
+            for (rel in listOf("${refinementSpec.slot}/${refinementSpec.id}", "${vadSpec.slot}/${vadSpec.id}")) {
+                root.resolve("$rel.downloaded").writeText("leftover archive")
+                root.resolve("$rel.transfer-state").writeText("leftover state")
             }
             assertTrue(manager.checkRefinementModelReady())
-            for (name in listOf(DesktopSherpaModelManager.PARAKEET_V3_MODEL_DIR_NAME, "silero-vad")) {
-                assertFalse(root.resolve("$name.downloaded").exists())
-                assertFalse(root.resolve("$name.transfer-state").exists())
+            for (rel in listOf("${refinementSpec.slot}/${refinementSpec.id}", "${vadSpec.slot}/${vadSpec.id}")) {
+                assertFalse(root.resolve("$rel.downloaded").exists())
+                assertFalse(root.resolve("$rel.transfer-state").exists())
             }
             assertTrue(manager.checkRefinementModelReady())
         }
     }
 
-    private fun parakeetArchive(contentSize: Int = 0): ByteArray =
-        createTarBz2("parakeet", DesktopSherpaModelManager.PARAKEET_REQUIRED_FILES, contentSize)
+    private fun parakeetArchive(contentSize: Int = 0): ByteArray = createTarBz2("parakeet", refinementSpec.requiredFiles, contentSize)
 
-    private fun streamingArchive(): ByteArray = createTarBz2("kroko", DesktopSherpaModelManager.STREAMING_REQUIRED_FILES, contentSize = 0)
+    private fun streamingArchive(): ByteArray = createTarBz2("kroko", streamingSpec.requiredFiles, contentSize = 0)
 
     private fun createTarBz2(
         folder: String,

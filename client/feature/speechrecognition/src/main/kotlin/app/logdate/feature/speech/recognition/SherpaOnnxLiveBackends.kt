@@ -1,5 +1,11 @@
 package app.logdate.feature.speech.recognition
 
+import app.logdate.client.media.audio.sherpa.internal.LiveStreamBackend
+import app.logdate.client.media.audio.sherpa.internal.LiveStreamHandle
+import app.logdate.client.media.audio.sherpa.internal.LiveVadBackend
+import app.logdate.client.media.audio.sherpa.internal.OnlineDecodeSnapshot
+import app.logdate.client.media.audio.sherpa.internal.RefinedClauseResult
+import app.logdate.client.media.audio.sherpa.internal.RollingClauseRefiner
 import app.logdate.client.media.audio.transcription.SpokenSegment
 import com.k2fsa.sherpa.onnx.OnlineRecognizerResult
 import com.k2fsa.sherpa.onnx.OnlineStream

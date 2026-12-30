@@ -15,6 +15,8 @@ import java.net.URI
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.DigestInputStream
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 class ModelPackageInstallation(
@@ -23,6 +25,7 @@ class ModelPackageInstallation(
     val isReady: () -> Boolean,
     val unpackedBytes: (File) -> Long,
     val extract: (File, File) -> Unit,
+    val expectedSha256: String? = null,
 )
 
 /** Keeps a complete transfer while waiting for room to unpack it. */
@@ -140,6 +143,12 @@ private suspend fun installModelPackage(
     availableBytes: (File) -> Long,
     installing: suspend () -> Unit,
 ) {
+    installation.expectedSha256?.let { expected ->
+        val actual = sha256Hex(archive)
+        if (!actual.equals(expected, ignoreCase = true)) {
+            throw InvalidModelArchiveException("Model archive SHA-256 mismatch: expected $expected, got $actual")
+        }
+    }
     val required = retainedPackageSizes.computeIfAbsent(archive.path) { installation.unpackedBytes(archive) }
     if (required < 0) throw InvalidModelArchiveException("Invalid unpacked model size")
     if (availableBytes(installation.destination.parentFile) < required) throw ModelStorageFullException(required)
@@ -147,6 +156,17 @@ private suspend fun installModelPackage(
     installation.extract(archive, staging)
     publishModelFiles(staging.path, installation.destination.path, installation.requiredNames)
     if (!installation.isReady()) throw InvalidModelArchiveException("Installed model files are incomplete")
+}
+
+private fun sha256Hex(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    DigestInputStream(file.inputStream().buffered(), digest).use { input ->
+        val buffer = ByteArray(8192)
+        while (input.read(buffer) >= 0) {
+            // Stream bytes solely to update the digest before unpacking.
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
 private suspend fun fetchModelPackage(
