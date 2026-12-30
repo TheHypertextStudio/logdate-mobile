@@ -88,7 +88,43 @@ fun HostingContent(
     onMoveAccount: () -> Unit = {},
     onMoveAtmosphereAccount: () -> Unit = {},
 ) {
-    SettingsScaffold(title = stringResource(Res.string.hosting_title), onBack = onBack) {
+    val server = state.server
+    val showMoveSection = server != null && (state.canMoveAccount || state.canMoveAtmosphereAccount)
+    SettingsScaffold(
+        title = stringResource(Res.string.hosting_title),
+        onBack = onBack,
+        secondaryContent =
+            if (showMoveSection) {
+                {
+                    item {
+                        SettingsSection(
+                            title = stringResource(Res.string.hosting_move_section_title),
+                            modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                        ) {
+                            Presence(visible = state.canMoveAccount) {
+                                SettingsNavigationItem(
+                                    title = stringResource(Res.string.move_title),
+                                    description = stringResource(Res.string.move_hosting_row_description),
+                                    icon = { Icon(Icons.Rounded.CloudUpload, contentDescription = null) },
+                                    onClick = onMoveAccount,
+                                )
+                            }
+                            // Shown only when the connected server enables migration and this account has beta access.
+                            Presence(visible = state.canMoveAtmosphereAccount) {
+                                SettingsNavigationItem(
+                                    title = stringResource(Res.string.bluesky_migration_entry_title),
+                                    description = stringResource(Res.string.bluesky_migration_entry_description),
+                                    icon = { Icon(Icons.Rounded.CloudDownload, contentDescription = null) },
+                                    onClick = onMoveAtmosphereAccount,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                null
+            },
+    ) {
         item {
             Text(
                 text = stringResource(Res.string.hosting_intro),
@@ -97,7 +133,6 @@ fun HostingContent(
                 modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
             )
         }
-        val server = state.server
         if (server == null) {
             item {
                 SettingsSummaryCard(modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
@@ -118,32 +153,6 @@ fun HostingContent(
                         text = server.host,
                     )
                     StatusFact(health = state.health, check = state.check, onCheckAgain = onCheckAgain)
-                }
-            }
-        }
-        if (state.canMoveAccount || state.canMoveAtmosphereAccount) {
-            item {
-                SettingsSection(
-                    title = stringResource(Res.string.hosting_move_section_title),
-                    modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
-                ) {
-                    Presence(visible = state.canMoveAccount) {
-                        SettingsNavigationItem(
-                            title = stringResource(Res.string.move_title),
-                            description = stringResource(Res.string.move_hosting_row_description),
-                            icon = { Icon(Icons.Rounded.CloudUpload, contentDescription = null) },
-                            onClick = onMoveAccount,
-                        )
-                    }
-                    // Shown only when the connected server enables migration and this account has beta access.
-                    Presence(visible = state.canMoveAtmosphereAccount) {
-                        SettingsNavigationItem(
-                            title = stringResource(Res.string.bluesky_migration_entry_title),
-                            description = stringResource(Res.string.bluesky_migration_entry_description),
-                            icon = { Icon(Icons.Rounded.CloudDownload, contentDescription = null) },
-                            onClick = onMoveAtmosphereAccount,
-                        )
-                    }
                 }
             }
         }

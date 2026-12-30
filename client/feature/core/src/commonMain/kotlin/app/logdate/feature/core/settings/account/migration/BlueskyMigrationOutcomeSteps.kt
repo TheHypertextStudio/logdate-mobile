@@ -11,16 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.outlined.AlternateEmail
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.rounded.AlternateEmail
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -32,9 +32,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.account.BlueskyMigrationMode
-import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -119,7 +120,7 @@ internal fun CompleteStep(
         } else {
             stringResource(Res.string.bluesky_migration_complete_pending_attention_no_host)
         }
-    val heroIcon = if (deactivated) Icons.Outlined.CloudDone else Icons.Outlined.Schedule
+    val heroIcon = if (deactivated) Icons.Rounded.CloudDone else Icons.Rounded.Schedule
     val heroMark =
         if (deactivated) {
             StepMark(MaterialShapes.Clover4Leaf, StepMarkTone.Primary)
@@ -163,10 +164,9 @@ internal fun CompleteStep(
     ) {
         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
             Presence(visible = !deactivated) {
-                MaterialCard(
+                SettingsSummaryCard(
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    contentPadding = Spacing.lg,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -174,10 +174,10 @@ internal fun CompleteStep(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Schedule,
+                            imageVector = Icons.Rounded.Schedule,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(SettingsDefaults.IconSize),
                         )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                             Text(
@@ -197,11 +197,8 @@ internal fun CompleteStep(
                 }
             }
 
-            MaterialCard(
+            SettingsSummaryCard(
                 title = if (isIdentityOnly) null else stringResource(Res.string.bluesky_migration_what_moved_title),
-                titleStyle = MaterialTheme.typography.titleMedium,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentPadding = Spacing.lg,
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -210,13 +207,13 @@ internal fun CompleteStep(
                     Presence(visible = isIdentityOnly) {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                             OutcomeCategoryRow(
-                                icon = Icons.Outlined.AlternateEmail,
+                                icon = Icons.Rounded.AlternateEmail,
                                 label = stringResource(Res.string.bluesky_migration_moved_label),
                                 headline = handleLabel,
                                 detail = stringResource(Res.string.bluesky_migration_moved_identity_support, handleLabel),
                             )
                             OutcomeCategoryRow(
-                                icon = Icons.Outlined.CloudOff,
+                                icon = Icons.Rounded.CloudOff,
                                 label =
                                     if (sourceHost.isNotBlank()) {
                                         stringResource(Res.string.bluesky_migration_stayed_label_with_host, sourceHost)
@@ -238,8 +235,8 @@ internal fun CompleteStep(
             }
 
             Presence(visible = completion.rotationKeys.isNotEmpty()) {
-                InfoLine(
-                    icon = Icons.Outlined.Shield,
+                SettingsFactRow(
+                    icon = Icons.Rounded.Shield,
                     text = stringResource(Res.string.bluesky_migration_recovery_phrase_note),
                 )
             }
@@ -258,31 +255,31 @@ private fun MovedCategoryRow(category: MovedCategorySummary) {
     val detail: String?
     when (category.kind) {
         MovedCategoryKind.POSTS -> {
-            icon = Icons.Outlined.EditNote
+            icon = Icons.Rounded.EditNote
             headline = pluralStringResource(Res.plurals.bluesky_migration_moved_posts_count, category.count, category.count)
             detail = detailLabels.joinToString(separator).takeIf(String::isNotBlank)
         }
 
         MovedCategoryKind.PHOTOS_AND_GALLERIES -> {
-            icon = Icons.Outlined.PhotoLibrary
+            icon = Icons.Rounded.PhotoLibrary
             headline = pluralStringResource(Res.plurals.bluesky_migration_moved_galleries_count, category.count, category.count)
             detail = detailLabels.joinToString(separator).takeIf(String::isNotBlank)
         }
 
         MovedCategoryKind.MEDIA_ONLY -> {
-            icon = Icons.Outlined.PhotoLibrary
+            icon = Icons.Rounded.PhotoLibrary
             headline = pluralStringResource(Res.plurals.bluesky_migration_media_items_count, category.count, category.count)
             detail = stringResource(Res.string.bluesky_migration_detail_media_attachments)
         }
 
         MovedCategoryKind.ARTICLES_AND_WRITING -> {
-            icon = Icons.AutoMirrored.Outlined.Article
+            icon = Icons.AutoMirrored.Rounded.Article
             headline = pluralStringResource(Res.plurals.bluesky_migration_moved_articles_count, category.count, category.count)
             detail = detailLabels.joinToString(separator).takeIf(String::isNotBlank)
         }
 
         MovedCategoryKind.PROFILE_AND_CONNECTIONS -> {
-            icon = Icons.Outlined.Group
+            icon = Icons.Rounded.Group
             headline =
                 if (category.details == listOf(MovedCategoryDetail.FOLLOWS)) {
                     pluralStringResource(Res.plurals.bluesky_migration_moved_follows_count, category.count, category.count)
@@ -293,12 +290,12 @@ private fun MovedCategoryRow(category: MovedCategorySummary) {
         }
 
         MovedCategoryKind.OTHER_ATMOSPHERE -> {
-            icon = Icons.Outlined.Apps
+            icon = Icons.Rounded.Apps
             headline = pluralStringResource(Res.plurals.bluesky_migration_moved_other_count, category.count, category.count)
             detail = stringResource(Res.string.bluesky_migration_detail_other)
         }
     }
-    OutcomeCategoryRow(icon = icon, label = null, headline = headline, detail = detail)
+    SettingsFactRow(icon = icon, title = headline, text = detail.orEmpty())
 }
 
 @Composable
@@ -333,8 +330,8 @@ private fun OutcomeCategoryRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(SettingsDefaults.IconSize),
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             Presence(value = label) { text ->

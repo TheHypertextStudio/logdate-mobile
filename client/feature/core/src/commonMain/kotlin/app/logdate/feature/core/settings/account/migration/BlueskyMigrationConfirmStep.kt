@@ -16,13 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.AlternateEmail
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AlternateEmail
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,10 +42,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.ui.common.FilledTextField
-import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -91,7 +91,7 @@ internal fun ConfirmDirectoryStep(
         supportingText = stringResource(Res.string.bluesky_migration_confirm_body, state.sourceHost),
         onBack = actions.onBack.takeUnless { state.isCompleting },
         progress = StepProgress(current = 3, total = 4),
-        hero = { StepHeroIcon(Icons.Outlined.Key, mark = StepMark(MaterialShapes.Clover4Leaf)) },
+        hero = { StepHeroIcon(Icons.Rounded.Key, mark = StepMark(MaterialShapes.Clover4Leaf)) },
         actions = {
             StepPrimaryButton(
                 text = stringResource(Res.string.bluesky_migration_confirm_cta),
@@ -107,9 +107,7 @@ internal fun ConfirmDirectoryStep(
             }
 
             Presence(visible = destination.isNotBlank()) {
-                MaterialCard(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    contentPadding = Spacing.lg,
+                SettingsSummaryCard(
                     modifier = Modifier.semantics { contentDescription = routeDescription },
                 ) {
                     Column(
@@ -140,10 +138,10 @@ internal fun ConfirmDirectoryStep(
                                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                                 ) {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(24.dp),
+                                        modifier = Modifier.size(SettingsDefaults.IconSize),
                                     )
                                     Text(
                                         text = destination,
@@ -181,26 +179,23 @@ internal fun ConfirmDirectoryStep(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            MaterialCard(
+            SettingsSummaryCard(
                 title = stringResource(Res.string.bluesky_migration_changes_title),
-                titleStyle = MaterialTheme.typography.titleMedium,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentPadding = Spacing.lg,
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
-                    ExplanationRow(
-                        icon = Icons.Outlined.AlternateEmail,
+                    SettingsFactRow(
+                        icon = Icons.Rounded.AlternateEmail,
                         text = stringResource(Res.string.bluesky_migration_change_handle, state.staged.handle),
                     )
-                    ExplanationRow(
-                        icon = Icons.Outlined.Shield,
+                    SettingsFactRow(
+                        icon = Icons.Rounded.Shield,
                         text = stringResource(Res.string.bluesky_migration_change_recovery_key),
                     )
-                    ExplanationRow(
-                        icon = Icons.Outlined.VerifiedUser,
+                    SettingsFactRow(
+                        icon = Icons.Rounded.VerifiedUser,
                         text = stringResource(Res.string.bluesky_migration_change_passkey),
                     )
                 }
@@ -220,7 +215,7 @@ internal fun ProgressStep(state: BlueskyMigrationUiState.Progress) {
         supportingText = stringResource(Res.string.bluesky_migration_progress_body),
         onBack = null,
         progress = StepProgress(current = 4, total = 4),
-        hero = { StepHeroIcon(Icons.Outlined.VerifiedUser, mark = StepMark(MaterialShapes.Puffy)) },
+        hero = { StepHeroIcon(Icons.Rounded.VerifiedUser, mark = StepMark(MaterialShapes.Puffy)) },
         actions = {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
@@ -238,10 +233,7 @@ internal fun ProgressStep(state: BlueskyMigrationUiState.Progress) {
                 progress = { fraction },
                 modifier = Modifier.fillMaxWidth(),
             )
-            MaterialCard(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentPadding = Spacing.lg,
-            ) {
+            SettingsSummaryCard {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -274,31 +266,6 @@ internal fun ProgressStep(state: BlueskyMigrationUiState.Progress) {
 }
 
 @Composable
-private fun ExplanationRow(
-    icon: ImageVector,
-    text: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
 private fun PhaseRow(
     label: String,
     phase: BlueskyMigrationProgressStep,
@@ -319,23 +286,23 @@ private fun PhaseRow(
             when (visual) {
                 PhaseVisualState.DONE -> {
                     Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                        imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(SettingsDefaults.IconSize),
                     )
                 }
 
                 PhaseVisualState.ACTIVE -> {
-                    LoadingIndicator(modifier = Modifier.size(24.dp).loadingDescription())
+                    LoadingIndicator(modifier = Modifier.size(SettingsDefaults.IconSize).loadingDescription())
                 }
 
                 PhaseVisualState.PENDING -> {
                     Icon(
-                        imageVector = Icons.Outlined.RadioButtonUnchecked,
+                        imageVector = Icons.Rounded.RadioButtonUnchecked,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(SettingsDefaults.IconSize),
                     )
                 }
             }

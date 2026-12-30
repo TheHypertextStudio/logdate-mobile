@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.account.BlueskyMigrationCompletion
 import app.logdate.client.repository.account.BlueskyMigrationInspection
 import app.logdate.client.repository.account.BlueskyMigrationMode
@@ -25,6 +26,14 @@ import app.logdate.feature.core.settings.account.ServerHealth
 import app.logdate.feature.core.settings.account.hosting.HostingContent
 import app.logdate.feature.core.settings.account.hosting.HostingUiState
 import app.logdate.shared.model.PasskeyAuthenticationOptions
+import app.logdate.ui.foldable.FoldableHingeBounds
+import app.logdate.ui.foldable.FoldableHingeInfo
+import app.logdate.ui.foldable.FoldableHingeOrientation
+import app.logdate.ui.foldable.FoldableHingeState
+import app.logdate.ui.foldable.FoldableLayoutInfo
+import app.logdate.ui.foldable.FoldableOcclusionType
+import app.logdate.ui.foldable.FoldablePosture
+import app.logdate.ui.foldable.provideFoldableLayoutInfo
 import app.logdate.ui.theme.LogDateTheme
 import java.awt.image.BufferedImage
 import java.io.File
@@ -122,25 +131,44 @@ class BlueskyMigrationRenderTest {
             importedBlobs = 0,
         )
 
+    private val bookFoldable =
+        FoldableLayoutInfo(
+            isFoldable = true,
+            posture = FoldablePosture.Book,
+            hinge =
+                FoldableHingeInfo(
+                    bounds =
+                        FoldableHingeBounds(
+                            left = 488.dp,
+                            top = 0.dp,
+                            right = 512.dp,
+                            bottom = 800.dp,
+                            width = 24.dp,
+                            height = 800.dp,
+                        ),
+                    orientation = FoldableHingeOrientation.Vertical,
+                    state = FoldableHingeState.HalfOpened,
+                    occlusionType = FoldableOcclusionType.Full,
+                    isSeparating = true,
+                ),
+        )
+
     @Test
-    fun `hosting screen shows both move options when allowed`() {
+    fun `hosting screen renders across adaptive form factors`() {
+        render("wave4-migration-hosting-phone", 411, 891, expectText = "Bring an account here") { hostingScreen() }
+        render("wave4-migration-hosting-dark", 411, 891, dark = true, expectText = "Bring an account here") { hostingScreen() }
+        render("wave4-migration-hosting-landscape", 891, 411, expectText = "Bring an account here") { hostingScreen() }
         render(
-            name = "hosting-screen-with-both-moves",
-            width = 411,
-            height = 891,
+            name = "wave4-migration-hosting-book-foldable",
+            width = 1000,
+            height = 800,
+            foldable = bookFoldable,
             expectText = "Bring an account here",
         ) {
             hostingScreen()
         }
-        render(
-            name = "hosting-screen-dark",
-            width = 411,
-            height = 891,
-            dark = true,
-            expectText = "Bring an account here",
-        ) {
-            hostingScreen()
-        }
+        render("wave4-migration-hosting-tablet-two-pane", 1024, 768, expectText = "Bring an account here") { hostingScreen() }
+        render("wave4-migration-hosting-desktop-wide", 1280, 800, expectText = "Bring an account here") { hostingScreen() }
     }
 
     @Composable
@@ -168,13 +196,13 @@ class BlueskyMigrationRenderTest {
 
     @Test
     fun `renders all four migration steps`() {
-        render("bsky-migrate-step1-signin", 411, 891, expectText = "Sign in to move") {
+        render("wave4-migration-step1-signin-phone", 411, 891, expectText = "Sign in to move") {
             BlueskyMigrationContent(
                 state = BlueskyMigrationUiState.SignIn(handle = "alice.bsky.social", showAdvanced = false),
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-step2-choose-mode", 411, 891, expectText = "182 media items") {
+        render("wave4-migration-step2-over-quota-phone", 411, 891, expectText = "182 media items") {
             BlueskyMigrationContent(
                 state =
                     BlueskyMigrationUiState.ReviewMode(
@@ -184,7 +212,7 @@ class BlueskyMigrationRenderTest {
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-step2-within-quota", 411, 891, expectText = "12.5 MB of 50 MB limit") {
+        render("wave4-migration-step2-within-quota-phone", 411, 891, expectText = "12.5 MB of 50 MB limit") {
             BlueskyMigrationContent(
                 state =
                     BlueskyMigrationUiState.ReviewMode(
@@ -194,7 +222,7 @@ class BlueskyMigrationRenderTest {
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-step3-confirm", 411, 891, expectText = "Confirm the switch") {
+        render("wave4-migration-step3-confirm-phone", 411, 891, expectText = "Confirm the switch") {
             BlueskyMigrationContent(
                 state =
                     BlueskyMigrationUiState.ConfirmDirectory(
@@ -205,7 +233,7 @@ class BlueskyMigrationRenderTest {
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-progress", 411, 891, expectText = "Moving your identity") {
+        render("wave4-migration-progress-phone", 411, 891, expectText = "Moving your identity") {
             BlueskyMigrationContent(
                 state =
                     BlueskyMigrationUiState.Progress(
@@ -216,13 +244,13 @@ class BlueskyMigrationRenderTest {
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-step4-complete", 411, 891, expectText = "Almost done") {
+        render("wave4-migration-step4-complete-phone", 411, 891, expectText = "Almost done") {
             BlueskyMigrationContent(
                 state = BlueskyMigrationUiState.Complete(fullRepoPendingCompletion, sourcePdsUrl = "https://bsky.social"),
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-step4-identity-only", 411, 891, expectText = "Your identity has moved") {
+        render("wave4-migration-step4-identity-only-phone", 411, 891, expectText = "Your identity has moved") {
             BlueskyMigrationContent(
                 state = BlueskyMigrationUiState.Complete(identityOnlyComplete, sourcePdsUrl = "https://bsky.social"),
                 actions = BlueskyMigrationActions(),
@@ -231,27 +259,42 @@ class BlueskyMigrationRenderTest {
     }
 
     @Test
-    fun `renders dark tablet and rtl large text variants`() {
-        render("bsky-migrate-dark-tablet", 840, 1100, dark = true, expectText = "Choose what moves") {
+    fun `renders adaptive landscape, foldable, tablet, desktop, dark, and rtl variants`() {
+        val reviewState =
+            BlueskyMigrationUiState.ReviewMode(
+                inspection = inspectionWithinQuota,
+                selectedMode = BlueskyMigrationMode.IDENTITY_ONLY,
+            )
+        val confirmState =
+            BlueskyMigrationUiState.ConfirmDirectory(
+                staged = stagedResult,
+                sourcePdsUrl = "https://bsky.social",
+                plcToken = "K7M2-9P4Q",
+            )
+        val completeState = BlueskyMigrationUiState.Complete(fullRepoPendingCompletion, sourcePdsUrl = "https://bsky.social")
+        render("wave4-migration-step2-landscape", 891, 411, expectText = "Choose what moves") {
+            BlueskyMigrationContent(state = reviewState, actions = BlueskyMigrationActions())
+        }
+        render("wave4-migration-step3-book-foldable", 1000, 800, foldable = bookFoldable, expectText = "Confirm the switch") {
+            BlueskyMigrationContent(state = confirmState, actions = BlueskyMigrationActions())
+        }
+        render("wave4-migration-step2-dark-tablet", 840, 1100, dark = true, expectText = "Choose what moves") {
+            BlueskyMigrationContent(state = reviewState, actions = BlueskyMigrationActions())
+        }
+        render("wave4-migration-step4-desktop-wide", 1280, 800, expectText = "Almost done") {
+            BlueskyMigrationContent(state = completeState, actions = BlueskyMigrationActions())
+        }
+        render("wave4-migration-step4-dark-phone", 411, 891, dark = true, expectText = "Almost done") {
+            BlueskyMigrationContent(state = completeState, actions = BlueskyMigrationActions())
+        }
+        render("wave4-migration-step3-rtl-large-text", 411, 891, rtl = true, fontScale = 2f, expectText = "Confirm the switch") {
             BlueskyMigrationContent(
-                state =
-                    BlueskyMigrationUiState.ReviewMode(
-                        inspection = inspectionWithinQuota,
-                        selectedMode = BlueskyMigrationMode.IDENTITY_ONLY,
-                    ),
+                state = confirmState.copy(plcToken = ""),
                 actions = BlueskyMigrationActions(),
             )
         }
-        render("bsky-migrate-rtl-large-text", 411, 891, rtl = true, fontScale = 2f, expectText = "Confirm the switch") {
-            BlueskyMigrationContent(
-                state =
-                    BlueskyMigrationUiState.ConfirmDirectory(
-                        staged = stagedResult,
-                        sourcePdsUrl = "https://bsky.social",
-                        plcToken = "",
-                    ),
-                actions = BlueskyMigrationActions(),
-            )
+        render("wave4-migration-step4-rtl-large-text", 411, 891, rtl = true, fontScale = 2f, expectText = "Almost done") {
+            BlueskyMigrationContent(state = completeState, actions = BlueskyMigrationActions())
         }
     }
 
@@ -262,6 +305,7 @@ class BlueskyMigrationRenderTest {
         dark: Boolean = false,
         fontScale: Float = 1f,
         rtl: Boolean = false,
+        foldable: FoldableLayoutInfo = FoldableLayoutInfo(),
         expectText: String? = null,
         content: @Composable () -> Unit,
     ) = runDesktopComposeUiTest(width = width, height = height) {
@@ -271,7 +315,9 @@ class BlueskyMigrationRenderTest {
                 LocalDensity provides Density(density.density, fontScale),
                 LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
-                LogDateTheme(darkTheme = dark) { content() }
+                provideFoldableLayoutInfo(foldable) {
+                    LogDateTheme(darkTheme = dark) { content() }
+                }
             }
         }
         expectText?.let { onNodeWithText(it, substring = true).assertExists() }
