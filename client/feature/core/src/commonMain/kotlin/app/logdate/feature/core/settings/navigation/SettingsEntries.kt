@@ -17,6 +17,9 @@ import app.logdate.feature.core.people.ui.PeopleSettingsScreen
 import app.logdate.feature.core.people.ui.PersonDetailScreen
 import app.logdate.feature.core.settings.account.AccountDestinations
 import app.logdate.feature.core.settings.account.AccountScreen
+import app.logdate.feature.core.settings.account.atmosphere.ConnectedAppsScreen
+import app.logdate.feature.core.settings.account.atmosphere.PublishIdentityScreen
+import app.logdate.feature.core.settings.account.atmosphere.SignInMethodsWithAppPasswords
 import app.logdate.feature.core.settings.account.delete.DeleteAccountScreen
 import app.logdate.feature.core.settings.account.hosting.HostingScreen
 import app.logdate.feature.core.settings.account.move.MoveServerScreen
@@ -24,7 +27,6 @@ import app.logdate.feature.core.settings.account.plan.CloudPlanScreen
 import app.logdate.feature.core.settings.account.plan.StorageReview
 import app.logdate.feature.core.settings.account.plan.cleanup.StorageCleanupScreen
 import app.logdate.feature.core.settings.account.recovery.RecoveryPhraseScreen
-import app.logdate.feature.core.settings.account.signin.SignInMethodsScreen
 import app.logdate.feature.core.settings.ui.AdvancedSettingsScreen
 import app.logdate.feature.core.settings.ui.AudioModelSettingsScreen
 import app.logdate.feature.core.settings.ui.AudioSettingsCapability
@@ -167,6 +169,8 @@ fun EntryProviderScope<NavKey>.settingsEntries(
                     onRecoveryPhrase = { onNavigateTo(RecoveryPhraseRoute) },
                     onHosting = { onNavigateTo(HostingRoute) },
                     onPlan = { onNavigateTo(CloudPlanRoute) },
+                    onPublishIdentity = { onNavigateTo(PublishIdentityRoute) },
+                    onConnectedApps = { onNavigateTo(ConnectedAppsRoute) },
                     onDeleteAccount = { onNavigateTo(DeleteAccountRoute) },
                     onSignIn = onNavigateToSignIn,
                     onCreateAccount = onNavigateToCloudAccountCreation,
@@ -174,7 +178,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
         )
     }
     taggedEntry<SignInMethodsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
-        SignInMethodsScreen(onBack = onBack)
+        SignInMethodsWithAppPasswords(onBack = onBack)
     }
     taggedEntry<RecoveryPhraseRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
         RecoveryPhraseScreen(
@@ -184,6 +188,13 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     }
     taggedEntry<HostingRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
         HostingScreen(onBack = onBack, onMoveAccount = { onNavigateTo(MoveServerRoute) })
+    }
+    // StepScaffold wizard runs full-stage (no settingsDetailMetadata), matching MoveServerRoute.
+    taggedEntry<PublishIdentityRoute>(metadata = ViewModelsPerVisit) {
+        PublishIdentityScreen(onBack = onBack)
+    }
+    taggedEntry<ConnectedAppsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+        ConnectedAppsScreen(onBack = onBack)
     }
     taggedEntry<CloudPlanRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
         // The clean-up page replaces the Library and search as where a kind of stored thing opens.

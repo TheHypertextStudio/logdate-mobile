@@ -1,9 +1,11 @@
 package app.logdate.client.data.di
 
 import app.logdate.client.data.account.DefaultAccountIdentityRepository
+import app.logdate.client.data.account.DefaultAtmosphereIdentityRepository
 import app.logdate.client.data.account.DefaultPasskeyAccountRepository
 import app.logdate.client.data.account.DefaultServerScopedAccounts
 import app.logdate.client.data.account.HistoryOwnerAdoption
+import app.logdate.client.data.account.PasskeyAtmosphereConfirmer
 import app.logdate.client.data.account.PasskeyBackedAccountRepository
 import app.logdate.client.data.account.PasskeyCredentialCodec
 import app.logdate.client.data.account.PasskeyIdentityStepUp
@@ -61,6 +63,8 @@ import app.logdate.client.device.identity.userVisibleDeviceName
 import app.logdate.client.di.datastoreModule
 import app.logdate.client.domain.places.PlaceResolutionCacheStore
 import app.logdate.client.media.storage.MediaRescuer
+import app.logdate.client.networking.AtmosphereIdentityApiClient
+import app.logdate.client.networking.AtmosphereIdentityApiClientContract
 import app.logdate.client.networking.IdentityApiClient
 import app.logdate.client.networking.IdentityApiClientContract
 import app.logdate.client.networking.PasskeyApiClient
@@ -70,6 +74,8 @@ import app.logdate.client.networking.QuotaApiClientContract
 import app.logdate.client.permissions.di.permissionsModule
 import app.logdate.client.repository.account.AccountIdentityRepository
 import app.logdate.client.repository.account.AccountRepository
+import app.logdate.client.repository.account.AtmosphereIdentityRepository
+import app.logdate.client.repository.account.AtmospherePasskeyConfirmer
 import app.logdate.client.repository.account.PasskeyAccountRepository
 import app.logdate.client.repository.account.PasskeyConfirmations
 import app.logdate.client.repository.audio.AudioTagRepository
@@ -354,6 +360,7 @@ actual val dataModule: Module =
         // Networking clients
         single<PasskeyApiClientContract> { PasskeyApiClient(get(), get()) }
         single<IdentityApiClientContract> { IdentityApiClient(get(), get()) }
+        single<AtmosphereIdentityApiClientContract> { AtmosphereIdentityApiClient(get(), get()) }
         single<QuotaApiClientContract> { QuotaApiClient(get(), get()) }
 
         // Account
@@ -384,6 +391,13 @@ actual val dataModule: Module =
                         credentialCodec = PasskeyCredentialCodec(Json { ignoreUnknownKeys = true }),
                     ),
                 passkeyConfirmations = get(),
+            )
+        }
+        single<AtmosphereIdentityRepository> { DefaultAtmosphereIdentityRepository(get(), get()) }
+        single<AtmospherePasskeyConfirmer> {
+            PasskeyAtmosphereConfirmer(
+                passkeyManager = get(),
+                credentialCodec = PasskeyCredentialCodec(Json { ignoreUnknownKeys = true }),
             )
         }
         single<PasskeyAccountRepository> {

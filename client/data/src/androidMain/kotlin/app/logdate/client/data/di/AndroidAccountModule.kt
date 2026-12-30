@@ -2,9 +2,11 @@ package app.logdate.client.data.di
 
 import app.logdate.client.data.account.DefaultAccountIdentityRepository
 import app.logdate.client.data.account.DefaultAccountRepository
+import app.logdate.client.data.account.DefaultAtmosphereIdentityRepository
 import app.logdate.client.data.account.DefaultPasskeyAccountRepository
 import app.logdate.client.data.account.DefaultServerScopedAccounts
 import app.logdate.client.data.account.HistoryOwnerAdoption
+import app.logdate.client.data.account.PasskeyAtmosphereConfirmer
 import app.logdate.client.data.account.PasskeyCredentialCodec
 import app.logdate.client.data.account.PasskeyIdentityStepUp
 import app.logdate.client.data.account.RestoreCredentialLifecycle
@@ -17,6 +19,8 @@ import app.logdate.client.networking.PasskeyApiClient
 import app.logdate.client.networking.httpClient
 import app.logdate.client.repository.account.AccountIdentityRepository
 import app.logdate.client.repository.account.AccountRepository
+import app.logdate.client.repository.account.AtmosphereIdentityRepository
+import app.logdate.client.repository.account.AtmospherePasskeyConfirmer
 import app.logdate.client.repository.account.AtprotoConnectionRepository
 import app.logdate.client.repository.account.PasskeyAccountRepository
 import app.logdate.client.repository.account.PasskeyConfirmations
@@ -128,6 +132,13 @@ internal val androidAccountModule =
                     ),
                 passkeyConfirmations = get(),
                 json = get(),
+            )
+        }
+        single<AtmosphereIdentityRepository> { DefaultAtmosphereIdentityRepository(get(), get()) }
+        single<AtmospherePasskeyConfirmer> {
+            PasskeyAtmosphereConfirmer(
+                passkeyManager = get(),
+                credentialCodec = PasskeyCredentialCodec(Json { ignoreUnknownKeys = true }),
             )
         }
     }

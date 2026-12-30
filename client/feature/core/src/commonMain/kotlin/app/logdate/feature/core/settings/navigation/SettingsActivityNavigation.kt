@@ -56,7 +56,7 @@ fun settingsDetailMetadata(
 
 fun NavKey.settingsCategory(): SettingsCategory? =
     when (this) {
-        AccountSettingsRoute, SignInMethodsRoute, RecoveryPhraseRoute, HostingRoute,
+        AccountSettingsRoute, SignInMethodsRoute, RecoveryPhraseRoute, HostingRoute, PublishIdentityRoute, ConnectedAppsRoute,
         MoveServerRoute, DeleteAccountRoute, RecoveryPhraseEntrySettingsRoute, CloudPlanRoute, is StorageCleanupRoute,
         -> SettingsCategory.Account
 

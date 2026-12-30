@@ -73,6 +73,7 @@ import logdate.client.ui.generated.resources.Res as UiRes
 fun SignInMethodsScreen(
     onBack: () -> Unit,
     viewModel: SignInMethodsViewModel = koinViewModel(),
+    appPasswordsContent: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -96,6 +97,7 @@ fun SignInMethodsScreen(
         onAddPasskey = viewModel::addPasskey,
         onRemovePasskey = viewModel::removePasskey,
         connectionSection = connectionSection,
+        appPasswordsContent = appPasswordsContent,
     )
 }
 
@@ -108,6 +110,7 @@ fun SignInMethodsContent(
     onRemovePasskey: (credentialId: String) -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     connectionSection: AccountConnectionSection? = null,
+    appPasswordsContent: (@Composable () -> Unit)? = null,
 ) {
     var pendingRemoval by remember { mutableStateOf<PasskeyRow?>(null) }
     LaunchedEffect(state) {
@@ -211,6 +214,9 @@ fun SignInMethodsContent(
                             }
                         }
                     }
+                }
+                if (appPasswordsContent != null) {
+                    item { appPasswordsContent() }
                 }
                 if (connectionSection != null) {
                     item { connectionSection() }

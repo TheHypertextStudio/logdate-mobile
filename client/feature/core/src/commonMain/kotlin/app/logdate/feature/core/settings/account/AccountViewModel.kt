@@ -6,6 +6,7 @@ import app.logdate.client.domain.identity.ResolvedUserIdentity
 import app.logdate.client.permissions.EmailVerificationOutcome
 import app.logdate.client.repository.account.LinkedSignInProvider
 import app.logdate.client.repository.account.PasskeyAccountRepository
+import app.logdate.feature.core.settings.account.atmosphere.AtmosphereEntrySummary
 import app.logdate.feature.core.settings.account.recovery.AccountRecoveryUiState
 import app.logdate.feature.core.settings.account.recovery.IdentityCustodyActions
 import app.logdate.feature.core.settings.account.recovery.IdentityCustodyController
@@ -51,6 +52,8 @@ sealed interface AccountUiState {
         val watch: WatchAtSignOut = WatchAtSignOut.None,
         /** Gated account key custody actions, shown only when the server advertises support. */
         val identityCustody: IdentityCustodyUiState = IdentityCustodyUiState.Unavailable,
+        /** Non-null only when the server supports public Atmosphere identity or connected apps. */
+        val atmosphereIdentity: AtmosphereEntrySummary? = null,
     ) : AccountUiState
 }
 
@@ -134,6 +137,7 @@ class AccountViewModel(
     private val accountRecovery: Flow<AccountRecoveryUiState?> = flowOf(null),
     private val linkedWatch: suspend () -> WatchAtSignOut = { WatchAtSignOut.None },
     identityCustodyFactory: ((CoroutineScope) -> IdentityCustodyController)? = null,
+    private val atmosphereAvailability: (suspend () -> AtmosphereEntrySummary?)? = null,
 ) : ViewModel() {
     private val details = MutableStateFlow(AccountDetails())
     private var loadJob: Job? = null
@@ -188,6 +192,7 @@ class AccountViewModel(
                 isSigningOut = loaded.isSigningOut,
                 watch = loaded.watch,
                 identityCustody = loaded.identityCustody,
+                atmosphereIdentity = loaded.atmosphereIdentity,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, AccountUiState.Loading)
 
@@ -290,6 +295,20 @@ class AccountViewModel(
                 val signIn = loadSignInSummary()
                 details.update { it.copy(signIn = signIn) }
             }
+            atmosphereAvailability?.let { checkAtmosphere ->
+                launch {
+                    val summary =
+                        try {
+                            checkAtmosphere()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            Napier.w("Could not check Atmosphere identity availability", error)
+                            null
+                        }
+                    details.update { it.copy(atmosphereIdentity = summary) }
+                }
+            }
         }
 
     private suspend fun loadSignInSummary(): SignInSummary {
@@ -318,6 +337,7 @@ class AccountViewModel(
         val accountRecovery: AccountRecoveryUiState? = null,
         val watch: WatchAtSignOut = WatchAtSignOut.None,
         val identityCustody: IdentityCustodyUiState = IdentityCustodyUiState.Unavailable,
+        val atmosphereIdentity: AtmosphereEntrySummary? = null,
     )
 }
 
