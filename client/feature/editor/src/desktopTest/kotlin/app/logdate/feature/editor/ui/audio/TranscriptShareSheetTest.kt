@@ -36,6 +36,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.logdate.client.sharing.NoOpSharingLauncher
+import app.logdate.client.sharing.ShareAction
 import app.logdate.client.sharing.SharingLauncher
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.feature.editor.ui.editor.AudioCaptureState
@@ -138,12 +139,28 @@ class TranscriptShareSheetTest {
                     .isEmpty(),
             )
             assertEquals(SAMPLE_TITLE, launcher.calls.last().title)
+            assertEquals(
+                listOf(
+                    ShareAction.CopyText("Copy transcript", requireNotNull(expectedFormatted)),
+                    ShareAction.ShareMedia("Share audio", listOf("file:///morning-walk.m4a"), SAMPLE_TITLE, "Share"),
+                    ShareAction.PrintText("Print transcript", requireNotNull(expectedFormatted), SAMPLE_TITLE),
+                ),
+                launcher.calls.last().actions,
+            )
             assertEquals(1, dismissed)
 
             onNodeWithTag("share_option_audio").performClick()
             assertEquals(2, launcher.calls.size)
             assertEquals(null, launcher.calls.last().text)
             assertEquals(listOf("file:///morning-walk.m4a"), launcher.calls.last().mediaUris)
+            assertEquals(
+                listOf(
+                    ShareAction.CopyText("Copy transcript", requireNotNull(expectedFormatted)),
+                    ShareAction.ShareText("Share transcript", requireNotNull(expectedFormatted), SAMPLE_TITLE, "Share"),
+                    ShareAction.PrintText("Print transcript", requireNotNull(expectedFormatted), SAMPLE_TITLE),
+                ),
+                launcher.calls.last().actions,
+            )
             assertEquals(2, dismissed)
         }
 
@@ -191,55 +208,63 @@ class TranscriptShareSheetTest {
         }
 
     @Test
-    fun `capture transcript share sheet screenshot`() =
-        runSkikoComposeUiTest(size = Size(390f, 844f)) {
-            setContent {
-                LogDateTheme(dynamicColor = false, darkTheme = false) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)),
-                        contentAlignment = Alignment.BottomCenter,
+    fun `capture transcript share sheet screenshots`() {
+        captureShareSheet(darkTheme = false, filename = "transcript-share-sheet.png")
+        captureShareSheet(darkTheme = true, filename = "transcript-share-sheet-dark.png")
+    }
+
+    private fun captureShareSheet(
+        darkTheme: Boolean,
+        filename: String,
+    ) = runSkikoComposeUiTest(size = Size(390f, 844f)) {
+        setContent {
+            LogDateTheme(dynamicColor = false, darkTheme = darkTheme) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shadowElevation = 6.dp,
                     ) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                            color = BottomSheetDefaults.ContainerColor,
-                            shadowElevation = 6.dp,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outlineVariant)
-                                TranscriptShareSheetContent(
-                                    transcript = SAMPLE_SHAREABLE,
-                                    sharingLauncher = RecordingSharingLauncher(canShareMedia = true),
-                                    onDismiss = {},
-                                )
-                            }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outlineVariant)
+                            TranscriptShareSheetContent(
+                                transcript = SAMPLE_SHAREABLE,
+                                sharingLauncher = RecordingSharingLauncher(canShareMedia = true),
+                                onDismiss = {},
+                            )
                         }
                     }
                 }
             }
-            waitForIdle()
-            val outputPath =
-                File(
-                    System.getProperty("logdate.review.screenshots", "build/reports/editor-screenshots"),
-                    "transcript-share-sheet.png",
-                )
-            outputPath.parentFile?.mkdirs()
-            outputPath.writeBytes(
-                requireNotNull(
-                    Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(),
-                ).bytes,
-            )
-            assertTrue(outputPath.exists() && outputPath.length() > 0L)
         }
+        waitForIdle()
+        val outputPath =
+            File(
+                System.getProperty("logdate.review.screenshots", "build/reports/editor-screenshots"),
+                filename,
+            )
+        outputPath.parentFile?.mkdirs()
+        outputPath.writeBytes(
+            requireNotNull(
+                Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(),
+            ).bytes,
+        )
+        assertTrue(outputPath.exists() && outputPath.length() > 0L)
+    }
 
     private data class ShareCall(
         val text: String?,
         val mediaUris: List<String>,
         val title: String?,
         val chooserTitle: String?,
+        val actions: List<ShareAction>,
     )
 
     private class RecordingSharingLauncher(
@@ -252,8 +277,16 @@ class TranscriptShareSheetTest {
             mediaUris: List<String>,
             title: String?,
             chooserTitle: String?,
+            actions: List<ShareAction>,
         ) {
-            calls += ShareCall(text = text, mediaUris = mediaUris, title = title, chooserTitle = chooserTitle)
+            calls +=
+                ShareCall(
+                    text = text,
+                    mediaUris = mediaUris,
+                    title = title,
+                    chooserTitle = chooserTitle,
+                    actions = actions,
+                )
         }
     }
 

@@ -12,6 +12,7 @@ object NoOpSharingLauncher : SharingLauncher {
         mediaUris: List<String>,
         title: String?,
         chooserTitle: String?,
+        actions: List<ShareAction>,
     ) {}
 
     override fun shareMemoryDay(

@@ -293,6 +293,8 @@
     <string name="share_transcript_option_description">Send the text to another app</string>
     <string name="copy_transcript_action">Copy</string>
     <string name="copy_transcript_copied">Copied</string>
+    <string name="copy_transcript_chooser_action">Copy transcript</string>
+    <string name="print_transcript_action">Print transcript</string>
     <string name="share_audio_option">Share audio</string>
     <string name="share_audio_option_description">Send the recording file</string>
 </resources>

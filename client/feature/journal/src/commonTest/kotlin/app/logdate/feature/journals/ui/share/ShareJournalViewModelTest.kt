@@ -113,6 +113,7 @@ class ShareJournalViewModelTest {
             mediaUris: List<String>,
             title: String?,
             chooserTitle: String?,
+            actions: List<app.logdate.client.sharing.ShareAction>,
         ) = Unit
 
         override fun shareMemoryDay(

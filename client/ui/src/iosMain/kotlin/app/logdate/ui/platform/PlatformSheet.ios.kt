@@ -44,6 +44,7 @@ actual fun PlatformSheet(
     modifier: Modifier,
     sheetState: SheetState,
     showDragHandle: Boolean,
+    containerColor: Color,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     @StaticBranch(StaticBranchReason.Inspection)
@@ -52,6 +53,7 @@ actual fun PlatformSheet(
             Surface(
                 modifier = modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+                color = containerColor,
                 tonalElevation = 3.dp,
             ) {
                 Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
@@ -70,6 +72,7 @@ actual fun PlatformSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         sheetState = sheetState,
+        containerColor = containerColor,
         scrimColor = IosScrim,
         shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
         dragHandle =

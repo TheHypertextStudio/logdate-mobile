@@ -3,7 +3,11 @@
 
 package app.logdate.feature.editor.ui.audio
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,8 +18,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +31,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.client.sharing.ShareAction
 import app.logdate.client.sharing.SharingLauncher
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
@@ -46,10 +54,13 @@ import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.platform.plainTextClipEntry
+import app.logdate.ui.platform.rememberSystemReduceMotion
 import kotlinx.coroutines.launch
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.copy_transcript_action
+import logdate.client.feature.editor.generated.resources.copy_transcript_chooser_action
 import logdate.client.feature.editor.generated.resources.copy_transcript_copied
+import logdate.client.feature.editor.generated.resources.print_transcript_action
 import logdate.client.feature.editor.generated.resources.share_audio_option
 import logdate.client.feature.editor.generated.resources.share_audio_option_description
 import logdate.client.feature.editor.generated.resources.share_transcript_option
@@ -58,8 +69,9 @@ import logdate.client.feature.editor.generated.resources.share_transcript_sheet_
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Modal bottom sheet presenting Google-Recorder-style sharing actions for a voice recording's
- * transcript and optional audio file.
+ * Modal bottom sheet presenting Material 3 Expressive sharing actions for a voice recording's
+ * transcript and optional audio file, passing secondary actions such as Copy and Print into the
+ * native platform sharesheet.
  */
 @Composable
 fun TranscriptShareSheet(
@@ -78,6 +90,7 @@ fun TranscriptShareSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
         sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         TranscriptShareSheetContent(
             transcript = transcript,
@@ -102,18 +115,28 @@ internal fun TranscriptShareSheetContent(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var copied by remember(transcript) { mutableStateOf(false) }
+    val reduceMotion by rememberSystemReduceMotion()
+    val scheme = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val copyContainerColor by animateColorAsState(
+        targetValue = if (copied) scheme.primary else scheme.surfaceBright,
+        animationSpec = if (reduceMotion) snap() else motion.fastEffectsSpec(),
+        label = "transcriptCopyContainer",
+    )
+    val copyContentColor by animateColorAsState(
+        targetValue = if (copied) scheme.onPrimary else scheme.onSurface,
+        animationSpec = if (reduceMotion) snap() else motion.fastEffectsSpec(),
+        label = "transcriptCopyContent",
+    )
 
-    val formattedTranscript =
-        remember(transcript) {
-            transcript.formatForSharing()
-        }
-    val previewBody =
-        remember(transcript) {
-            transcript.formatBody()
-        }
-    val shareableAudioUri =
-        transcript.audioUri?.trim()?.takeIf { it.isNotEmpty() && sharingLauncher.canShareMedia }
+    val formattedTranscript = remember(transcript) { transcript.formatForSharing() }
+    val previewBody = remember(transcript) { transcript.formatBody() }
+    val shareableAudioUri = transcript.audioUri?.trim()?.takeIf { it.isNotEmpty() && sharingLauncher.canShareMedia }
     val chooserTitle = stringResource(Res.string.share_transcript_sheet_title)
+    val shareTranscriptLabel = stringResource(Res.string.share_transcript_option)
+    val shareAudioLabel = stringResource(Res.string.share_audio_option)
+    val copyChooserLabel = stringResource(Res.string.copy_transcript_chooser_action)
+    val printLabel = stringResource(Res.string.print_transcript_action)
     val shareTitle = transcript.title?.trim()?.takeIf(String::isNotEmpty)
     val shareDate = transcript.date?.trim()?.takeIf(String::isNotEmpty)
 
@@ -122,37 +145,39 @@ internal fun TranscriptShareSheetContent(
             modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
         verticalArrangement = PresenceArrangement.spacedBy(16.dp),
     ) {
         Text(
             text = chooserTitle,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.headingText(),
+            style = MaterialTheme.typography.headlineMediumEmphasized,
+            color = scheme.onSurface,
+            modifier = Modifier.headingText().padding(horizontal = 4.dp),
         )
 
         Presence(value = previewBody) { body ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
+                shape = MaterialTheme.shapes.extraLarge,
+                color = scheme.secondaryContainer,
+                contentColor = scheme.onSecondaryContainer,
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 2.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Presence(value = shareTitle) { title ->
                                 Text(
                                     text = title,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = scheme.onSecondaryContainer,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -160,15 +185,15 @@ internal fun TranscriptShareSheetContent(
                             Presence(value = shareDate) { date ->
                                 Text(
                                     text = date,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = scheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
                         Presence(value = formattedTranscript) { text ->
-                            TextButton(
+                            FilledTonalButton(
                                 onClick = {
                                     scope.launch {
                                         clipboard.setClipEntry(plainTextClipEntry(text))
@@ -176,6 +201,13 @@ internal fun TranscriptShareSheetContent(
                                         onCopied()
                                     }
                                 },
+                                shapes = ButtonDefaults.shapes(),
+                                colors =
+                                    ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = copyContainerColor,
+                                        contentColor = copyContentColor,
+                                    ),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                                 modifier = Modifier.heightIn(min = 48.dp).testTag("share_option_copy"),
                             ) {
                                 ContentSwap(targetState = copied) { isCopied ->
@@ -203,11 +235,10 @@ internal fun TranscriptShareSheetContent(
                     }
                     Text(
                         text = body,
-                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                        color = scheme.onSecondaryContainer,
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     )
                 }
             }
@@ -215,15 +246,23 @@ internal fun TranscriptShareSheetContent(
 
         val actionCount = (if (formattedTranscript != null) 1 else 0) + (if (shareableAudioUri != null) 1 else 0)
         val audioIndex = if (formattedTranscript != null) 1 else 0
+        val baseRowShapes =
+            ListItemDefaults.shapes(
+                shape = RoundedCornerShape(24.dp),
+                pressedShape = RoundedCornerShape(14.dp),
+            )
         val itemColors =
             ListItemDefaults.segmentedColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                leadingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = scheme.surfaceBright,
+                contentColor = scheme.onSurface,
+                leadingContentColor = scheme.onSurface,
+                supportingContentColor = scheme.onSurfaceVariant,
+                trailingContentColor = scheme.onSurfaceVariant,
             )
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = PresenceArrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            verticalArrangement = PresenceArrangement.spacedBy(3.dp),
         ) {
             Presence(value = formattedTranscript) { text ->
                 SegmentedListItem(
@@ -232,11 +271,25 @@ internal fun TranscriptShareSheetContent(
                             text = text,
                             title = shareTitle,
                             chooserTitle = chooserTitle,
+                            actions =
+                                buildList {
+                                    add(ShareAction.CopyText(copyChooserLabel, text))
+                                    shareableAudioUri?.let { uri ->
+                                        add(ShareAction.ShareMedia(shareAudioLabel, listOf(uri), shareTitle, chooserTitle))
+                                    }
+                                    add(ShareAction.PrintText(printLabel, text, shareTitle))
+                                },
                         )
                         onDismiss()
                     },
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = actionCount.coerceAtLeast(1)),
+                    shapes =
+                        ListItemDefaults.segmentedShapes(
+                            index = 0,
+                            count = actionCount.coerceAtLeast(1),
+                            defaultShapes = baseRowShapes,
+                        ),
                     modifier = Modifier.fillMaxWidth().testTag("share_option_transcript"),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                     leadingContent = {
                         Icon(
                             painter = PlatformIcons.text(),
@@ -244,10 +297,25 @@ internal fun TranscriptShareSheetContent(
                             modifier = Modifier.size(24.dp),
                         )
                     },
-                    supportingContent = { Text(stringResource(Res.string.share_transcript_option_description)) },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(Res.string.share_transcript_option_description),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
                     colors = itemColors,
                 ) {
-                    Text(stringResource(Res.string.share_transcript_option))
+                    Text(
+                        text = shareTranscriptLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
             }
 
@@ -258,11 +326,25 @@ internal fun TranscriptShareSheetContent(
                             mediaUris = listOf(uri),
                             title = shareTitle,
                             chooserTitle = chooserTitle,
+                            actions =
+                                buildList {
+                                    formattedTranscript?.let { text ->
+                                        add(ShareAction.CopyText(copyChooserLabel, text))
+                                        add(ShareAction.ShareText(shareTranscriptLabel, text, shareTitle, chooserTitle))
+                                        add(ShareAction.PrintText(printLabel, text, shareTitle))
+                                    }
+                                },
                         )
                         onDismiss()
                     },
-                    shapes = ListItemDefaults.segmentedShapes(index = audioIndex, count = actionCount.coerceAtLeast(1)),
+                    shapes =
+                        ListItemDefaults.segmentedShapes(
+                            index = audioIndex,
+                            count = actionCount.coerceAtLeast(1),
+                            defaultShapes = baseRowShapes,
+                        ),
                     modifier = Modifier.fillMaxWidth().testTag("share_option_audio"),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                     leadingContent = {
                         Icon(
                             painter = PlatformIcons.audioFile(),
@@ -270,10 +352,25 @@ internal fun TranscriptShareSheetContent(
                             modifier = Modifier.size(24.dp),
                         )
                     },
-                    supportingContent = { Text(stringResource(Res.string.share_audio_option_description)) },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(Res.string.share_audio_option_description),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
                     colors = itemColors,
                 ) {
-                    Text(stringResource(Res.string.share_audio_option))
+                    Text(
+                        text = shareAudioLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
             }
         }

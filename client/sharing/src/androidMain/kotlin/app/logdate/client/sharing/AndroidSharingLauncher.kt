@@ -42,8 +42,24 @@ class AndroidSharingLauncher(
         mediaUris: List<String>,
         title: String?,
         chooserTitle: String?,
+        actions: List<ShareAction>,
     ) {
         val resolvedUris = mediaUris.map(::getUriFromMedia)
+        val resolvedActions =
+            actions.map { action ->
+                when (action) {
+                    is ShareAction.ShareMedia -> {
+                        action.copy(mediaUris = action.mediaUris.map { uri -> getUriFromMedia(uri).toString() })
+                    }
+
+                    is ShareAction.CopyText,
+                    is ShareAction.ShareText,
+                    is ShareAction.PrintText,
+                    -> {
+                        action
+                    }
+                }
+            }
         context.shareContent(
             request =
                 ShareContentRequest(
@@ -51,6 +67,7 @@ class AndroidSharingLauncher(
                     mediaUris = resolvedUris,
                     title = title,
                     chooserTitle = chooserTitle,
+                    customActions = resolvedActions,
                 ),
         )
     }
