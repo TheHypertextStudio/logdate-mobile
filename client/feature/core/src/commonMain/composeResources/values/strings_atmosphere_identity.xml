@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Account screen entries (inside Sign-in & recovery) -->
+    <string name="connected_apps_entry_title">Connected apps</string>
+    <string name="connected_apps_entry_description_default">Manage Atmosphere apps using your account</string>
+    <plurals name="connected_apps_entry_description_count">
+        <item quantity="one">%1$d app connected</item>
+        <item quantity="other">%1$d apps connected</item>
+    </plurals>
+    <string name="identity_publish_entry_title">Use your identity across apps</string>
+    <string name="identity_publish_status_private">%1$s is private to LogDate</string>
+    <string name="identity_publish_status_pending">Publishing %1$s</string>
+    <string name="identity_publish_status_public">%1$s is public on the Atmosphere</string>
+    <string name="identity_publish_status_attention">Review %1$s</string>
+    <string name="identity_publish_check_status_title">Check publishing status</string>
+    <string name="identity_publish_review_again_title">Review identity publishing</string>
+
+    <!-- Full-screen Publish Identity step -->
+    <string name="publish_identity_title">Make your identity public</string>
+    <string name="publish_identity_becomes_public_title">What becomes public</string>
+    <string name="publish_identity_becomes_public_body">Your handle, account ID, and server address let Bluesky, photo apps, and other Atmosphere apps verify you when you sign in.</string>
+    <string name="publish_identity_private_title">What stays private</string>
+    <string name="publish_identity_private_body">Your entries, photos, recordings, places, and Personal Space stay encrypted.</string>
+    <string name="publish_identity_previous_handles_title">Previous handles</string>
+    <string name="publish_identity_confirm_action">Make public</string>
+    <string name="publish_identity_pending_title">Identity setup started</string>
+    <string name="publish_identity_pending_body">The public directory is confirming %1$s. Check back from Account in a moment.</string>
+    <string name="publish_identity_public_title">Your identity is public</string>
+    <string name="publish_identity_public_body">You can now sign in to Bluesky, photo apps, and other Atmosphere apps using %1$s.</string>
+    <string name="publish_identity_done_action">Done</string>
+    <string name="publish_identity_review_loading">Preparing confirmation…</string>
+    <string name="publish_identity_unavailable_body">Identity publishing is not available for this account right now.</string>
+
+    <!-- Connected apps screen -->
+    <string name="connected_apps_title">Connected apps</string>
+    <string name="connected_apps_empty_title">No connected apps yet</string>
+    <string name="connected_apps_empty_body">Apps you sign in to with LogDate appear here so you can disconnect them anytime.</string>
+    <string name="connected_apps_load_failed">Couldn’t load connected apps right now.</string>
+    <string name="connected_apps_retry">Try again</string>
+    <string name="connected_apps_granted_date">Connected %1$s</string>
+    <plurals name="connected_apps_session_count">
+        <item quantity="one">%1$d active session</item>
+        <item quantity="other">%1$d active sessions</item>
+    </plurals>
+    <string name="connected_apps_disconnect_action">Disconnect</string>
+    <string name="connected_apps_disconnect_a11y">Disconnect %1$s</string>
+    <string name="connected_apps_disconnect_all_action">Disconnect all apps</string>
+    <string name="connected_apps_disconnect_all_description">Sign out of every connected app right away</string>
+    <string name="connected_apps_disconnect_dialog_title">Disconnect %1$s?</string>
+    <string name="connected_apps_disconnect_dialog_body">This signs %1$s out of your account right away. You can reconnect later if you change your mind.</string>
+    <string name="connected_apps_disconnect_all_dialog_title">Disconnect all apps?</string>
+    <string name="connected_apps_disconnect_all_dialog_body">This signs every connected Atmosphere app out of your account right away.</string>
+    <string name="connected_apps_open_app_a11y">Open %1$s</string>
+
+    <!-- Discover Atmosphere apps section -->
+    <string name="discover_apps_section_title">Discover Atmosphere apps</string>
+    <string name="discover_app_grain_name">Grain</string>
+    <string name="discover_app_grain_description">Share curated photo galleries</string>
+    <string name="discover_app_flashes_name">Flashes</string>
+    <string name="discover_app_flashes_description">Post photos and short videos</string>
+    <string name="discover_app_leaflet_name">Leaflet</string>
+    <string name="discover_app_leaflet_description">Write long-form essays and newsletters</string>
+    <string name="discover_app_smoke_signal_name">Smoke Signal</string>
+    <string name="discover_app_smoke_signal_description">Create events and collect RSVPs</string>
+    <string name="discover_app_bluesky_name">Bluesky</string>
+    <string name="discover_app_bluesky_description">Short public posts and following</string>
+
+    <!-- Human-readable OAuth scope labels -->
+    <string name="atmosphere_scope_atproto">Basic identity verification</string>
+    <string name="atmosphere_scope_transition_generic">Full access to posts and profile</string>
+    <string name="atmosphere_scope_transition_chat">Direct messages</string>
+    <string name="atmosphere_scope_account_email">Read email address</string>
+    <string name="atmosphere_scope_repo_write">Write public records</string>
+    <string name="atmosphere_scope_blob_upload">Upload media files</string>
+    <string name="atmosphere_scope_rpc">Call app services</string>
+    <string name="atmosphere_scope_fallback">Custom app permission</string>
+
+    <!-- App passwords section (inside Ways to sign in) -->
+    <string name="app_passwords_section_title">App passwords</string>
+    <string name="app_passwords_section_note">Only for apps that do not support passkeys or OAuth.</string>
+    <string name="app_passwords_created_date">Created %1$s</string>
+    <string name="app_passwords_create_action">Create app password</string>
+    <string name="app_passwords_create_description">For older Atmosphere clients without passkey sign-in</string>
+    <string name="app_passwords_name_label">App name</string>
+    <string name="app_passwords_name_placeholder">Desktop client</string>
+    <string name="app_passwords_name_required">Enter a name so you remember which app uses this password.</string>
+    <string name="app_passwords_create_dialog_title">Create app password</string>
+    <string name="app_passwords_create_dialog_body">Give this password a short name. Confirm with your passkey to create it.</string>
+    <string name="app_passwords_create_confirm">Continue with passkey</string>
+    <string name="app_passwords_revoke_action">Revoke</string>
+    <string name="app_passwords_revoke_a11y">Revoke %1$s</string>
+    <string name="app_passwords_revoke_dialog_title">Revoke %1$s?</string>
+    <string name="app_passwords_revoke_dialog_body">Any app using this password stops working right away.</string>
+
+    <!-- One-time generated app password dialog -->
+    <string name="app_password_once_title">Save app password</string>
+    <string name="app_password_once_warning">Copy this password now. It is shown only once and LogDate never saves it.</string>
+    <string name="app_password_once_name_label">Password name</string>
+    <string name="app_password_once_copy">Copy password</string>
+    <string name="app_password_once_copied">Copied</string>
+    <string name="app_password_once_done">Done</string>
+
+    <!-- Snackbar feedback -->
+    <string name="atmosphere_feedback_publication_pending">Identity setup started. Status updates once the directory confirms it.</string>
+    <string name="atmosphere_feedback_publication_failed">Couldn’t confirm that change with your passkey. Nothing was published.</string>
+    <string name="atmosphere_feedback_app_disconnected">Disconnected %1$s.</string>
+    <string name="atmosphere_feedback_all_apps_disconnected">Disconnected all connected apps.</string>
+    <string name="atmosphere_feedback_password_revoked">Revoked %1$s.</string>
+    <string name="atmosphere_feedback_passkey_failed">Passkey confirmation didn’t finish. No changes were made.</string>
+    <string name="atmosphere_feedback_action_failed">Something went wrong. Check your connection and try again.</string>
+</resources>

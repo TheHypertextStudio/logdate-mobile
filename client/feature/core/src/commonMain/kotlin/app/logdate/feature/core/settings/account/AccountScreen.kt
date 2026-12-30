@@ -40,6 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.repository.account.LinkedSignInProvider
+import app.logdate.feature.core.settings.account.atmosphere.ConnectedAppsAccountItem
+import app.logdate.feature.core.settings.account.atmosphere.PublishIdentityAccountItem
 import app.logdate.feature.core.settings.account.recovery.IdentityCustodyActions
 import app.logdate.feature.core.settings.account.recovery.IdentityCustodySection
 import app.logdate.feature.core.settings.ui.EmailVerificationBottomSheet
@@ -107,6 +109,8 @@ data class AccountDestinations(
     val onSignIn: () -> Unit,
     val onCreateAccount: () -> Unit,
     val onPlan: () -> Unit = {},
+    val onPublishIdentity: () -> Unit = {},
+    val onConnectedApps: () -> Unit = {},
 )
 
 @Composable
@@ -338,6 +342,13 @@ private fun SignInAndRecoverySection(
             onClick = destinations.onRecoveryPhrase,
         )
         Presence(value = state.email) { email -> EmailItem(email, onOpenEmailVerification) }
+        Presence(value = state.atmosphereIdentity?.publicationState) { pubState ->
+            val username = state.atmosphereIdentity?.username ?: state.header.username.orEmpty()
+            PublishIdentityAccountItem(pubState, username, destinations.onPublishIdentity)
+        }
+        Presence(visible = state.atmosphereIdentity?.connectedAppsAvailable == true) {
+            ConnectedAppsAccountItem(state.atmosphereIdentity?.connectedAppCount, destinations.onConnectedApps)
+        }
     }
 }
 

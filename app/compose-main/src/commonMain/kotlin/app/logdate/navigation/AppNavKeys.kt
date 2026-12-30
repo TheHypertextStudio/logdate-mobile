@@ -18,6 +18,7 @@ import app.logdate.feature.core.settings.navigation.CalendarSyncCalendarsRoute
 import app.logdate.feature.core.settings.navigation.CalendarSyncSettingsRoute
 import app.logdate.feature.core.settings.navigation.ClearDataSettingsRoute
 import app.logdate.feature.core.settings.navigation.CloudPlanRoute
+import app.logdate.feature.core.settings.navigation.ConnectedAppsRoute
 import app.logdate.feature.core.settings.navigation.DataSettingsRoute
 import app.logdate.feature.core.settings.navigation.DayBoundarySettingsRoute
 import app.logdate.feature.core.settings.navigation.DeleteAccountRoute
@@ -40,6 +41,7 @@ import app.logdate.feature.core.settings.navigation.PeopleInboxRoute
 import app.logdate.feature.core.settings.navigation.PeopleSettingsRoute
 import app.logdate.feature.core.settings.navigation.PersonDetailRoute
 import app.logdate.feature.core.settings.navigation.PrivacySettingsRoute
+import app.logdate.feature.core.settings.navigation.PublishIdentityRoute
 import app.logdate.feature.core.settings.navigation.RecommendationSettingsRoute
 import app.logdate.feature.core.settings.navigation.RecoveryPhraseEntrySettingsRoute
 import app.logdate.feature.core.settings.navigation.RecoveryPhraseRoute
@@ -159,6 +161,8 @@ val appNavSavedStateConfiguration: SavedStateConfiguration =
                     subclass(RecoveryPhraseRoute::class, RecoveryPhraseRoute.serializer())
                     subclass(RecoveryPhraseEntrySettingsRoute::class, RecoveryPhraseEntrySettingsRoute.serializer())
                     subclass(HostingRoute::class, HostingRoute.serializer())
+                    subclass(PublishIdentityRoute::class, PublishIdentityRoute.serializer())
+                    subclass(ConnectedAppsRoute::class, ConnectedAppsRoute.serializer())
                     subclass(CloudPlanRoute::class, CloudPlanRoute.serializer())
                     subclass(StorageCleanupRoute::class, StorageCleanupRoute.serializer())
                     subclass(MoveServerRoute::class, MoveServerRoute.serializer())
