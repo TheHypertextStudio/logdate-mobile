@@ -19,11 +19,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -42,6 +44,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 
 /**
@@ -53,11 +57,12 @@ import app.logdate.ui.theme.Spacing
 fun SettingsSection(
     title: String,
     modifier: Modifier = Modifier,
+    description: String? = null,
     content: @Composable () -> Unit,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(SettingsDefaults.SectionHeaderGap),
     ) {
         Text(
             text = title,
@@ -65,14 +70,96 @@ fun SettingsSection(
             modifier =
                 Modifier
                     .headingText()
-                    .padding(vertical = Spacing.sm)
+                    .padding(horizontal = Spacing.xs)
                     .disabledAlpha(LocalSettingsEnabled.current),
         )
 
         MaterialContainer {
             content()
         }
+
+        Presence(value = description) { shown ->
+            Text(
+                text = shown,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier
+                        .padding(horizontal = Spacing.xs)
+                        .disabledAlpha(LocalSettingsEnabled.current),
+            )
+        }
     }
+}
+
+/**
+ * A compact titled sub-group for settings pages and forms.
+ * Uses `titleSmall` in `primary` so sub-groups sit cleanly beneath [SettingsSection] headings.
+ */
+@Composable
+fun SettingsSubsection(
+    title: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = PresenceArrangement.spacedBy(SettingsDefaults.SubsectionHeaderGap),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier =
+                Modifier
+                    .headingText()
+                    .padding(horizontal = Spacing.xs)
+                    .disabledAlpha(LocalSettingsEnabled.current),
+        )
+
+        Presence(value = description) { shown ->
+            Text(
+                text = shown,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier
+                        .padding(horizontal = Spacing.xs)
+                        .disabledAlpha(LocalSettingsEnabled.current),
+            )
+        }
+
+        content()
+    }
+}
+
+/**
+ * A settings row for destructive actions such as removing data or deleting an account.
+ * Tints both the headline and optional leading icon with the theme's `error` role.
+ */
+@Composable
+fun SettingsDestructiveItem(
+    title: String,
+    description: String? = null,
+    icon: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit,
+    enabled: Boolean = LocalSettingsEnabled.current,
+    modifier: Modifier = Modifier,
+) {
+    val errorColor = MaterialTheme.colorScheme.error
+    SettingsRow(
+        enabled = enabled,
+        headlineContent = { Text(text = title, color = errorColor) },
+        supportingContent = description?.let { { Text(it) } },
+        leadingContent =
+            icon?.let { shownIcon ->
+                {
+                    CompositionLocalProvider(LocalContentColor provides errorColor, content = shownIcon)
+                }
+            },
+        modifier = modifier.clickableButton(enabled = enabled, onClick = onClick),
+    )
 }
 
 /**

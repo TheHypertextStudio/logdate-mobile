@@ -28,6 +28,7 @@ fun SettingsChoiceItem(
         supportingContent = description?.let { { Text(it) } },
         modifier = Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
         enabled = enabled,
+        selected = selected,
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 trailingContent?.invoke()

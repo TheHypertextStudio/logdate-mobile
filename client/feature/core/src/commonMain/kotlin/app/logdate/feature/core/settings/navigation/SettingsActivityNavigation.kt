@@ -7,6 +7,7 @@ import app.logdate.ui.navigation.ActivityPresentation
 import app.logdate.ui.navigation.asMetadata
 
 const val SETTINGS_CATEGORIES_METADATA_KEY = "logdate.settingsCategories"
+const val SETTINGS_CATEGORY_ROOT_METADATA_KEY = "logdate.settingsCategoryRoot"
 
 /**
  * The Settings list that accompanies every Settings page: the overview, which is also the Settings
@@ -47,9 +48,11 @@ enum class SettingsCategory(
 fun settingsDetailMetadata(
     category: SettingsCategory,
     categories: SettingsActivityCategories,
+    isCategoryRoot: Boolean = false,
 ): Map<String, Any> =
     ActivityPresentation.SettingsDetail(category.id).asMetadata() +
-        (SETTINGS_CATEGORIES_METADATA_KEY to categories)
+        (SETTINGS_CATEGORIES_METADATA_KEY to categories) +
+        (SETTINGS_CATEGORY_ROOT_METADATA_KEY to isCategoryRoot)
 
 fun NavKey.settingsCategory(): SettingsCategory? =
     when (this) {

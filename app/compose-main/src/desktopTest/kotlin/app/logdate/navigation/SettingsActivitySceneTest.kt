@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,6 +23,7 @@ import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.core.settings.navigation.AccountSettingsRoute
 import app.logdate.feature.core.settings.navigation.PrivacySettingsRoute
 import app.logdate.feature.core.settings.navigation.SETTINGS_CATEGORIES_METADATA_KEY
+import app.logdate.feature.core.settings.navigation.SETTINGS_CATEGORY_ROOT_METADATA_KEY
 import app.logdate.feature.core.settings.navigation.SettingsActivityCategories
 import app.logdate.feature.core.settings.navigation.SettingsRoute
 import app.logdate.feature.core.settings.ui.PrivacySettingsContent
@@ -138,6 +140,62 @@ class SettingsActivitySceneTest {
         }
     }
 
+    @Test
+    fun dualPaneCategoryRootSuppressesDetailBackArrowWhileNestedDetailKeepsIt() {
+        runDesktopComposeUiTest(width = 1280, height = 800) {
+            setContent {
+                LogDateTheme {
+                    NavDisplay(
+                        backStack = listOf(HomeRoute, SettingsRoute(), PrivacySettingsRoute),
+                        onBack = {},
+                        sceneStrategies = listOf(SettingsActivitySceneStrategy<NavKey>({ true })),
+                        entryProvider =
+                            entryProvider {
+                                taggedEntry<HomeRoute> { Box(Modifier.testTag("home")) }
+                                taggedEntry<SettingsRoute>(ActivityPresentation.SettingsRoot.asMetadata()) {
+                                    Box(Modifier.testTag("overview"))
+                                }
+                                taggedEntry<PrivacySettingsRoute>(detailMetadata("privacy", isCategoryRoot = true)) {
+                                    PrivacySettingsContent(
+                                        onBack = {},
+                                        onSetBiometricsEnabled = {},
+                                        isBiometricsEnabled = true,
+                                    )
+                                }
+                            },
+                    )
+                }
+            }
+            onAllNodesWithContentDescription("Back").assertCountEquals(0)
+        }
+        runDesktopComposeUiTest(width = 1280, height = 800) {
+            setContent {
+                LogDateTheme {
+                    NavDisplay(
+                        backStack = listOf(HomeRoute, SettingsRoute(), PrivacySettingsRoute),
+                        onBack = {},
+                        sceneStrategies = listOf(SettingsActivitySceneStrategy<NavKey>({ true })),
+                        entryProvider =
+                            entryProvider {
+                                taggedEntry<HomeRoute> { Box(Modifier.testTag("home")) }
+                                taggedEntry<SettingsRoute>(ActivityPresentation.SettingsRoot.asMetadata()) {
+                                    Box(Modifier.testTag("overview"))
+                                }
+                                taggedEntry<PrivacySettingsRoute>(detailMetadata("privacy", isCategoryRoot = false)) {
+                                    PrivacySettingsContent(
+                                        onBack = {},
+                                        onSetBiometricsEnabled = {},
+                                        isBiometricsEnabled = true,
+                                    )
+                                }
+                            },
+                    )
+                }
+            }
+            onAllNodesWithContentDescription("Back").assertCountEquals(1)
+        }
+    }
+
     private fun verifyLayout(
         width: Int,
         directLink: Boolean,
@@ -171,8 +229,12 @@ class SettingsActivitySceneTest {
         assertTrue(detail.width >= 400f)
     }
 
-    private fun detailMetadata(selectedSection: String = "account"): Map<String, Any> =
+    private fun detailMetadata(
+        selectedSection: String = "account",
+        isCategoryRoot: Boolean = false,
+    ): Map<String, Any> =
         ActivityPresentation.SettingsDetail(selectedSection).asMetadata() +
+            (SETTINGS_CATEGORY_ROOT_METADATA_KEY to isCategoryRoot) +
             (
                 SETTINGS_CATEGORIES_METADATA_KEY to
                     SettingsActivityCategories { section ->

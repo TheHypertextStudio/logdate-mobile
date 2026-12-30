@@ -365,7 +365,7 @@
     <string name="sign_in_methods_used_today">Last used today</string>
     <string name="sign_in_methods_used_yesterday">Last used yesterday</string>
     <string name="sign_in_methods_used_on">Last used %1$s</string>
-    <string name="sign_in_methods_detail_pair">%1$s\u2003%2$s</string>
+    <string name="sign_in_methods_detail_pair">%1$s, %2$s</string>
     <string name="sign_in_methods_only_method">Your only way to sign in</string>
     <string name="sign_in_methods_remove_passkey_action">Remove passkey for %1$s</string>
     <string name="sign_in_methods_remove_named_title">Remove the passkey for %1$s?</string>

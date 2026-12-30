@@ -32,7 +32,9 @@ fun EntryProviderScope<NavKey>.watchEntries(
     onNavigateToTroubleshooting: () -> Unit,
     onNavigateToDetail: (NavKey) -> Unit = {},
 ) {
-    taggedEntry<WatchSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Watch, categories)) {
+    taggedEntry<WatchSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Watch, categories, isCategoryRoot = true),
+    ) {
         WatchSettingsScreen(
             onBack = onBack,
             onNavigateToNotifications = onNavigateToNotifications,
