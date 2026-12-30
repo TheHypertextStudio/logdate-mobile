@@ -122,107 +122,105 @@ class JsonSpeechModelManifestSource(
     override fun currentManifest(): SpeechModelManifest = cached ?: fallback.currentManifest()
 
     override suspend fun loadManifest(): SpeechModelManifest {
-        val parsed = SpeechModelManifestParser.parse(fetchJson())
+        val parsed = parseSpeechModelManifest(fetchJson())
         cached = parsed
         return parsed
     }
 }
 
 /** Strict JSON parser for `config/speech/models.json` and compatible remote manifests. */
-object SpeechModelManifestParser {
-    fun parse(jsonText: String): SpeechModelManifest {
-        val root = Json.parseToJsonElement(jsonText).jsonObject
-        val schemaVersion = root.requireInt("schemaVersion")
-        val models = root.requireArray("models").map { parseSpec(it.jsonObject) }
-        val duplicateIds = models.groupBy { it.id }.filterValues { it.size > 1 }.keys
-        require(duplicateIds.isEmpty()) { "Duplicate speech model ids in manifest: ${duplicateIds.joinToString()}" }
-        return SpeechModelManifest(schemaVersion = schemaVersion, models = models)
+fun parseSpeechModelManifest(jsonText: String): SpeechModelManifest {
+    val root = Json.parseToJsonElement(jsonText).jsonObject
+    val schemaVersion = root.requireInt("schemaVersion")
+    val models = root.requireArray("models").map { parseManifestSpec(it.jsonObject) }
+    val duplicateIds = models.groupBy { it.id }.filterValues { it.size > 1 }.keys
+    require(duplicateIds.isEmpty()) { "Duplicate speech model ids in manifest: ${duplicateIds.joinToString()}" }
+    return SpeechModelManifest(schemaVersion = schemaVersion, models = models)
+}
+
+private fun parseManifestSpec(obj: JsonObject): SpeechModelSpec =
+    SpeechModelSpec(
+        id = obj.requireString("id"),
+        slot = obj.requireString("slot"),
+        bundledOnAndroid = obj.requireBoolean("bundledOnAndroid"),
+        assetName = obj.optionalString("assetName"),
+        url = obj.requireString("url"),
+        sha256 = obj.optionalString("sha256"),
+        minRamBytes = obj.requireLong("minRamBytes"),
+        requiredFiles = obj.requireStringList("requiredFiles"),
+        excludePatterns = obj.requireStringList("excludePatterns"),
+        languages = obj.requireStringList("languages"),
+        runtime = obj.requireString("runtime"),
+        architecture = parseManifestArchitecture(obj.requireObject("architecture"), obj.requireString("id")),
+    )
+
+private fun parseManifestArchitecture(
+    obj: JsonObject,
+    modelId: String,
+): SpeechModelArchitecture =
+    when (val type = obj.requireString("type")) {
+        "online-transducer" -> {
+            SpeechModelArchitecture.OnlineTransducer
+        }
+
+        "nemo-transducer" -> {
+            SpeechModelArchitecture.NemoTransducer
+        }
+
+        "whisper" -> {
+            SpeechModelArchitecture.Whisper
+        }
+
+        "sense-voice" -> {
+            SpeechModelArchitecture.SenseVoice
+        }
+
+        "moonshine" -> {
+            SpeechModelArchitecture.Moonshine
+        }
+
+        "silero-vad" -> {
+            SpeechModelArchitecture.SileroVad
+        }
+
+        "audio-tagging" -> {
+            SpeechModelArchitecture.AudioTagging
+        }
+
+        "custom" -> {
+            val name = obj.optionalString("name")
+            require(!name.isNullOrBlank()) { "Custom architecture for model '$modelId' must declare name" }
+            SpeechModelArchitecture.Custom(name)
+        }
+
+        else -> {
+            throw IllegalArgumentException("Unknown architecture type '$type' for model '$modelId'")
+        }
     }
 
-    private fun parseSpec(obj: JsonObject): SpeechModelSpec =
-        SpeechModelSpec(
-            id = obj.requireString("id"),
-            slot = obj.requireString("slot"),
-            bundledOnAndroid = obj.requireBoolean("bundledOnAndroid"),
-            assetName = obj.optionalString("assetName"),
-            url = obj.requireString("url"),
-            sha256 = obj.optionalString("sha256"),
-            minRamBytes = obj.requireLong("minRamBytes"),
-            requiredFiles = obj.requireStringList("requiredFiles"),
-            excludePatterns = obj.requireStringList("excludePatterns"),
-            languages = obj.requireStringList("languages"),
-            runtime = obj.requireString("runtime"),
-            architecture = parseArchitecture(obj.requireObject("architecture"), obj.requireString("id")),
-        )
+private fun JsonObject.requireString(key: String): String =
+    (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        ?: throw IllegalArgumentException("Missing or non-string field '$key' in speech model manifest")
 
-    private fun parseArchitecture(
-        obj: JsonObject,
-        modelId: String,
-    ): SpeechModelArchitecture =
-        when (val type = obj.requireString("type")) {
-            "online-transducer" -> {
-                SpeechModelArchitecture.OnlineTransducer
-            }
+private fun JsonObject.optionalString(key: String): String? =
+    when (val value = this[key]) {
+        null, JsonNull -> null
+        is JsonPrimitive -> value.contentOrNull
+        else -> throw IllegalArgumentException("Expected string or null for field '$key' in speech model manifest")
+    }
 
-            "nemo-transducer" -> {
-                SpeechModelArchitecture.NemoTransducer
-            }
+private fun JsonObject.requireBoolean(key: String): Boolean = getValue(key).jsonPrimitive.boolean
 
-            "whisper" -> {
-                SpeechModelArchitecture.Whisper
-            }
+private fun JsonObject.requireInt(key: String): Int = getValue(key).jsonPrimitive.int
 
-            "sense-voice" -> {
-                SpeechModelArchitecture.SenseVoice
-            }
+private fun JsonObject.requireLong(key: String): Long = getValue(key).jsonPrimitive.long
 
-            "moonshine" -> {
-                SpeechModelArchitecture.Moonshine
-            }
+private fun JsonObject.requireArray(key: String): JsonArray = getValue(key).jsonArray
 
-            "silero-vad" -> {
-                SpeechModelArchitecture.SileroVad
-            }
+private fun JsonObject.requireObject(key: String): JsonObject = getValue(key).jsonObject
 
-            "audio-tagging" -> {
-                SpeechModelArchitecture.AudioTagging
-            }
+private fun JsonObject.requireStringList(key: String): List<String> = requireArray(key).map { it.stringContent() }
 
-            "custom" -> {
-                val name = obj.optionalString("name")
-                require(!name.isNullOrBlank()) { "Custom architecture for model '$modelId' must declare name" }
-                SpeechModelArchitecture.Custom(name)
-            }
-
-            else -> {
-                throw IllegalArgumentException("Unknown architecture type '$type' for model '$modelId'")
-            }
-        }
-
-    private fun JsonObject.requireString(key: String): String =
-        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            ?: throw IllegalArgumentException("Missing or non-string field '$key' in speech model manifest")
-
-    private fun JsonObject.optionalString(key: String): String? =
-        when (val value = this[key]) {
-            null, JsonNull -> null
-            is JsonPrimitive -> value.contentOrNull
-            else -> throw IllegalArgumentException("Expected string or null for field '$key' in speech model manifest")
-        }
-
-    private fun JsonObject.requireBoolean(key: String): Boolean = getValue(key).jsonPrimitive.boolean
-
-    private fun JsonObject.requireInt(key: String): Int = getValue(key).jsonPrimitive.int
-
-    private fun JsonObject.requireLong(key: String): Long = getValue(key).jsonPrimitive.long
-
-    private fun JsonObject.requireArray(key: String): JsonArray = getValue(key).jsonArray
-
-    private fun JsonObject.requireObject(key: String): JsonObject = getValue(key).jsonObject
-
-    private fun JsonObject.requireStringList(key: String): List<String> = requireArray(key).map { it.stringContent() }
-
-    private fun JsonElement.stringContent(): String =
-        (this as? JsonPrimitive)?.takeIf { it.isString }?.content
-            ?: throw IllegalArgumentException("Expected string element in speech model manifest array")
-}
+private fun JsonElement.stringContent(): String =
+    (this as? JsonPrimitive)?.takeIf { it.isString }?.content
+        ?: throw IllegalArgumentException("Expected string element in speech model manifest array")

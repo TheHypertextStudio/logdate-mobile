@@ -137,6 +137,6 @@ class SpeechModelManifestTest {
               ]
             }
             """.trimIndent()
-        assertFailsWith<IllegalArgumentException> { SpeechModelManifestParser.parse(unknown) }
+        assertFailsWith<IllegalArgumentException> { parseSpeechModelManifest(unknown) }
     }
 }
