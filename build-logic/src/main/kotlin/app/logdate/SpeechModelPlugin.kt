@@ -75,7 +75,7 @@ class SpeechModelPlugin : Plugin<Project> {
         val extension = project.extensions.create("speechModels", SpeechModelExtension::class.java)
         extension.models.convention(
             project.provider {
-                SpeechModelCatalogLoader.loadFromProject(project.rootProject.projectDir).bundledAndroidModels()
+                loadSpeechModelCatalogFromProject(project.rootProject.projectDir).bundledAndroidModels()
             },
         )
 

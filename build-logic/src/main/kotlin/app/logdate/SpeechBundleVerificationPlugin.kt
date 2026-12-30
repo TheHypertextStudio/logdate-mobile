@@ -27,7 +27,7 @@ class SpeechBundleVerificationPlugin : Plugin<Project> {
         val bundleFile = project.layout.buildDirectory.file("outputs/bundle/$variantName/android-main-$variantName.aab")
         val catalogFile =
             project.rootProject.layout.projectDirectory
-                .file(SpeechModelCatalogLoader.CATALOG_RELATIVE_PATH)
+                .file(SPEECH_MODEL_CATALOG_RELATIVE_PATH)
         group = "verification"
         description = "Verifies that the $variantName app bundle contains the install-time speech engine."
         dependsOn(bundleTaskName)
@@ -36,8 +36,7 @@ class SpeechBundleVerificationPlugin : Plugin<Project> {
 
         doLast {
             val requiredAssets =
-                SpeechModelCatalogLoader
-                    .load(catalogFile.asFile)
+                loadSpeechModelCatalog(catalogFile.asFile)
                     .bundledAndroidModels()
                     .map { it.assetName }
             verifySpeechRecognitionBundle(bundleFile.get().asFile, requiredAssets)
@@ -48,8 +47,7 @@ class SpeechBundleVerificationPlugin : Plugin<Project> {
 internal fun verifySpeechRecognitionBundle(
     artifact: File,
     requiredAssetNames: List<String> =
-        SpeechModelCatalogLoader
-            .loadFromProject(File("."))
+        loadSpeechModelCatalogFromProject(File("."))
             .bundledAndroidModels()
             .map { it.assetName },
 ) {

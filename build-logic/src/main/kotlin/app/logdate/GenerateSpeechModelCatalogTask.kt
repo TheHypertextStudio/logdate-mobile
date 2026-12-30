@@ -29,7 +29,7 @@ abstract class GenerateSpeechModelCatalogTask : DefaultTask() {
     @TaskAction
     fun generate() {
         val input = catalogFile.get().asFile
-        val catalog = SpeechModelCatalogLoader.load(input)
+        val catalog = loadSpeechModelCatalog(input)
         val outDir = outputDirectory.get().asFile.resolve("app/logdate/client/media/audio/models")
         outDir.mkdirs()
         outDir.resolve("GeneratedSpeechModelCatalog.kt").writeText(renderCatalogSource(catalog))
@@ -117,7 +117,7 @@ class SpeechModelCatalogPlugin : Plugin<Project> {
         val outputDir = project.layout.buildDirectory.dir("generated/speech-catalog/kotlin")
         val catalog =
             project.rootProject.layout.projectDirectory
-                .file(SpeechModelCatalogLoader.CATALOG_RELATIVE_PATH)
+                .file(SPEECH_MODEL_CATALOG_RELATIVE_PATH)
         val task =
             project.tasks.register("generateSpeechModelCatalog", GenerateSpeechModelCatalogTask::class.java) {
                 group = "speech"

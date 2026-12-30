@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class SpeechModelCatalogTest {
     @Test
     fun `loads repository speech model catalog and exposes bundled Android assets`() {
-        val catalog = SpeechModelCatalogLoader.loadFromProject(File("."))
+        val catalog = loadSpeechModelCatalogFromProject(File("."))
 
         assertEquals(1, catalog.schemaVersion)
         assertEquals(5, catalog.models.size)
@@ -66,7 +66,7 @@ class SpeechModelCatalogTest {
             }
             """.trimIndent()
 
-        assertFailsWith<IllegalStateException> { SpeechModelCatalogLoader.parse(json) }
+        assertFailsWith<IllegalStateException> { parseSpeechModelCatalog(json) }
     }
 
     @Test
@@ -94,7 +94,7 @@ class SpeechModelCatalogTest {
             }
             """.trimIndent()
 
-        val catalog = SpeechModelCatalogLoader.parse(json)
+        val catalog = parseSpeechModelCatalog(json)
         assertFailsWith<IllegalStateException> { catalog.bundledAndroidModels() }
     }
 }
