@@ -5,9 +5,7 @@ package app.logdate.feature.editor.ui.audio
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -27,7 +24,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDirection
@@ -47,6 +44,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.sharing.ShareAction
 import app.logdate.client.sharing.SharingLauncher
+import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -139,6 +139,7 @@ internal fun TranscriptShareSheetContent(
     val printLabel = stringResource(Res.string.print_transcript_action)
     val shareTitle = transcript.title?.trim()?.takeIf(String::isNotEmpty)
     val shareDate = transcript.date?.trim()?.takeIf(String::isNotEmpty)
+    val copyButtonHeight = ButtonDefaults.ExtraSmallContainerHeight
 
     Column(
         modifier =
@@ -165,7 +166,7 @@ internal fun TranscriptShareSheetContent(
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = PresenceArrangement.spacedBy(12.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -201,23 +202,23 @@ internal fun TranscriptShareSheetContent(
                                         onCopied()
                                     }
                                 },
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = ButtonDefaults.shapesFor(copyButtonHeight),
                                 colors =
                                     ButtonDefaults.filledTonalButtonColors(
                                         containerColor = copyContainerColor,
                                         contentColor = copyContentColor,
                                     ),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                                modifier = Modifier.heightIn(min = 48.dp).testTag("share_option_copy"),
+                                contentPadding = ButtonDefaults.contentPaddingFor(copyButtonHeight),
+                                modifier = Modifier.heightIn(min = copyButtonHeight).testTag("share_option_copy"),
                             ) {
                                 ContentSwap(targetState = copied) { isCopied ->
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
                                             painter = if (isCopied) PlatformIcons.check() else PlatformIcons.copy(),
                                             contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(ButtonDefaults.ExtraSmallIconSize),
                                         )
-                                        Spacer(Modifier.width(6.dp))
+                                        Spacer(Modifier.width(ButtonDefaults.ExtraSmallIconSpacing))
                                         Text(
                                             text =
                                                 stringResource(
@@ -227,6 +228,7 @@ internal fun TranscriptShareSheetContent(
                                                         Res.string.copy_transcript_action
                                                     },
                                                 ),
+                                            style = ButtonDefaults.textStyleFor(copyButtonHeight),
                                         )
                                     }
                                 }
@@ -244,132 +246,136 @@ internal fun TranscriptShareSheetContent(
             }
         }
 
-        val actionCount = (if (formattedTranscript != null) 1 else 0) + (if (shareableAudioUri != null) 1 else 0)
-        val audioIndex = if (formattedTranscript != null) 1 else 0
-        val baseRowShapes =
-            ListItemDefaults.shapes(
-                shape = RoundedCornerShape(24.dp),
-                pressedShape = RoundedCornerShape(14.dp),
-            )
         val itemColors =
-            ListItemDefaults.segmentedColors(
-                containerColor = scheme.surfaceBright,
-                contentColor = scheme.onSurface,
-                leadingContentColor = scheme.onSurface,
-                supportingContentColor = scheme.onSurfaceVariant,
-                trailingContentColor = scheme.onSurfaceVariant,
+            ListItemDefaults.colors(
+                containerColor = Color.Transparent,
+                headlineColor = scheme.onSurface,
+                supportingColor = scheme.onSurfaceVariant,
+                leadingIconColor = scheme.onSurface,
+                trailingIconColor = scheme.onSurfaceVariant,
             )
 
-        Column(
+        MaterialContainer(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = PresenceArrangement.spacedBy(3.dp),
+            containerColor = scheme.surfaceContainer,
         ) {
             Presence(value = formattedTranscript) { text ->
-                SegmentedListItem(
-                    onClick = {
-                        sharingLauncher.shareContent(
-                            text = text,
-                            title = shareTitle,
-                            chooserTitle = chooserTitle,
-                            actions =
-                                buildList {
-                                    add(ShareAction.CopyText(copyChooserLabel, text))
-                                    shareableAudioUri?.let { uri ->
-                                        add(ShareAction.ShareMedia(shareAudioLabel, listOf(uri), shareTitle, chooserTitle))
-                                    }
-                                    add(ShareAction.PrintText(printLabel, text, shareTitle))
-                                },
-                        )
-                        onDismiss()
-                    },
-                    shapes =
-                        ListItemDefaults.segmentedShapes(
-                            index = 0,
-                            count = actionCount.coerceAtLeast(1),
-                            defaultShapes = baseRowShapes,
-                        ),
-                    modifier = Modifier.fillMaxWidth().testTag("share_option_transcript"),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                    leadingContent = {
-                        Icon(
-                            painter = PlatformIcons.text(),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            text = stringResource(Res.string.share_transcript_option_description),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    },
-                    colors = itemColors,
-                ) {
-                    Text(
-                        text = shareTranscriptLabel,
-                        style = MaterialTheme.typography.titleMedium,
+                SurfaceItem(color = scheme.surfaceBright) {
+                    ClassicListItem(
+                        headlineContent = {
+                            Text(
+                                text = shareTranscriptLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = stringResource(Res.string.share_transcript_option_description),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        },
+                        leadingContent = {
+                            Icon(
+                                painter = PlatformIcons.text(),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        colors = itemColors,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag("share_option_transcript")
+                                .clickableButton(
+                                    onClickLabel = shareTranscriptLabel,
+                                    onClick = {
+                                        sharingLauncher.shareContent(
+                                            text = text,
+                                            title = shareTitle,
+                                            chooserTitle = chooserTitle,
+                                            actions =
+                                                buildList {
+                                                    add(ShareAction.CopyText(copyChooserLabel, text))
+                                                    shareableAudioUri?.let { uri ->
+                                                        add(
+                                                            ShareAction.ShareMedia(
+                                                                shareAudioLabel,
+                                                                listOf(uri),
+                                                                shareTitle,
+                                                                chooserTitle,
+                                                            ),
+                                                        )
+                                                    }
+                                                    add(ShareAction.PrintText(printLabel, text, shareTitle))
+                                                },
+                                        )
+                                        onDismiss()
+                                    },
+                                ),
                     )
                 }
             }
 
             Presence(value = shareableAudioUri) { uri ->
-                SegmentedListItem(
-                    onClick = {
-                        sharingLauncher.shareContent(
-                            mediaUris = listOf(uri),
-                            title = shareTitle,
-                            chooserTitle = chooserTitle,
-                            actions =
-                                buildList {
-                                    formattedTranscript?.let { text ->
-                                        add(ShareAction.CopyText(copyChooserLabel, text))
-                                        add(ShareAction.ShareText(shareTranscriptLabel, text, shareTitle, chooserTitle))
-                                        add(ShareAction.PrintText(printLabel, text, shareTitle))
-                                    }
-                                },
-                        )
-                        onDismiss()
-                    },
-                    shapes =
-                        ListItemDefaults.segmentedShapes(
-                            index = audioIndex,
-                            count = actionCount.coerceAtLeast(1),
-                            defaultShapes = baseRowShapes,
-                        ),
-                    modifier = Modifier.fillMaxWidth().testTag("share_option_audio"),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                    leadingContent = {
-                        Icon(
-                            painter = PlatformIcons.audioFile(),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            text = stringResource(Res.string.share_audio_option_description),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    },
-                    colors = itemColors,
-                ) {
-                    Text(
-                        text = shareAudioLabel,
-                        style = MaterialTheme.typography.titleMedium,
+                SurfaceItem(color = scheme.surfaceBright) {
+                    ClassicListItem(
+                        headlineContent = {
+                            Text(
+                                text = shareAudioLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = stringResource(Res.string.share_audio_option_description),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        },
+                        leadingContent = {
+                            Icon(
+                                painter = PlatformIcons.audioFile(),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        colors = itemColors,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag("share_option_audio")
+                                .clickableButton(
+                                    onClickLabel = shareAudioLabel,
+                                    onClick = {
+                                        sharingLauncher.shareContent(
+                                            mediaUris = listOf(uri),
+                                            title = shareTitle,
+                                            chooserTitle = chooserTitle,
+                                            actions =
+                                                buildList {
+                                                    formattedTranscript?.let { text ->
+                                                        add(ShareAction.CopyText(copyChooserLabel, text))
+                                                        add(ShareAction.ShareText(shareTranscriptLabel, text, shareTitle, chooserTitle))
+                                                        add(ShareAction.PrintText(printLabel, text, shareTitle))
+                                                    }
+                                                },
+                                        )
+                                        onDismiss()
+                                    },
+                                ),
                     )
                 }
             }
