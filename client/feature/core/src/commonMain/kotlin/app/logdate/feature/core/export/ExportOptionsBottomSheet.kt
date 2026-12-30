@@ -322,7 +322,7 @@ private fun DateRangeSelector(
             } else {
                 Text(
                     text = stringResource(Res.string.export_date_range_label),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.headingText(),
                 )

@@ -7,7 +7,8 @@ import kotlin.test.assertTrue
 class SettingsUiContractTest {
     @Test
     fun `direct rows preserve section spacing`() {
-        val source = "fun Example() { SettingsSection { SimpleSettingsItem(); SettingsNavigationItem(); SettingsDestructiveItem() } }"
+        val source =
+            "fun Example() { SettingsSection { SimpleSettingsItem(onClick = open); SettingsNavigationItem(); SettingsDestructiveItem() } }"
         assertTrue(SettingsUiContract.inspect(source).isEmpty())
     }
 
@@ -54,7 +55,7 @@ class SettingsUiContractTest {
 
     @Test
     fun `one row inside a form is allowed`() {
-        val source = "fun Example() { SettingsSection { Column { SimpleSettingsItem(); Text() } } }"
+        val source = "fun Example() { SettingsSection { Column { SimpleSettingsItem(onClick = open); Text() } } }"
         assertTrue(SettingsUiContract.inspect(source).isEmpty())
     }
 
@@ -131,8 +132,8 @@ class SettingsUiContractTest {
             """
             fun Example() {
                 MaterialCard { Text("Summary"); Button() }
-                Card { SimpleSettingsItem(); Text("Summary") }
-                Card { SettingsSection { SettingsChoiceItem(); SettingsChoiceItem() } }
+                MaterialCard { SimpleSettingsItem(onClick = open); Text("Summary") }
+                MaterialCard { SettingsSection { SettingsChoiceItem(); SettingsChoiceItem() } }
                 SettingsSection { SettingsChoiceItem(); SettingsChoiceItem() }
             }
             """.trimIndent()
@@ -199,5 +200,180 @@ class SettingsUiContractTest {
     fun `archive sheet contract does not ban unrelated compound content`() {
         val source = "fun OtherContent() { ListItem(trailingContent = { Switch() }) }"
         assertTrue(SettingsUiContract.inspect(source, "OtherContent.kt").isEmpty())
+    }
+
+    @Test
+    fun `raw dp literals in spacing calls are rejected in settings`() {
+        val bad =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+            """.trimIndent()
+        assertEquals(listOf(4, 5, 7), SettingsUiContract.inspect(bad))
+        val good =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                Column(
+                    modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Spacer(Modifier.height(Spacing.md))
+                }
+            }
+            """.trimIndent()
+        assertTrue(SettingsUiContract.inspect(good).isEmpty())
+    }
+
+    @Test
+    fun `small typography overrides and bold weights are rejected outside SettingsSubsection`() {
+        val bad =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                Text("a", style = MaterialTheme.typography.bodySmall)
+                Text("b", style = MaterialTheme.typography.labelSmall)
+                Text("c", style = MaterialTheme.typography.titleSmall)
+                Text("d", fontSize = 14.sp)
+                Text("e", fontWeight = FontWeight.Bold)
+            }
+            """.trimIndent()
+        assertEquals(listOf(3, 4, 5, 6, 7), SettingsUiContract.inspect(bad))
+        val good =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun SettingsSubsection() {
+                Text("Heading", style = MaterialTheme.typography.titleSmall)
+            }
+            fun Example() {
+                Text("Body", style = MaterialTheme.typography.bodyMedium)
+            }
+            """.trimIndent()
+        assertTrue(SettingsUiContract.inspect(good).isEmpty())
+    }
+
+    @Test
+    fun `non rounded Material icons are rejected in settings`() {
+        val bad =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                Icon(Icons.Outlined.Lock, null)
+                Icon(Icons.Filled.Settings, null)
+                Icon(Icons.Default.Info, null)
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, null)
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
+            }
+            """.trimIndent()
+        assertEquals(listOf(3, 4, 5, 6, 7), SettingsUiContract.inspect(bad))
+        val good =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                Icon(Icons.Rounded.Lock, null)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
+            }
+            """.trimIndent()
+        assertTrue(SettingsUiContract.inspect(good).isEmpty())
+    }
+
+    @Test
+    fun `raw Material cards are rejected in settings`() {
+        val bad =
+            """
+            package app.logdate.feature.core.settings.ui
+            import androidx.compose.material3.OutlinedCard as RawOutlined
+            fun Example() {
+                Card { Text("a") }
+                RawOutlined { Text("b") }
+                ElevatedCard { Text("c") }
+            }
+            """.trimIndent()
+        assertEquals(listOf(4, 5, 6), SettingsUiContract.inspect(bad))
+        val good =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                MaterialCard { Text("a") }
+                SettingsSummaryCard { Text("b") }
+                SettingsHeroCard(title = "c")
+            }
+            """.trimIndent()
+        assertTrue(SettingsUiContract.inspect(good).isEmpty())
+    }
+
+    @Test
+    fun `passive SimpleSettingsItem and SettingsRow are rejected in settings`() {
+        val bad =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                SimpleSettingsItem(title = "Info", description = "Detail", action = {})
+                SimpleSettingsItem(title = "NullClick", description = null, onClick = null, action = {})
+                SettingsRow(headlineContent = { Text("Passive") })
+            }
+            """.trimIndent()
+        assertEquals(listOf(3, 4, 5), SettingsUiContract.inspect(bad))
+        val good =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                SimpleSettingsItem(title = "Open", description = "Go", onClick = open, action = {})
+                SimpleSettingsItem(title = "Act", description = "Run") { Icon(Icons.Rounded.Refresh, null) }
+                SettingsRow(
+                    headlineContent = { Text("Tap") },
+                    modifier = Modifier.clickableButton(onClick = open),
+                )
+                SettingsRow(
+                    headlineContent = { Text("Time") },
+                    trailingContent = { TextButton(onClick = pick) { Text("8:00") } },
+                )
+            }
+            """.trimIndent()
+        assertTrue(SettingsUiContract.inspect(good).isEmpty())
+    }
+
+    @Test
+    fun `raw Scaffold and TopAppBar are rejected in settings`() {
+        val bad =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                Scaffold(topBar = { TopAppBar(title = { Text("Title") }) }) {}
+                LargeTopAppBar(title = { Text("Large") })
+                LargeFlexibleTopAppBar(title = { Text("Flex") })
+            }
+            """.trimIndent()
+        assertEquals(listOf(3, 4, 5), SettingsUiContract.inspect(bad))
+        val good =
+            """
+            package app.logdate.feature.core.settings.ui
+            fun Example() {
+                SettingsScaffold(title = "Title", onBack = back) {}
+                StepScaffold(title = "Wizard") {}
+            }
+            """.trimIndent()
+        assertTrue(SettingsUiContract.inspect(good).isEmpty())
+    }
+
+    @Test
+    fun `WatchSetupContent hardware wizard is allowlisted from v2 rules`() {
+        val source =
+            """
+            package app.logdate.feature.core.settings.ui.watch.v2
+            fun WatchSetupContent() {
+                Scaffold(topBar = { TopAppBar(title = { Text("Pair", style = MaterialTheme.typography.titleSmall) }) }) {
+                    Column(modifier = Modifier.padding(16.dp)) {}
+                }
+            }
+            """.trimIndent()
+        assertTrue(SettingsUiContract.inspect(source, "WatchSetupContent.kt").isEmpty())
     }
 }

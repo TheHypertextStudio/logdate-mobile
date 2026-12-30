@@ -5,12 +5,9 @@ package app.logdate.feature.core.settings.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,10 +19,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.MasterFeatureToggle
-import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.disabledAlpha
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
@@ -63,61 +60,35 @@ fun CampfireStreakContent(
     modifier: Modifier = Modifier,
 ) {
     val shown = campfire ?: CampfirePresentation(phase = CampfirePhase.UNLIT)
-    val trackingToggle: @Composable () -> Unit = {
-        MasterFeatureToggle(
-            label = stringResource(Res.string.track_journaling_streak),
-            checked = isTrackingEnabled,
-            onCheckedChange = onToggleStreakTracking,
-            modifier = Modifier.padding(horizontal = Spacing.lg),
-        )
-    }
+    val edgePadding = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
 
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
-            ) {
-                CampfireHero(campfire = shown, modifier = Modifier.disabledAlpha(isTrackingEnabled))
-                Presence(value = shown.takeIf { it.phase != CampfirePhase.UNLIT }) { lit ->
-                    CampfireStats(campfire = lit, modifier = Modifier.disabledAlpha(isTrackingEnabled))
-                }
+    SettingsScaffold(
+        title = stringResource(Res.string.streaks),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            item {
+                CampfireRules(modifier = edgePadding.disabledAlpha(isTrackingEnabled))
+            }
+            item {
+                MasterFeatureToggle(
+                    label = stringResource(Res.string.track_journaling_streak),
+                    checked = isTrackingEnabled,
+                    onCheckedChange = onToggleStreakTracking,
+                    modifier = edgePadding,
+                )
             }
         },
-        endPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            ) {
-                CampfireRules(modifier = Modifier.disabledAlpha(isTrackingEnabled))
-                trackingToggle()
+    ) {
+        item {
+            CampfireHero(campfire = shown, modifier = edgePadding.disabledAlpha(isTrackingEnabled))
+        }
+        if (shown.phase != CampfirePhase.UNLIT) {
+            item {
+                CampfireStats(campfire = shown, modifier = edgePadding.disabledAlpha(isTrackingEnabled))
             }
-        },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.streaks),
-                onBack = onBack,
-                modifier = modifier,
-            ) {
-                item { CampfireHero(campfire = shown, modifier = Modifier.disabledAlpha(isTrackingEnabled)) }
-                if (shown.phase != CampfirePhase.UNLIT) {
-                    item { CampfireStats(campfire = shown, modifier = Modifier.disabledAlpha(isTrackingEnabled)) }
-                }
-                item { CampfireRules(modifier = Modifier.disabledAlpha(isTrackingEnabled)) }
-                item { trackingToggle() }
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -127,7 +98,7 @@ private fun CampfireHero(
 ) {
     val headline = campfireHeadline(campfire)
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
     ) {
@@ -172,13 +143,12 @@ private fun CampfireStats(
     campfire: CampfirePresentation,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+    SettingsSummaryCard(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.lg),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             // A fire that went out has no current length; a dash reads as "no fire" rather than a score of zero.
@@ -222,16 +192,13 @@ private fun CampfireStat(
 
 @Composable
 private fun CampfireRules(modifier: Modifier = Modifier) {
-    MaterialContainer(modifier = modifier.padding(horizontal = Spacing.lg)) {
+    SettingsSummaryCard(modifier = modifier) {
         Text(
             text = stringResource(UiRes.string.campfire_rules),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.lg),
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

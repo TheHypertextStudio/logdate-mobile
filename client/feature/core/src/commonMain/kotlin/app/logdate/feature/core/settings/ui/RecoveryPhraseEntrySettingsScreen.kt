@@ -13,8 +13,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +41,7 @@ import app.logdate.client.sync.RecoveryPhraseVerificationException
 import app.logdate.client.sync.RecoveryPhraseVerificationReason
 import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -163,15 +162,15 @@ internal fun RecoveryPhraseEntrySettingsContent(
                 )
 
                 Presence(value = errorMessage) { message ->
-                    Card(
+                    SettingsSummaryCard(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.error,
                     ) {
                         Text(
                             text = message,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(Spacing.md),
                         )
                     }
                 }

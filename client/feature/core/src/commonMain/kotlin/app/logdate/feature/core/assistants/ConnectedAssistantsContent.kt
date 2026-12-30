@@ -381,7 +381,7 @@ fun ConnectedAssistantContent(
         item(key = "access-label") {
             Text(
                 text = stringResource(Res.string.assistant_can_see_and_do),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier =
                     Modifier

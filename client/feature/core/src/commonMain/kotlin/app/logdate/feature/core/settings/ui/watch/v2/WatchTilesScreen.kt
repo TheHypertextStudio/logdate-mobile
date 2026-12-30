@@ -5,8 +5,12 @@ package app.logdate.feature.core.settings.ui.watch.v2
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -21,9 +25,10 @@ import app.logdate.client.domain.today.TodaySummary
 import app.logdate.feature.core.settings.ui.watch.WatchRequestFailure
 import app.logdate.feature.core.settings.ui.watch.WatchRequestFailureMessage
 import app.logdate.ui.common.MaterialContainer
-import app.logdate.ui.common.SettingsRow
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsScaffold
-import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -79,42 +84,33 @@ fun WatchTilesScreen(onBack: () -> Unit) {
                 )
                 ComplicationProvider(Res.drawable.watch_provider_record, Res.string.watch_v2_record, Res.string.watch_v2_record_provider)
                 ComplicationProvider(Res.drawable.watch_provider_mark, Res.string.watch_v2_mark, Res.string.watch_v2_mark_provider)
-                SimpleSettingsItem(
-                    stringResource(Res.string.watch_v2_tiles_anniversary),
-                    stringResource(Res.string.watch_v2_memory_provider),
-                    onClick = null,
-                    action = {},
+                SettingsFactRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = stringResource(Res.string.watch_v2_tiles_anniversary),
+                    text = stringResource(Res.string.watch_v2_memory_provider),
+                    modifier = Modifier.padding(SettingsDefaults.CardPadding),
                 )
             }
         }
         item {
             MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
-                SimpleSettingsItem(
-                    stringResource(
-                        Res.string.watch_v2_today,
-                    ),
-                    stringResource(Res.string.watch_v2_tiles_today_description),
-                    onClick = null,
-                    action = {
-                    },
+                SettingsFactRow(
+                    icon = Icons.Rounded.Info,
+                    title = stringResource(Res.string.watch_v2_today),
+                    text = stringResource(Res.string.watch_v2_tiles_today_description),
+                    modifier = Modifier.padding(SettingsDefaults.CardPadding),
                 )
-                SimpleSettingsItem(
-                    stringResource(
-                        Res.string.watch_v2_tiles_anniversary,
-                    ),
-                    stringResource(Res.string.watch_v2_tiles_anniversary_description),
-                    onClick = null,
-                    action = {
-                    },
+                SettingsFactRow(
+                    icon = Icons.Rounded.Info,
+                    title = stringResource(Res.string.watch_v2_tiles_anniversary),
+                    text = stringResource(Res.string.watch_v2_tiles_anniversary_description),
+                    modifier = Modifier.padding(SettingsDefaults.CardPadding),
                 )
-                SimpleSettingsItem(
-                    stringResource(
-                        Res.string.watch_v2_complications,
-                    ),
-                    stringResource(Res.string.watch_v2_complications_description),
-                    onClick = null,
-                    action = {
-                    },
+                SettingsFactRow(
+                    icon = Icons.Rounded.Info,
+                    title = stringResource(Res.string.watch_v2_complications),
+                    text = stringResource(Res.string.watch_v2_complications_description),
+                    modifier = Modifier.padding(SettingsDefaults.CardPadding),
                 )
             }
         }
@@ -127,17 +123,25 @@ private fun ComplicationProvider(
     title: org.jetbrains.compose.resources.StringResource,
     description: org.jetbrains.compose.resources.StringResource,
 ) {
-    SettingsRow(
-        headlineContent = { Text(stringResource(title)) },
-        supportingContent = { Text(stringResource(description)) },
-        leadingContent = {
-            androidx.compose.material3.Icon(
-                org.jetbrains.compose.resources
-                    .painterResource(glyph),
-                null,
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(SettingsDefaults.CardPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        androidx.compose.material3.Icon(
+            org.jetbrains.compose.resources
+                .painterResource(glyph),
+            null,
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        },
-    )
+        }
+    }
 }
 
 @Composable

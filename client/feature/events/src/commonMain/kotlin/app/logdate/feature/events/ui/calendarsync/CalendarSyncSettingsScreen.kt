@@ -4,37 +4,29 @@ package app.logdate.feature.events.ui.calendarsync
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.logdate.client.permissions.rememberCalendarPermissionState
-import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.MasterFeatureToggle
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsFeatureGroup
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
-import app.logdate.ui.common.headingText
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.events.generated.resources.Res
 import logdate.client.feature.events.generated.resources.calendar_sync_settings_activity_row_subtitle
@@ -56,10 +48,7 @@ import org.koin.compose.viewmodel.koinViewModel
  *
  * Top-level entry into the device calendar import flow. Renders a permission state
  * machine first (rationale → grant → granted), then the master toggle, then two rows
- * that drill into the per-calendar picker and the recent imports list. The runtime
- * permission flow lives at the Composable layer because it needs
- * `rememberLauncherForActivityResult`; the result is fed back into the ViewModel via
- * [CalendarSyncOverviewViewModel.setPermissionState].
+ * that drill into the per-calendar picker and the recent imports list.
  */
 @Composable
 fun CalendarSyncSettingsScreen(
@@ -103,65 +92,18 @@ fun CalendarSyncSettingsContent(
     onNavigateToActivity: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
-            ) {
-                Text(
-                    text = stringResource(Res.string.calendar_sync_settings_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
-
-                ContentSwap(
-                    targetState = uiState.permissionState,
-                    contentKey = { it == PermissionState.Granted },
-                ) { permissionState ->
-                    when (permissionState) {
-                        PermissionState.Granted -> {
-                            MasterFeatureToggle(
-                                label = stringResource(Res.string.calendar_sync_settings_master_toggle),
-                                checked = uiState.isSyncEnabled,
-                                onCheckedChange = onSyncEnabledToggled,
-                                modifier = Modifier.padding(horizontal = Spacing.lg),
-                            )
-                        }
-
-                        PermissionState.Denied,
-                        PermissionState.Unknown,
-                        -> {
-                            PermissionRequestCard(
-                                onRequestPermission = onRequestPermission,
-                                modifier = Modifier.padding(horizontal = Spacing.lg),
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        endPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
-            ) {
+    val edgePadding = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
+    SettingsScaffold(
+        title = stringResource(Res.string.calendar_sync_settings_title),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            item {
                 Presence(visible = uiState.permissionState == PermissionState.Granted) {
                     SettingsFeatureGroup(enabled = uiState.isSyncEnabled) {
                         SettingsSection(
                             title = stringResource(Res.string.calendar_sync_settings_title),
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
+                            modifier = edgePadding,
                         ) {
                             SettingsNavigationItem(
                                 title = stringResource(Res.string.calendar_sync_settings_calendars_row_title),
@@ -175,13 +117,13 @@ fun CalendarSyncSettingsContent(
                                             uiState.totalCalendarCount,
                                         )
                                     },
-                                icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
+                                icon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
                                 onClick = onNavigateToCalendars,
                             )
                             SettingsNavigationItem(
                                 title = stringResource(Res.string.calendar_sync_settings_activity_row_title),
                                 description = stringResource(Res.string.calendar_sync_settings_activity_row_subtitle),
-                                icon = { Icon(Icons.Default.History, contentDescription = null) },
+                                icon = { Icon(Icons.Rounded.History, contentDescription = null) },
                                 onClick = onNavigateToActivity,
                             )
                         }
@@ -189,77 +131,43 @@ fun CalendarSyncSettingsContent(
                 }
             }
         },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.calendar_sync_settings_title),
-                onBack = onBack,
-                modifier = modifier,
-            ) {
-                item {
-                    Text(
-                        text = stringResource(Res.string.calendar_sync_settings_description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
-                }
+    ) {
+        item {
+            Text(
+                text = stringResource(Res.string.calendar_sync_settings_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = edgePadding,
+            )
+        }
 
-                when (uiState.permissionState) {
+        item {
+            ContentSwap(
+                targetState = uiState.permissionState,
+                contentKey = { it == PermissionState.Granted },
+            ) { permissionState ->
+                when (permissionState) {
                     PermissionState.Granted -> {
-                        item {
-                            MasterFeatureToggle(
-                                label = stringResource(Res.string.calendar_sync_settings_master_toggle),
-                                checked = uiState.isSyncEnabled,
-                                onCheckedChange = onSyncEnabledToggled,
-                                modifier = Modifier.padding(horizontal = Spacing.lg),
-                            )
-                        }
-                        item {
-                            SettingsFeatureGroup(enabled = uiState.isSyncEnabled) {
-                                SettingsSection(
-                                    title = stringResource(Res.string.calendar_sync_settings_title),
-                                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                                ) {
-                                    SettingsNavigationItem(
-                                        title = stringResource(Res.string.calendar_sync_settings_calendars_row_title),
-                                        description =
-                                            if (uiState.selectedCalendarCount == 0) {
-                                                stringResource(Res.string.calendar_sync_settings_calendars_row_subtitle_none)
-                                            } else {
-                                                stringResource(
-                                                    Res.string.calendar_sync_settings_calendars_row_subtitle_some,
-                                                    uiState.selectedCalendarCount,
-                                                    uiState.totalCalendarCount,
-                                                )
-                                            },
-                                        icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
-                                        onClick = onNavigateToCalendars,
-                                    )
-                                    SettingsNavigationItem(
-                                        title = stringResource(Res.string.calendar_sync_settings_activity_row_title),
-                                        description = stringResource(Res.string.calendar_sync_settings_activity_row_subtitle),
-                                        icon = { Icon(Icons.Default.History, contentDescription = null) },
-                                        onClick = onNavigateToActivity,
-                                    )
-                                }
-                            }
-                        }
+                        MasterFeatureToggle(
+                            label = stringResource(Res.string.calendar_sync_settings_master_toggle),
+                            checked = uiState.isSyncEnabled,
+                            onCheckedChange = onSyncEnabledToggled,
+                            modifier = edgePadding,
+                        )
                     }
 
                     PermissionState.Denied,
                     PermissionState.Unknown,
                     -> {
-                        item {
-                            PermissionRequestCard(
-                                onRequestPermission = onRequestPermission,
-                                modifier = Modifier.padding(horizontal = Spacing.lg),
-                            )
-                        }
+                        PermissionRequestCard(
+                            onRequestPermission = onRequestPermission,
+                            modifier = edgePadding,
+                        )
                     }
                 }
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -267,20 +175,11 @@ private fun PermissionRequestCard(
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(Spacing.md),
+    SettingsSummaryCard(
+        modifier = modifier,
+        title = stringResource(Res.string.calendar_sync_settings_grant_title),
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            Text(
-                text = stringResource(Res.string.calendar_sync_settings_grant_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.headingText(),
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(
                 text = stringResource(Res.string.calendar_sync_settings_grant_rationale),
                 style = MaterialTheme.typography.bodyMedium,

@@ -297,9 +297,15 @@ private fun WatchNameRow(
     supporting: String,
     accent: Color,
 ) {
-    SettingsRow(
-        headlineContent = { Text(name) },
-        supportingContent = { Text(text = supporting, color = accent) },
-        leadingContent = { Icon(Icons.Rounded.Watch, contentDescription = null, tint = accent) },
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(SettingsDefaults.CardPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Icon(Icons.Rounded.Watch, contentDescription = null, tint = accent)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(name, style = MaterialTheme.typography.titleMedium)
+            Text(text = supporting, style = MaterialTheme.typography.bodyMedium, color = accent)
+        }
+    }
 }

@@ -3,8 +3,8 @@
 package app.logdate.feature.core.settings.ui.watch.v2
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Watch
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -48,10 +48,10 @@ fun WatchReadyOnPhoneCard(onClick: () -> Unit) {
             SettingsRow(
                 headlineContent = { Text(stringResource(Res.string.watch_v2_ready_card, name)) },
                 supportingContent = { Text(stringResource(Res.string.watch_v2_ready_card_description)) },
-                leadingContent = { Icon(Icons.Default.Watch, null) },
+                leadingContent = { Icon(Icons.Rounded.Watch, null) },
                 trailingContent = {
                     IconButton(onClick = model::dismiss) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.watch_v2_dismiss))
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.watch_v2_dismiss))
                     }
                 },
                 modifier =

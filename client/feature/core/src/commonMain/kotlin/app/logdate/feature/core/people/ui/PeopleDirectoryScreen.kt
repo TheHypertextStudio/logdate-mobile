@@ -4,7 +4,7 @@ package app.logdate.feature.core.people.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -106,7 +106,7 @@ fun PeopleDirectoryContent(
                     SettingsNavigationItem(
                         title = person.name,
                         description = stringResource(person.origin.labelResource()),
-                        icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                        icon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                         onClick = { onOpenPerson(person.id) },
                     )
                 }

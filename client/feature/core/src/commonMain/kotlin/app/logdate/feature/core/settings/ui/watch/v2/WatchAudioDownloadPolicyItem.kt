@@ -5,7 +5,7 @@ package app.logdate.feature.core.settings.ui.watch.v2
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -46,7 +46,7 @@ internal fun WatchAudioDownloadPolicyItem(
         description = policyLabel(policy),
         onClick = { choosing = true },
         enabled = enabled,
-        action = { Icon(Icons.Default.ExpandMore, null) },
+        action = { Icon(Icons.Rounded.ExpandMore, null) },
     )
     if (choosing) {
         AlertDialog(

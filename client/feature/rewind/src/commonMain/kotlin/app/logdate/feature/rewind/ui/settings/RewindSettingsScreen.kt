@@ -4,11 +4,8 @@ package app.logdate.feature.rewind.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -19,16 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.logdate.client.intelligence.curation.CurationConfig
-import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.MasterFeatureToggle
 import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsFeatureGroup
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSubsection
 import app.logdate.ui.common.ToggleSettingsItem
-import app.logdate.ui.common.disabledAlpha
-import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.rewind_settings_auto_generation_helper
@@ -77,7 +72,6 @@ fun RewindSettingsScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RewindSettingsContent(
     autoGenerationEnabled: Boolean,
@@ -93,89 +87,49 @@ fun RewindSettingsContent(
     onCurationStrictnessChanged: (CurationConfig.Strictness) -> Unit = {},
     onIncludeScreenshotsToggled: (Boolean) -> Unit = {},
 ) {
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            ) {
-                RewindDescription()
-                RewindGenerationSection(
-                    autoGenerationEnabled = autoGenerationEnabled,
-                    notificationsEnabled = notificationsEnabled,
-                    reflectionRepliesEnabled = reflectionRepliesEnabled,
-                    onAutoGenerationToggled = onAutoGenerationToggled,
-                    onNotificationsToggled = onNotificationsToggled,
-                    onReflectionRepliesToggled = onReflectionRepliesToggled,
-                )
-            }
-        },
-        endPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            ) {
+    val edgePadding = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
+    SettingsScaffold(
+        title = stringResource(Res.string.rewind_settings_title),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            item {
                 RewindCurationSection(
                     curationStrictness = curationStrictness,
                     includeScreenshots = includeScreenshots,
                     onCurationStrictnessChanged = onCurationStrictnessChanged,
                     onIncludeScreenshotsToggled = onIncludeScreenshotsToggled,
                     enabled = autoGenerationEnabled,
+                    modifier = edgePadding,
                 )
             }
         },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.rewind_settings_title),
-                onBack = onBack,
-                modifier = modifier,
-            ) {
-                item {
-                    RewindDescription()
-                }
+    ) {
+        item {
+            RewindDescription(modifier = edgePadding)
+        }
 
-                item {
-                    RewindGenerationSection(
-                        autoGenerationEnabled = autoGenerationEnabled,
-                        notificationsEnabled = notificationsEnabled,
-                        reflectionRepliesEnabled = reflectionRepliesEnabled,
-                        onAutoGenerationToggled = onAutoGenerationToggled,
-                        onNotificationsToggled = onNotificationsToggled,
-                        onReflectionRepliesToggled = onReflectionRepliesToggled,
-                    )
-                }
-
-                item {
-                    RewindCurationSection(
-                        curationStrictness = curationStrictness,
-                        includeScreenshots = includeScreenshots,
-                        onCurationStrictnessChanged = onCurationStrictnessChanged,
-                        onIncludeScreenshotsToggled = onIncludeScreenshotsToggled,
-                        enabled = autoGenerationEnabled,
-                    )
-                }
-            }
-        },
-    )
+        item {
+            RewindGenerationSection(
+                autoGenerationEnabled = autoGenerationEnabled,
+                notificationsEnabled = notificationsEnabled,
+                reflectionRepliesEnabled = reflectionRepliesEnabled,
+                onAutoGenerationToggled = onAutoGenerationToggled,
+                onNotificationsToggled = onNotificationsToggled,
+                onReflectionRepliesToggled = onReflectionRepliesToggled,
+                modifier = edgePadding,
+            )
+        }
+    }
 }
 
 @Composable
-private fun RewindDescription() {
+private fun RewindDescription(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(Res.string.rewind_settings_auto_generation_helper),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = Spacing.lg),
+        modifier = modifier,
     )
 }
 
@@ -187,12 +141,10 @@ private fun RewindGenerationSection(
     onAutoGenerationToggled: (Boolean) -> Unit,
     onNotificationsToggled: (Boolean) -> Unit,
     onReflectionRepliesToggled: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.lg),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         MasterFeatureToggle(
@@ -228,32 +180,19 @@ private fun RewindCurationSection(
     onCurationStrictnessChanged: (CurationConfig.Strictness) -> Unit,
     onIncludeScreenshotsToggled: (Boolean) -> Unit,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     SettingsFeatureGroup(enabled = enabled) {
         Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg),
+            modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            SettingsSubsection(
+                title = stringResource(Res.string.rewind_settings_strictness_label),
+                description = stringResource(Res.string.rewind_settings_strictness_helper),
             ) {
-                Text(
-                    text = stringResource(Res.string.rewind_settings_strictness_label),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier =
-                        Modifier
-                            .headingText()
-                            .disabledAlpha(enabled)
-                            .padding(horizontal = Spacing.lg),
-                )
                 SingleChoiceSegmentedButtonRow(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     val options =
                         listOf(
@@ -272,15 +211,6 @@ private fun RewindCurationSection(
                         }
                     }
                 }
-                Text(
-                    text = stringResource(Res.string.rewind_settings_strictness_helper),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier =
-                        Modifier
-                            .disabledAlpha(enabled)
-                            .padding(horizontal = Spacing.lg),
-                )
             }
 
             MaterialContainer {

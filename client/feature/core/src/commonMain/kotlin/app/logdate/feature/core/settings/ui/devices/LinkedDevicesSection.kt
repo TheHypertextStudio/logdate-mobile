@@ -5,7 +5,9 @@ package app.logdate.feature.core.settings.ui.devices
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -24,6 +26,8 @@ import app.logdate.client.sync.peer.devices.LinkedDevicesFailure
 import app.logdate.client.text.asString
 import app.logdate.feature.core.settings.ui.watch.WatchStatus
 import app.logdate.feature.core.settings.ui.watch.watchDeviceDescription
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.motion.ContentSwap
@@ -87,7 +91,11 @@ fun LinkedDeviceRows(
     pairedWatchStatus: WatchStatus? = null,
 ) {
     Presence(visible = state == LinkedDevicesUiState.Loading) {
-        SimpleSettingsItem(title = stringResource(Res.string.linked_devices_loading), description = null, action = {})
+        SettingsFactRow(
+            icon = Icons.Rounded.HourglassEmpty,
+            text = stringResource(Res.string.linked_devices_loading),
+            modifier = Modifier.padding(SettingsDefaults.CardPadding),
+        )
     }
     Presence(value = state as? LinkedDevicesUiState.Failed) { failed ->
         SimpleSettingsItem(title = loadFailureMessage(failed.failure), description = null) {

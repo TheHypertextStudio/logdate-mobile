@@ -88,7 +88,6 @@ fun QuotaUsageBlock(
                     text = "${quotaUsage.formattedUsed} / ${quotaUsage.formattedTotal}",
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    fontWeight = FontWeight.Bold,
                 )
 
                 LinearProgressIndicator(

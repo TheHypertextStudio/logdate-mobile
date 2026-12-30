@@ -47,6 +47,7 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsDestructiveItem
 import app.logdate.ui.common.SettingsEntityAvatar
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
@@ -416,11 +417,11 @@ private fun EmailItem(
                 onClick = onOpenEmailVerification,
             )
         } else {
-            SimpleSettingsItem(
+            SettingsFactRow(
+                icon = Icons.Rounded.Mail,
                 title = stringResource(Res.string.account_email_title),
-                description = description,
-                leadingContent = { Icon(Icons.Rounded.Mail, contentDescription = null) },
-                action = {},
+                text = description,
+                modifier = Modifier.padding(SettingsDefaults.CardPadding),
             )
         }
     }
