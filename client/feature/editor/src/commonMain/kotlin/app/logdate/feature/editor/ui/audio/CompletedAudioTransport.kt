@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -47,9 +50,11 @@ import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.pause
 import logdate.client.feature.editor.generated.resources.play
+import logdate.client.feature.editor.generated.resources.share_transcript
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -65,6 +70,8 @@ internal fun CompletedAudioTransport(
     waveformModifier: Modifier,
     compact: Boolean = false,
     trailingActionInset: Dp = 0.dp,
+    showShareTranscriptAction: Boolean = false,
+    onShareTranscriptClicked: () -> Unit = {},
 ) {
     val safeProgress = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
     val shape = IconButtonDefaults.mediumSquareShape
@@ -77,8 +84,21 @@ internal fun CompletedAudioTransport(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(end = trailingActionInset),
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Presence(visible = showShareTranscriptAction, axis = PresenceAxis.Horizontal) {
+                IconButton(
+                    onClick = onShareTranscriptClicked,
+                    modifier = Modifier.padding(start = 4.dp).size(48.dp).testTag("share_transcript_button"),
+                ) {
+                    Icon(
+                        painter = PlatformIcons.share(),
+                        contentDescription = stringResource(Res.string.share_transcript),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(horizontalArrangement = PresenceArrangement.spacedBy(4.dp)) {
                     Presence(visible = !compact, axis = PresenceAxis.Horizontal) {

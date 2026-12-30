@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,16 +26,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import app.logdate.client.media.audio.transcription.TranscriptionFailure
+import app.logdate.client.sharing.NoOpSharingLauncher
+import app.logdate.client.sharing.SharingLauncher
 import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.convert_to_text
 import logdate.client.feature.editor.generated.resources.error
+import logdate.client.feature.editor.generated.resources.share_transcript
 import logdate.client.feature.editor.generated.resources.transcribing_audio
 import logdate.client.feature.editor.generated.resources.transcription_failed_audio_kept
 import logdate.client.feature.editor.generated.resources.transcription_improving
@@ -56,7 +65,14 @@ fun AudioTranscriptionUi(
     transcriptionState: AudioUiState.TranscriptionState,
     onRequestTranscription: () -> Unit,
     modifier: Modifier = Modifier,
+    audioUri: String? = null,
+    transcriptTitle: String? = null,
+    transcriptDate: String? = null,
+    sharingLauncher: SharingLauncher = NoOpSharingLauncher,
+    onShareClicked: (() -> Unit)? = null,
 ) {
+    var shareSheetTranscript by remember { mutableStateOf<String?>(null) }
+
     // Display appropriate UI based on transcription state
     AnimatedContent(
         targetState = transcriptionState,
@@ -83,6 +99,13 @@ fun AudioTranscriptionUi(
                 TranscriptionSuccessUi(
                     text = state.text,
                     isRefining = state.isRefining,
+                    onShareClicked = {
+                        if (onShareClicked != null) {
+                            onShareClicked()
+                        } else {
+                            shareSheetTranscript = state.text
+                        }
+                    },
                 )
             }
 
@@ -93,6 +116,18 @@ fun AudioTranscriptionUi(
                 )
             }
         }
+    }
+
+    val activeTranscript = shareSheetTranscript
+    if (activeTranscript != null && activeTranscript.isNotBlank()) {
+        TranscriptShareSheet(
+            transcript = activeTranscript,
+            sharingLauncher = sharingLauncher,
+            audioUri = audioUri,
+            title = transcriptTitle,
+            date = transcriptDate,
+            onDismiss = { shareSheetTranscript = null },
+        )
     }
 }
 
@@ -182,6 +217,7 @@ private fun TranscriptionInProgressUi(modifier: Modifier = Modifier) {
 private fun TranscriptionSuccessUi(
     text: String,
     isRefining: Boolean,
+    onShareClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     FoldableBookLayout(
@@ -191,6 +227,7 @@ private fun TranscriptionSuccessUi(
             TranscriptCard(
                 text = text,
                 isRefining = isRefining,
+                onShareClicked = onShareClicked,
                 modifier = Modifier.fillMaxSize(),
             )
         },
@@ -204,6 +241,7 @@ private fun TranscriptionSuccessUi(
             TranscriptCard(
                 text = text,
                 isRefining = isRefining,
+                onShareClicked = onShareClicked,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
@@ -215,6 +253,7 @@ private fun TranscriptionSuccessUi(
 private fun TranscriptCard(
     text: String,
     isRefining: Boolean,
+    onShareClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     OutlinedCard(
@@ -224,24 +263,48 @@ private fun TranscriptCard(
                 .widthIn(max = 720.dp)
                 .padding(Spacing.sm),
     ) {
-        AnimatedContent(
-            targetState = text,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            modifier = Modifier.padding(Spacing.md),
-            label = "transcript-refinement",
-        ) { current ->
-            Text(
-                text = current,
-                style = MaterialTheme.typography.bodyMedium,
-                color =
-                    if (isRefining) {
-                        // Soften while refinement is still rewriting parts of the
-                        // text, telegraphing upcoming change without a spinner.
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-            )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            AnimatedContent(
+                targetState = text,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                modifier = Modifier.padding(start = Spacing.md, top = Spacing.md, end = Spacing.md, bottom = Spacing.xs),
+                label = "transcript-refinement",
+            ) { current ->
+                Text(
+                    text = current,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color =
+                        if (isRefining) {
+                            // Soften while refinement is still rewriting parts of the
+                            // text, telegraphing upcoming change without a spinner.
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                )
+            }
+            Presence(visible = text.isNotBlank()) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(
+                        onClick = onShareClicked,
+                        modifier = Modifier.size(48.dp).testTag("transcription_share_button"),
+                    ) {
+                        Icon(
+                            painter = PlatformIcons.share(),
+                            contentDescription = stringResource(Res.string.share_transcript),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
     }
 }
