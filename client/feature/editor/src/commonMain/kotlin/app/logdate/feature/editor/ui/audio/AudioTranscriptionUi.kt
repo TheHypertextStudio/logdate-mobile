@@ -34,8 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import app.logdate.client.sharing.NoOpSharingLauncher
-import app.logdate.client.sharing.SharingLauncher
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.platform.PlatformIcons
@@ -65,13 +63,9 @@ fun AudioTranscriptionUi(
     transcriptionState: AudioUiState.TranscriptionState,
     onRequestTranscription: () -> Unit,
     modifier: Modifier = Modifier,
-    audioUri: String? = null,
-    transcriptTitle: String? = null,
-    transcriptDate: String? = null,
-    sharingLauncher: SharingLauncher = NoOpSharingLauncher,
-    onShareClicked: (() -> Unit)? = null,
+    transcriptSharing: TranscriptSharing = TranscriptSharing(),
 ) {
-    var shareSheetTranscript by remember { mutableStateOf<String?>(null) }
+    var shareSheetTranscript by remember { mutableStateOf<ShareableTranscript?>(null) }
 
     // Display appropriate UI based on transcription state
     AnimatedContent(
@@ -100,10 +94,17 @@ fun AudioTranscriptionUi(
                     text = state.text,
                     isRefining = state.isRefining,
                     onShareClicked = {
+                        val onShareClicked = transcriptSharing.onShareClicked
                         if (onShareClicked != null) {
                             onShareClicked()
                         } else {
-                            shareSheetTranscript = state.text
+                            shareSheetTranscript =
+                                ShareableTranscript.fromPlainText(
+                                    text = state.text,
+                                    title = transcriptSharing.title,
+                                    date = transcriptSharing.date,
+                                    audioUri = transcriptSharing.audioUri,
+                                )
                         }
                     },
                 )
@@ -119,13 +120,10 @@ fun AudioTranscriptionUi(
     }
 
     val activeTranscript = shareSheetTranscript
-    if (activeTranscript != null && activeTranscript.isNotBlank()) {
+    if (activeTranscript != null && activeTranscript.hasContent) {
         TranscriptShareSheet(
             transcript = activeTranscript,
-            sharingLauncher = sharingLauncher,
-            audioUri = audioUri,
-            title = transcriptTitle,
-            date = transcriptDate,
+            sharingLauncher = transcriptSharing.launcher,
             onDismiss = { shareSheetTranscript = null },
         )
     }

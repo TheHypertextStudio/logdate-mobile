@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.client.sharing.NoOpSharingLauncher
 import app.logdate.client.sharing.SharingLauncher
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.headingText
@@ -63,18 +64,26 @@ import logdate.client.feature.editor.generated.resources.share_transcript_sheet_
 import org.jetbrains.compose.resources.stringResource
 
 /**
+ * Bundles the recording context and share launcher needed by transcript UI surfaces.
+ */
+data class TranscriptSharing(
+    val audioUri: String? = null,
+    val title: String? = null,
+    val date: String? = null,
+    val launcher: SharingLauncher = NoOpSharingLauncher,
+    val onShareClicked: (() -> Unit)? = null,
+)
+
+/**
  * Modal bottom sheet presenting Google-Recorder-style sharing actions for a voice recording's
  * transcript and optional audio file.
  */
 @Composable
 fun TranscriptShareSheet(
-    transcript: String,
+    transcript: ShareableTranscript,
     sharingLauncher: SharingLauncher,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    audioUri: String? = null,
-    title: String? = null,
-    date: String? = null,
     onCopied: () -> Unit = {},
 ) {
     val sheetState =
@@ -91,9 +100,6 @@ fun TranscriptShareSheet(
             transcript = transcript,
             sharingLauncher = sharingLauncher,
             onDismiss = onDismiss,
-            audioUri = audioUri,
-            title = title,
-            date = date,
             onCopied = onCopied,
         )
     }
@@ -104,41 +110,32 @@ fun TranscriptShareSheet(
  */
 @Composable
 internal fun TranscriptShareSheetContent(
-    transcript: String,
+    transcript: ShareableTranscript,
     sharingLauncher: SharingLauncher,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    audioUri: String? = null,
-    title: String? = null,
-    date: String? = null,
     onCopied: () -> Unit = {},
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    var copied by remember(transcript, title, date) { mutableStateOf(false) }
+    var copied by remember(transcript) { mutableStateOf(false) }
 
     val formattedTranscript =
-        remember(transcript, title, date) {
-            TranscriptShareFormatter.format(
-                transcript = transcript,
-                title = title,
-                date = date,
-            )
+        remember(transcript) {
+            TranscriptShareFormatter.format(transcript)
         }
     val previewBody =
         remember(transcript) {
-            TranscriptShareFormatter.format(transcript = transcript).orEmpty()
+            TranscriptShareFormatter.formatBody(transcript)
         }
     val metadataLine =
-        remember(title, date) {
-            listOfNotNull(
-                title?.trim()?.takeIf(String::isNotEmpty),
-                date?.trim()?.takeIf(String::isNotEmpty),
-            ).joinToString(separator = " \u00B7 ")
+        remember(transcript) {
+            TranscriptShareFormatter.formatMetadata(transcript)
         }
-    val shareableAudioUri = audioUri?.trim()?.takeIf { it.isNotEmpty() && sharingLauncher.canShareMedia }
+    val shareableAudioUri =
+        transcript.audioUri?.trim()?.takeIf { it.isNotEmpty() && sharingLauncher.canShareMedia }
     val chooserTitle = stringResource(Res.string.share_transcript_sheet_title)
-    val shareTitle = title?.trim()?.takeIf(String::isNotEmpty)
+    val shareTitle = transcript.title?.trim()?.takeIf(String::isNotEmpty)
 
     Column(
         modifier =
@@ -156,7 +153,7 @@ internal fun TranscriptShareSheetContent(
             modifier = Modifier.headingText(),
         )
 
-        Presence(value = previewBody.takeIf(String::isNotEmpty)) { body ->
+        Presence(value = previewBody) { body ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -166,7 +163,7 @@ internal fun TranscriptShareSheetContent(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = PresenceArrangement.spacedBy(6.dp),
                 ) {
-                    Presence(value = metadataLine.takeIf(String::isNotEmpty)) { meta ->
+                    Presence(value = metadataLine) { meta ->
                         Text(
                             text = meta,
                             style = MaterialTheme.typography.labelMedium,

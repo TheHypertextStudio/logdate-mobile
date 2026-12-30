@@ -40,8 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.client.media.audio.transcription.TimedTranscript
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
-import app.logdate.client.sharing.NoOpSharingLauncher
-import app.logdate.client.sharing.SharingLauncher
 import app.logdate.feature.editor.ui.LocalSharedTransitionScope
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.ui.common.MarkdownText
@@ -82,11 +80,11 @@ fun AudioBlockContent(
     availableHeight: Dp = Dp.Infinity,
     cornerRadius: Dp = 32.dp,
     trailingActionInset: Dp = 0.dp,
-    audioUri: String? = block.uri,
-    transcriptTitle: String? = block.caption.takeIf { it.isNotBlank() },
-    transcriptDate: String? = null,
-    sharingLauncher: SharingLauncher = NoOpSharingLauncher,
-    onShareTranscriptClicked: (() -> Unit)? = null,
+    transcriptSharing: TranscriptSharing =
+        TranscriptSharing(
+            audioUri = block.uri,
+            title = block.caption.takeIf { it.isNotBlank() },
+        ),
 ) {
     val sharedScope = LocalSharedTransitionScope.current
     val content: @Composable SharedTransitionScope.() -> Unit = {
@@ -124,11 +122,7 @@ fun AudioBlockContent(
                         transcriptHeightLimit = transcriptHeightLimit,
                         trailingActionInset = trailingActionInset,
                         transcriptRadius = cornerRadius,
-                        audioUri = audioUri,
-                        transcriptTitle = transcriptTitle,
-                        transcriptDate = transcriptDate,
-                        sharingLauncher = sharingLauncher,
-                        onShareTranscriptClicked = onShareTranscriptClicked,
+                        transcriptSharing = transcriptSharing,
                     )
                 } else {
                     CollapsedAudioContent(
@@ -228,21 +222,29 @@ private fun ExpandedAudioContent(
     transcriptHeightLimit: Dp,
     trailingActionInset: Dp,
     transcriptRadius: Dp,
-    audioUri: String?,
-    transcriptTitle: String?,
-    transcriptDate: String?,
-    sharingLauncher: SharingLauncher,
-    onShareTranscriptClicked: (() -> Unit)?,
+    transcriptSharing: TranscriptSharing,
 ) {
     var showShareSheet by remember(block.id) { mutableStateOf(false) }
     val utterances = timedTranscript?.utterances.orEmpty().filter { it.text.isNotBlank() }
     val shareableTranscript =
-        if (utterances.isNotEmpty()) {
-            utterances.joinToString("\n\n") { it.text }
-        } else {
-            block.transcription
+        remember(utterances, timedTranscript, block.transcription, transcriptSharing) {
+            if (utterances.isNotEmpty() && timedTranscript != null) {
+                ShareableTranscript.fromTimedTranscript(
+                    transcript = timedTranscript,
+                    title = transcriptSharing.title,
+                    date = transcriptSharing.date,
+                    audioUri = transcriptSharing.audioUri,
+                )
+            } else {
+                ShareableTranscript.fromPlainText(
+                    text = block.transcription,
+                    title = transcriptSharing.title,
+                    date = transcriptSharing.date,
+                    audioUri = transcriptSharing.audioUri,
+                )
+            }
         }
-    val hasTranscript = shareableTranscript.isNotBlank()
+    val hasTranscript = shareableTranscript.hasContent
     val hasOutputChoice =
         outputSelection
             ?.devices
@@ -374,8 +376,9 @@ private fun ExpandedAudioContent(
                 trailingActionInset = if (hasTranscript) 0.dp else trailingActionInset,
                 showShareTranscriptAction = hasTranscript,
                 onShareTranscriptClicked = {
-                    if (onShareTranscriptClicked != null) {
-                        onShareTranscriptClicked()
+                    val onShareClicked = transcriptSharing.onShareClicked
+                    if (onShareClicked != null) {
+                        onShareClicked()
                     } else {
                         showShareSheet = true
                     }
@@ -387,10 +390,7 @@ private fun ExpandedAudioContent(
     if (showShareSheet && hasTranscript) {
         TranscriptShareSheet(
             transcript = shareableTranscript,
-            sharingLauncher = sharingLauncher,
-            audioUri = audioUri,
-            title = transcriptTitle,
-            date = transcriptDate,
+            sharingLauncher = transcriptSharing.launcher,
             onDismiss = { showShareSheet = false },
         )
     }
