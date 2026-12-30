@@ -39,7 +39,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.logdate.client.sharing.NoOpSharingLauncher
 import app.logdate.client.sharing.SharingLauncher
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.headingText
@@ -62,17 +61,6 @@ import logdate.client.feature.editor.generated.resources.share_transcript_option
 import logdate.client.feature.editor.generated.resources.share_transcript_option_description
 import logdate.client.feature.editor.generated.resources.share_transcript_sheet_title
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * Bundles the recording context and share launcher needed by transcript UI surfaces.
- */
-data class TranscriptSharing(
-    val audioUri: String? = null,
-    val title: String? = null,
-    val date: String? = null,
-    val launcher: SharingLauncher = NoOpSharingLauncher,
-    val onShareClicked: (() -> Unit)? = null,
-)
 
 /**
  * Modal bottom sheet presenting Google-Recorder-style sharing actions for a voice recording's
@@ -122,15 +110,15 @@ internal fun TranscriptShareSheetContent(
 
     val formattedTranscript =
         remember(transcript) {
-            TranscriptShareFormatter.format(transcript)
+            transcript.formatForSharing()
         }
     val previewBody =
         remember(transcript) {
-            TranscriptShareFormatter.formatBody(transcript)
+            transcript.formatBody()
         }
     val metadataLine =
         remember(transcript) {
-            TranscriptShareFormatter.formatMetadata(transcript)
+            transcript.formatMetadata()
         }
     val shareableAudioUri =
         transcript.audioUri?.trim()?.takeIf { it.isNotEmpty() && sharingLauncher.canShareMedia }
