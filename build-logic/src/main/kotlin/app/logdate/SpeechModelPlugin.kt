@@ -73,7 +73,11 @@ abstract class DownloadSpeechModelTask : DefaultTask() {
 class SpeechModelPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val extension = project.extensions.create("speechModels", SpeechModelExtension::class.java)
-        extension.models.convention(DEFAULT_MODELS)
+        extension.models.convention(
+            project.provider {
+                SpeechModelCatalogLoader.loadFromProject(project.rootProject.projectDir).bundledAndroidModels()
+            },
+        )
 
         val outputDir = project.layout.buildDirectory.dir("generated/speech-assets")
 
@@ -110,30 +114,5 @@ class SpeechModelPlugin : Plugin<Project> {
                 )
             }
         }
-    }
-
-    companion object {
-        private const val SHERPA_RELEASES = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
-
-        internal val DEFAULT_MODELS =
-            listOf(
-                SpeechModel(
-                    url = "$SHERPA_RELEASES/asr-models/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2",
-                    assetName = "sherpa-onnx-stt-en-kroko.zip",
-                    sha256 = "c8676e5ff9ac2a85296e53ee0fd4d5fb1db6770e7a7647166eeafe349ade6834",
-                    excludePatterns =
-                        listOf(
-                            ".wav",
-                            ".sh",
-                            "README.md",
-                            ".gitattributes",
-                        ),
-                ),
-                SpeechModel(
-                    url = "$SHERPA_RELEASES/asr-models/silero_vad.onnx",
-                    assetName = "silero-vad.zip",
-                    sha256 = "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
-                ),
-            )
     }
 }

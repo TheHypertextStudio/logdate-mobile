@@ -8,7 +8,7 @@ import java.util.zip.ZipFile
 /**
  * Verifies that debug and release Android App Bundles include the install-time
  * speech recognition dynamic feature, its native libraries, and the exact model
- * archives configured by [SpeechModelPlugin.DEFAULT_MODELS].
+ * archives configured by `config/speech/models.json`.
  */
 class SpeechBundleVerificationPlugin : Plugin<Project> {
     override fun apply(project: Project) {
@@ -25,20 +25,33 @@ class SpeechBundleVerificationPlugin : Plugin<Project> {
     ) = project.tasks.register("verifySpeechRecognition${variantName.replaceFirstChar(Char::uppercase)}Bundle") {
         val bundleTaskName = "bundle${variantName.replaceFirstChar(Char::uppercase)}"
         val bundleFile = project.layout.buildDirectory.file("outputs/bundle/$variantName/android-main-$variantName.aab")
+        val catalogFile =
+            project.rootProject.layout.projectDirectory
+                .file(SpeechModelCatalogLoader.CATALOG_RELATIVE_PATH)
         group = "verification"
         description = "Verifies that the $variantName app bundle contains the install-time speech engine."
         dependsOn(bundleTaskName)
         inputs.file(bundleFile)
+        inputs.file(catalogFile)
 
         doLast {
-            verifySpeechRecognitionBundle(bundleFile.get().asFile)
+            val requiredAssets =
+                SpeechModelCatalogLoader
+                    .load(catalogFile.asFile)
+                    .bundledAndroidModels()
+                    .map { it.assetName }
+            verifySpeechRecognitionBundle(bundleFile.get().asFile, requiredAssets)
         }
     }
 }
 
 internal fun verifySpeechRecognitionBundle(
     artifact: File,
-    requiredAssetNames: List<String> = SpeechModelPlugin.DEFAULT_MODELS.map { it.assetName },
+    requiredAssetNames: List<String> =
+        SpeechModelCatalogLoader
+            .loadFromProject(File("."))
+            .bundledAndroidModels()
+            .map { it.assetName },
 ) {
     check(artifact.isFile) { "Android App Bundle not found: ${artifact.absolutePath}" }
 
