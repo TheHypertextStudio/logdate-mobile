@@ -4,11 +4,11 @@ package app.logdate.feature.core.settings.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Feedback
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Feedback
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -128,14 +128,14 @@ fun AdvancedSettingsContent(
                     SettingsNavigationItem(
                         title = stringResource(Res.string.developer_tools),
                         description = stringResource(Res.string.developer_tools_description),
-                        icon = { Icon(Icons.Outlined.Code, contentDescription = null) },
+                        icon = { Icon(Icons.Rounded.Code, contentDescription = null) },
                         onClick = onNavigateToDeveloperTools,
                     )
                 }
                 Presence(visible = developerModeEnabled) {
                     SettingsRow(
                         headlineContent = { Text(stringResource(Res.string.hide_developer_mode)) },
-                        leadingContent = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
+                        leadingContent = { Icon(Icons.Rounded.VisibilityOff, contentDescription = null) },
                         modifier =
                             Modifier.clickableButton {
                                 versionTaps = 0
@@ -146,7 +146,7 @@ fun AdvancedSettingsContent(
                 SettingsNavigationItem(
                     title = stringResource(Res.string.labs_settings_title),
                     description = stringResource(Res.string.labs_settings_description),
-                    icon = { Icon(Icons.Outlined.Science, contentDescription = null) },
+                    icon = { Icon(Icons.Rounded.Science, contentDescription = null) },
                     onClick = onNavigateToLabs,
                 )
                 Presence(visible = developerModeSaveFailed) {
@@ -167,7 +167,7 @@ fun AdvancedSettingsContent(
                 SettingsNavigationItem(
                     title = stringResource(Res.string.feedback_send_title),
                     description = stringResource(Res.string.feedback_send_description),
-                    icon = { Icon(Icons.Outlined.Feedback, contentDescription = null) },
+                    icon = { Icon(Icons.Rounded.Feedback, contentDescription = null) },
                     onClick = onSendFeedback,
                 )
             }
@@ -248,7 +248,7 @@ private fun AppUpdateSection(
         SettingsNavigationItem(
             title = actionLabel,
             description = statusMessage ?: stringResource(Res.string.app_updates_description),
-            icon = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.SystemUpdate, contentDescription = null) },
             onClick = {
                 if (appUpdateUiState.status == AppUpdateStatus.Downloaded) onCompleteAppUpdate() else onCheckForAppUpdates()
             },

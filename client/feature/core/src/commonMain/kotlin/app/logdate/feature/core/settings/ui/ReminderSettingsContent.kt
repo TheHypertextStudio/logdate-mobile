@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -21,10 +22,11 @@ import androidx.compose.ui.platform.testTag
 import app.logdate.client.domain.reminders.ReminderPreferencesState
 import app.logdate.ui.common.MasterFeatureToggle
 import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsFeatureGroup
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
-import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -160,11 +162,11 @@ private fun ReminderAvailabilityRow(
                 onClickLabel = stringResource(shownFix),
             )
         } else {
-            SimpleSettingsItem(
+            SettingsFactRow(
+                icon = Icons.Rounded.Info,
                 title = stringResource(title),
-                description = stringResource(body),
-                onClick = null,
-                action = {},
+                text = stringResource(body),
+                modifier = Modifier.padding(SettingsDefaults.CardPadding),
             )
         }
     }

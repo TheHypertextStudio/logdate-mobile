@@ -3,7 +3,7 @@
 package app.logdate.feature.core.settings.ui.watch
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Watch
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -54,7 +54,7 @@ internal fun WatchDeviceRow(
     onClick: () -> Unit,
     deviceName: String? = null,
     overline: String? = null,
-    icon: @Composable () -> Unit = { Icon(Icons.Default.Watch, contentDescription = null) },
+    icon: @Composable () -> Unit = { Icon(Icons.Rounded.Watch, contentDescription = null) },
 ) {
     SettingsNavigationItem(
         title = deviceName ?: stringResource(Res.string.watch_settings),

@@ -1,4 +1,5 @@
 plugins {
+    id("app.logdate.settings-ui")
     alias(libs.plugins.app.logdate.compose.feature)
 }
 
@@ -38,6 +39,11 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.androidx.datastore.preferences)
+        }
+        val desktopTest = getByName("desktopTest")
+        desktopTest.dependencies {
+            implementation(libs.compose.ui.test)
+            implementation(libs.compose.desktop)
         }
         androidMain.dependencies {
             implementation(libs.compose.ui.tooling.preview)

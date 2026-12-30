@@ -11,15 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudQueue
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.rounded.CloudQueue
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -31,6 +29,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.headingText
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
@@ -82,27 +81,27 @@ fun CustomServerInfoBottomSheet(
             )
 
             ServerInfoSection(
-                icon = Icons.Default.Info,
+                icon = Icons.Rounded.Info,
                 title = stringResource(Res.string.custom_server_info_intro_title),
                 body = stringResource(Res.string.custom_server_info_intro_body),
             )
             ServerInfoSection(
-                icon = Icons.Default.Dns,
+                icon = Icons.Rounded.Dns,
                 title = stringResource(Res.string.custom_server_info_changes_title),
                 body = stringResource(Res.string.custom_server_info_changes_body),
             )
             ServerInfoSection(
-                icon = Icons.Default.CloudQueue,
+                icon = Icons.Rounded.CloudQueue,
                 title = stringResource(Res.string.custom_server_info_missing_title),
                 body = stringResource(Res.string.custom_server_info_missing_body),
             )
             ServerInfoSection(
-                icon = Icons.Default.Storage,
+                icon = Icons.Rounded.Storage,
                 title = stringResource(Res.string.custom_server_info_what_stays_local_title),
                 body = stringResource(Res.string.custom_server_info_what_stays_local_body),
             )
             ServerInfoSection(
-                icon = Icons.Default.Link,
+                icon = Icons.Rounded.Link,
                 title = stringResource(Res.string.custom_server_info_url_title),
                 body = stringResource(Res.string.custom_server_info_url_body),
             )
@@ -132,15 +131,11 @@ private fun ServerInfoSection(
     title: String,
     body: String,
 ) {
-    Card(
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ),
+    SettingsSummaryCard(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(Spacing.md),
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.Top,
         ) {

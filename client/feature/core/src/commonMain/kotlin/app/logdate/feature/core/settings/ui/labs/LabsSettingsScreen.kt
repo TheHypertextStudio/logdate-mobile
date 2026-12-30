@@ -2,19 +2,15 @@
 
 package app.logdate.feature.core.settings.ui.labs
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.LogdatePreferencesDataSource
 import app.logdate.client.datastore.featureflags.FeatureFlag
@@ -25,15 +21,14 @@ import app.logdate.feature.core.activity.detail
 import app.logdate.feature.core.activity.rememberPhoneActivityLink
 import app.logdate.feature.core.settings.ui.PlacesBetaSettingsItem
 import app.logdate.feature.core.settings.ui.PlacesBetaSettingsViewModel
-import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
-import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
-import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.labs_activity_awareness_description
 import logdate.client.feature.core.generated.resources.labs_activity_awareness_title
@@ -50,10 +45,6 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Labs: switches for features that have not launched, for testing them in a release build.
- *
- * The Settings overview has no row for it; the About page always shows a Labs row that opens it.
- * Public betas such as Places are listed for everyone. The internal previews below them appear only
- * in developer mode, which tapping the version on the About page seven times turns on.
  */
 @Composable
 fun LabsSettingsScreen(
@@ -88,75 +79,33 @@ fun LabsSettingsContent(
     developerModeEnabled: Boolean = false,
     betaSettingsContent: (@Composable () -> Unit)? = null,
 ) {
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Text(
-                    text = stringResource(Res.string.labs_settings_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.headingText().padding(horizontal = Spacing.lg),
-                )
-                LabsIntro(modifier = Modifier.padding(horizontal = Spacing.lg))
-            }
-        },
-        endPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-            ) {
+    val edgePadding = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
+    SettingsScaffold(
+        title = stringResource(Res.string.labs_settings_title),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            item {
                 LabsFlagsSection(
                     uiState = uiState,
                     developerModeEnabled = developerModeEnabled,
                     betaSettingsContent = betaSettingsContent,
                     onSetEnabled = onSetEnabled,
                     activityLink = activityLink,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    modifier = edgePadding,
                 )
             }
         },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.labs_settings_title),
-                onBack = onBack,
-            ) {
-                item {
-                    LabsIntro(modifier = Modifier.padding(horizontal = Spacing.lg))
-                }
-                item {
-                    LabsFlagsSection(
-                        uiState = uiState,
-                        developerModeEnabled = developerModeEnabled,
-                        betaSettingsContent = betaSettingsContent,
-                        onSetEnabled = onSetEnabled,
-                        activityLink = activityLink,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
-                }
-            }
-        },
-    )
-}
-
-@Composable
-private fun LabsIntro(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(Res.string.labs_intro),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-    )
+    ) {
+        item {
+            Text(
+                text = stringResource(Res.string.labs_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = edgePadding,
+            )
+        }
+    }
 }
 
 @Composable
@@ -215,13 +164,24 @@ private fun PhoneActivitySettingsRows(
             else -> Res.string.phone_activity_link to link.onLink
         }
     Presence(visible = shown) {
-        SimpleSettingsItem(
-            title = stringResource(title),
-            description = stringResource(link.state.detail() ?: Res.string.labs_activity_awareness_description),
-            enabled = !link.state.busy,
-            onClick = action,
-            action = {},
-        )
+        ContentSwap(targetState = action, contentKey = { it == null }) { shownAction ->
+            if (shownAction == null) {
+                SettingsFactRow(
+                    icon = Icons.Rounded.Info,
+                    title = stringResource(title),
+                    text = stringResource(link.state.detail() ?: Res.string.labs_activity_awareness_description),
+                    modifier = Modifier.padding(SettingsDefaults.CardPadding),
+                )
+            } else {
+                SimpleSettingsItem(
+                    title = stringResource(title),
+                    description = stringResource(link.state.detail() ?: Res.string.labs_activity_awareness_description),
+                    enabled = !link.state.busy,
+                    onClick = shownAction,
+                    action = {},
+                )
+            }
+        }
     }
     Presence(visible = shown && link.optedIn && !unlink && !link.state.busy) {
         SimpleSettingsItem(

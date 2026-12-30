@@ -2,8 +2,10 @@
 
 package app.logdate.feature.core.settings.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.HourglassEmpty
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,8 +16,9 @@ import androidx.compose.ui.semantics.semantics
 import app.logdate.client.datastore.EntryStartMode
 import app.logdate.ui.common.LocalSettingsEnabled
 import app.logdate.ui.common.SettingsChoiceItem
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsSection
-import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -39,47 +42,42 @@ internal fun DefaultCaptureModeSettingsSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
-        SettingsSection(title = stringResource(Res.string.capture_default_title)) {
-            Presence(visible = state == DefaultCaptureModeState.Loading) {
-                SimpleSettingsItem(
-                    title =
-                        stringResource(
-                            Res.string.capture_default_loading,
-                        ),
-                    description = null,
-                    action = {
-                    },
-                )
-            }
-            Presence(visible = state == DefaultCaptureModeState.Unavailable) {
-                SimpleSettingsItem(
-                    title =
-                        stringResource(
-                            Res.string.capture_default_unavailable,
-                        ),
-                    description = null,
-                    action = {
-                    },
-                )
-            }
-            // Each choice is its own row in the section, so the section keeps spacing them.
-            EntryStartMode.entries.forEach { mode ->
-                Presence(value = state as? DefaultCaptureModeState.Ready) { ready ->
-                    SettingsChoiceItem(
-                        title =
-                            stringResource(
-                                when (mode) {
-                                    EntryStartMode.TEXT -> Res.string.capture_default_text
-                                    EntryStartMode.HANDWRITING -> Res.string.capture_default_handwriting
-                                    EntryStartMode.CAMERA -> Res.string.capture_default_camera
-                                    EntryStartMode.AUDIO -> Res.string.capture_default_audio
-                                    EntryStartMode.GALLERY -> Res.string.capture_default_gallery
-                                },
-                            ),
-                        selected = mode == ready.mode,
-                        onClick = { onSelect(mode) },
-                        enabled = LocalSettingsEnabled.current && !ready.saving,
+        ContentSwap(targetState = state, contentKey = { it::class }) { shownState ->
+            when (shownState) {
+                DefaultCaptureModeState.Loading -> {
+                    SettingsFactRow(
+                        icon = Icons.Rounded.HourglassEmpty,
+                        text = stringResource(Res.string.capture_default_loading),
                     )
+                }
+
+                DefaultCaptureModeState.Unavailable -> {
+                    SettingsFactRow(
+                        icon = Icons.Rounded.Info,
+                        text = stringResource(Res.string.capture_default_unavailable),
+                    )
+                }
+
+                is DefaultCaptureModeState.Ready -> {
+                    SettingsSection(title = stringResource(Res.string.capture_default_title)) {
+                        EntryStartMode.entries.forEach { mode ->
+                            SettingsChoiceItem(
+                                title =
+                                    stringResource(
+                                        when (mode) {
+                                            EntryStartMode.TEXT -> Res.string.capture_default_text
+                                            EntryStartMode.HANDWRITING -> Res.string.capture_default_handwriting
+                                            EntryStartMode.CAMERA -> Res.string.capture_default_camera
+                                            EntryStartMode.AUDIO -> Res.string.capture_default_audio
+                                            EntryStartMode.GALLERY -> Res.string.capture_default_gallery
+                                        },
+                                    ),
+                                selected = mode == shownState.mode,
+                                onClick = { onSelect(mode) },
+                                enabled = LocalSettingsEnabled.current && !shownState.saving,
+                            )
+                        }
+                    }
                 }
             }
         }

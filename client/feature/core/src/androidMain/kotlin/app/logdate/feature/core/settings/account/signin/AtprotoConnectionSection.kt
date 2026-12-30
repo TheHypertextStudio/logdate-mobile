@@ -3,6 +3,8 @@
 package app.logdate.feature.core.settings.account.signin
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -11,6 +13,8 @@ import app.logdate.client.repository.account.AccountConnectionProblem
 import app.logdate.client.repository.account.AccountConnectionState
 import app.logdate.feature.core.settings.ui.dialogs.DangerConfirmationDialog
 import app.logdate.shared.model.AtprotoConnectionState
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.motion.Presence
@@ -70,7 +74,13 @@ fun AtprotoConnectionSection(
             )
 
     SettingsSection(title = stringResource(R.string.account_connection_title), modifier = Modifier.padding(horizontal = Spacing.lg)) {
-        SimpleSettingsItem(title = statusTitle, description = connectionDescription(state), action = {})
+        val statusDescription = connectionDescription(state)
+        SettingsFactRow(
+            icon = Icons.Rounded.Info,
+            title = statusTitle.takeIf { statusDescription != null },
+            text = statusDescription ?: statusTitle,
+            modifier = Modifier.padding(SettingsDefaults.CardPadding),
+        )
         Presence(visible = snapshot != null) {
             SimpleSettingsItem(
                 title = stringResource(actionTitle),

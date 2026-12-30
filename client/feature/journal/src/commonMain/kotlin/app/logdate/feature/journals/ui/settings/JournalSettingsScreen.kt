@@ -1,10 +1,9 @@
-@file:Suppress("ktlint:standard:function-naming", "ktlint:standard:no-wildcard-imports")
-@file:OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:Suppress("ktlint:standard:function-naming")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.journals.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
@@ -19,30 +18,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,12 +43,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.adaptive.FoldableBookLayout
-import app.logdate.ui.common.applyScreenStyles
+import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
@@ -71,7 +59,6 @@ import logdate.client.feature.journal.generated.resources.journal_delete_action
 import logdate.client.feature.journal.generated.resources.journal_delete_permanent_description
 import logdate.client.feature.journal.generated.resources.journal_settings_title
 import logdate.client.feature.journal.generated.resources.save_changes
-import logdate.client.ui.generated.resources.common_back
 import logdate.client.ui.generated.resources.common_cancel
 import logdate.client.ui.generated.resources.common_delete
 import org.jetbrains.compose.resources.stringResource
@@ -81,9 +68,7 @@ import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
  * A settings screen that allows a user to change various properties of a journal.
- * Implements scroll behavior that adapts the top app bar to the scroll state.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JournalSettingsScreen(
     journalId: Uuid,
@@ -91,7 +76,7 @@ fun JournalSettingsScreen(
     onJournalDeleted: () -> Unit = {},
     viewModel: JournalSettingsViewModel = koinViewModel(),
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     var openDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(journalId) {
@@ -117,7 +102,6 @@ fun JournalSettingsScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JournalSettingsScreenContent(
     uiState: JournalSettingsUiState,
@@ -132,120 +116,52 @@ fun JournalSettingsScreenContent(
     onConfirmDelete: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
-
     ContentSwap(
         targetState = uiState,
         contentKey = { it::class },
     ) { state ->
         when (state) {
             is JournalSettingsUiState.Unknown -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
+                SettingsScaffold(
+                    title = stringResource(Res.string.journal_settings_title),
+                    onBack = onGoBack,
+                    modifier = modifier,
                 ) {
-                    LoadingIndicator(Modifier.loadingDescription())
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.xl),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            LoadingIndicator(Modifier.loadingDescription())
+                        }
+                    }
                 }
             }
 
             is JournalSettingsUiState.Loaded -> {
-                Scaffold(
-                    topBar = {
-                        TopAppBar(
-                            title = { Text(stringResource(Res.string.journal_settings_title), modifier = Modifier.headingText()) },
-                            navigationIcon = {
-                                IconButton(onClick = onGoBack) {
-                                    Icon(
-                                        Icons.AutoMirrored.Default.ArrowBack,
-                                        contentDescription = stringResource(UiRes.string.common_back),
-                                    )
-                                }
-                            },
-                            actions = {
-                                // Show save button with attractive animation when there are unsaved changes
-                                val visibilityState =
-                                    remember(state.hasUnsavedChanges) {
-                                        MutableTransitionState(!state.hasUnsavedChanges).apply {
-                                            targetState = state.hasUnsavedChanges
-                                        }
-                                    }
-
-                                AnimatedVisibility(
-                                    visibleState = visibilityState,
-                                    enter =
-                                        fadeIn(
-                                            animationSpec = tween(150, easing = FastOutSlowInEasing),
-                                        ) +
-                                            scaleIn(
-                                                initialScale = 0.8f,
-                                                animationSpec =
-                                                    spring(
-                                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                        stiffness = Spring.StiffnessLow,
-                                                    ),
-                                            ),
-                                    exit =
-                                        scaleOut(
-                                            targetScale = 0.8f,
-                                            animationSpec = tween(100),
-                                        ) +
-                                            fadeOut(
-                                                animationSpec = tween(100),
-                                            ),
-                                ) {
-                                    // Use an IconButton for a cleaner, more compact appearance
-                                    IconButton(
-                                        onClick = onSaveChanges,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Save,
-                                            contentDescription = stringResource(Res.string.save_changes),
-                                        )
-                                    }
-                                }
-                            },
-                            scrollBehavior = scrollBehavior,
+                SettingsScaffold(
+                    title = stringResource(Res.string.journal_settings_title),
+                    onBack = onGoBack,
+                    modifier = modifier,
+                    actions = {
+                        SaveChangesAction(
+                            visible = state.hasUnsavedChanges,
+                            onSaveChanges = onSaveChanges,
                         )
                     },
-                    modifier =
-                        modifier
-                            .applyScreenStyles()
-                            .nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentWindowInsets = WindowInsets.navigationBars,
-                ) { paddingValues ->
-                    FoldableBookLayout(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(paddingValues),
-                        minPaneWidth = 320.dp,
-                        startPane = {
-                            JournalSettingsOverviewPane(
-                                uiState = state,
-                                onShareJournal = onShareJournal,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        },
-                        endPane = {
-                            JournalSettingsEditPane(
-                                uiState = state,
-                                canShareJournal = onShareJournal != null,
-                                onNameChange = onNameChange,
-                                onDescriptionChange = onDescriptionChange,
-                                onRequestDelete = onRequestDelete,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        },
-                        standardContent = {
-                            JournalSettingsStandardList(
-                                uiState = state,
-                                onShareJournal = onShareJournal,
-                                onNameChange = onNameChange,
-                                onDescriptionChange = onDescriptionChange,
-                                onRequestDelete = onRequestDelete,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        },
+                    secondaryContent = {
+                        journalSettingsEditItems(
+                            uiState = state,
+                            canShareJournal = onShareJournal != null,
+                            onNameChange = onNameChange,
+                            onDescriptionChange = onDescriptionChange,
+                            onRequestDelete = onRequestDelete,
+                        )
+                    },
+                ) {
+                    journalSettingsOverviewItems(
+                        uiState = state,
+                        onShareJournal = onShareJournal,
                     )
                 }
 
@@ -261,13 +177,49 @@ fun JournalSettingsScreenContent(
 }
 
 @Composable
+private fun SaveChangesAction(
+    visible: Boolean,
+    onSaveChanges: () -> Unit,
+) {
+    val visibilityState =
+        remember(visible) {
+            MutableTransitionState(!visible).apply {
+                targetState = visible
+            }
+        }
+
+    AnimatedVisibility(
+        visibleState = visibilityState,
+        enter =
+            fadeIn(animationSpec = tween(150, easing = FastOutSlowInEasing)) +
+                scaleIn(
+                    initialScale = 0.8f,
+                    animationSpec =
+                        spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessLow,
+                        ),
+                ),
+        exit =
+            scaleOut(targetScale = 0.8f, animationSpec = tween(100)) +
+                fadeOut(animationSpec = tween(100)),
+    ) {
+        IconButton(onClick = onSaveChanges) {
+            Icon(
+                imageVector = Icons.Rounded.Save,
+                contentDescription = stringResource(Res.string.save_changes),
+            )
+        }
+    }
+}
+
+@Composable
 private fun HingeAwareDeleteConfirmation(
     onDismissRequest: () -> Unit,
     onConfirmation: () -> Unit,
 ) {
     FoldableBookLayout(
         modifier = Modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
         startPane = {
             Box(
                 modifier =
@@ -306,21 +258,19 @@ private fun DeleteConfirmationCard(
     onConfirmation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    MaterialCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentPadding = SettingsDefaults.CardPadding,
     ) {
         Column(
-            modifier = Modifier.padding(Spacing.xl),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             Icon(
-                imageVector = Icons.Default.WarningAmber,
+                imageVector = Icons.Rounded.WarningAmber,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

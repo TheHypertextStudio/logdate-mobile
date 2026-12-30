@@ -3,13 +3,7 @@
 
 package app.logdate.feature.core.people.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -23,17 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.headingText
-import app.logdate.ui.motion.ContentSwap
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.people_title
 import logdate.client.feature.core.generated.resources.person_remove_dialog_message
@@ -47,9 +35,6 @@ import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
  * One person's page.
- *
- * @param onOpenEntry opens a linked entry. Without it the linked entries are listed but cannot be
- *   opened.
  */
 @Composable
 fun PersonDetailScreen(
@@ -82,11 +67,6 @@ fun PersonDetailScreen(
 
 /**
  * Stateless person page body.
- *
- * A phone, tablet or desktop window shows one list: who the person is, the entries linked to them,
- * and the action that removes them. A foldable held open in book posture puts the person and the
- * remove action on the start pane and the linked entries on the end pane. Removing asks for
- * confirmation first.
  */
 @Composable
 fun PersonDetailContent(
@@ -99,75 +79,41 @@ fun PersonDetailContent(
 ) {
     var confirmingRemoval by rememberSaveable { mutableStateOf(false) }
     val person = uiState.person?.takeUnless { uiState.isLoading }
-    val sectionModifier = Modifier.padding(horizontal = Spacing.lg)
+    val edgePadding = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
 
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            PersonPane {
-                ContentSwap(targetState = person, contentKey = { it == null }, label = "PersonDetail") { shown ->
-                    if (shown == null) {
-                        PersonStatus(isLoading = uiState.isLoading, modifier = sectionModifier)
-                    } else {
-                        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
-                            PersonIdentity(person = shown, modifier = sectionModifier)
-                            Presence(value = uiState.notice) { notice ->
-                                PeopleNoticeCard(notice = notice, onDismiss = onDismissNotice, modifier = sectionModifier)
-                            }
-                            RemovePersonButton(
-                                enabled = !uiState.isRemoving,
-                                onClick = { confirmingRemoval = true },
-                                modifier = sectionModifier,
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        endPane = {
-            PersonPane {
-                Presence(visible = person != null) {
-                    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
-                        PersonEntries(entries = uiState.linkedEntries, onOpenEntry = onOpenEntry, modifier = sectionModifier)
-                        Presence(visible = uiState.showEvents) {
-                            PersonEvents(events = uiState.linkedEvents, modifier = sectionModifier)
-                        }
-                    }
-                }
-            }
-        },
-        standardContent = {
-            SettingsScaffold(
-                title = person?.name ?: stringResource(Res.string.people_title),
-                onBack = onBack,
-            ) {
-                if (person == null) {
-                    item { PersonStatus(isLoading = uiState.isLoading, modifier = sectionModifier) }
-                    return@SettingsScaffold
-                }
-                item { PersonIdentity(person = person, modifier = sectionModifier) }
-                uiState.notice?.let { notice ->
-                    item {
-                        PeopleNoticeCard(notice = notice, onDismiss = onDismissNotice, modifier = sectionModifier)
-                    }
-                }
+    SettingsScaffold(
+        title = person?.name ?: stringResource(Res.string.people_title),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            if (person != null) {
                 item {
-                    PersonEntries(entries = uiState.linkedEntries, onOpenEntry = onOpenEntry, modifier = sectionModifier)
+                    PersonEntries(entries = uiState.linkedEntries, onOpenEntry = onOpenEntry, modifier = edgePadding)
                 }
                 if (uiState.showEvents) {
-                    item { PersonEvents(events = uiState.linkedEvents, modifier = sectionModifier) }
-                }
-                item {
-                    RemovePersonButton(
-                        enabled = !uiState.isRemoving,
-                        onClick = { confirmingRemoval = true },
-                        modifier = sectionModifier,
-                    )
+                    item { PersonEvents(events = uiState.linkedEvents, modifier = edgePadding) }
                 }
             }
         },
-    )
+    ) {
+        if (person == null) {
+            item { PersonStatus(isLoading = uiState.isLoading, modifier = edgePadding) }
+            return@SettingsScaffold
+        }
+        item { PersonIdentity(person = person, modifier = edgePadding) }
+        uiState.notice?.let { notice ->
+            item {
+                PeopleNoticeCard(notice = notice, onDismiss = onDismissNotice, modifier = edgePadding)
+            }
+        }
+        item {
+            RemovePersonButton(
+                enabled = !uiState.isRemoving,
+                onClick = { confirmingRemoval = true },
+                modifier = edgePadding,
+            )
+        }
+    }
 
     (person?.takeIf { confirmingRemoval })?.let { removing ->
         RemovePersonDialog(
@@ -179,22 +125,6 @@ fun PersonDetailContent(
             onDismiss = { confirmingRemoval = false },
         )
     }
-}
-
-/**
- * One scrolling pane of the book-posture layout.
- */
-@Composable
-private fun PersonPane(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        content = content,
-    )
 }
 
 @Composable

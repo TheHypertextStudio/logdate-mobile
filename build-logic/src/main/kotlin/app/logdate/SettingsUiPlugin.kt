@@ -16,6 +16,7 @@ class SettingsUiPlugin : Plugin<Project> {
                 sources.from(
                     project.rootProject.fileTree("client") {
                         include("**/src/commonMain/**/*.kt")
+                        include("**/src/androidMain/**/*.kt")
                         exclude("**/build/**")
                     },
                 )

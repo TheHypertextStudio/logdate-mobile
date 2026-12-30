@@ -5,11 +5,8 @@ package app.logdate.feature.core.settings.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -24,29 +21,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.domain.recommendation.AmbientPromptTime
 import app.logdate.client.domain.recommendation.MemoriesSettings
-import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.AlertDialog
-import app.logdate.ui.common.LocalSettingsEnabled
 import app.logdate.ui.common.MasterFeatureToggle
-import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsFeatureGroup
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
-import app.logdate.ui.common.disabledAlpha
 import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.common.formatting.currentHourCycle
-import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.HourCycle
 import kotlinx.datetime.LocalTime
@@ -146,34 +136,14 @@ fun RecommendationSettingsContent(
     saveFailed: Boolean = false,
 ) {
     var editingPromptTime by remember { mutableStateOf<PromptTimeSelection?>(null) }
+    val edgePadding = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
 
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
-            ) {
-                Presence(visible = saveFailed) { MemoriesSaveFailedNotice(Modifier.padding(horizontal = Spacing.lg)) }
-                RecommendationOverviewSection(
-                    settings = settings,
-                    onToggleContextualRecommendations = onToggleContextualRecommendations,
-                )
-            }
-        },
-        endPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-            ) {
+    SettingsScaffold(
+        title = stringResource(Res.string.recommendations),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            item {
                 RecommendationOptionsSection(
                     settings = settings,
                     onToggleAmbientPrompts = onToggleAmbientPrompts,
@@ -184,39 +154,20 @@ fun RecommendationSettingsContent(
                     onToggleEveningPrompt = onToggleEveningPrompt,
                     onEditPromptTime = { editingPromptTime = it },
                     onToggleSmartRecall = onToggleSmartRecall,
+                    modifier = edgePadding,
                 )
             }
         },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.recommendations),
-                onBack = onBack,
-                modifier = modifier,
-            ) {
-                if (saveFailed) item { MemoriesSaveFailedNotice(Modifier.padding(horizontal = Spacing.lg)) }
-                item {
-                    RecommendationOverviewSection(
-                        settings = settings,
-                        onToggleContextualRecommendations = onToggleContextualRecommendations,
-                    )
-                }
-
-                item {
-                    RecommendationOptionsSection(
-                        settings = settings,
-                        onToggleAmbientPrompts = onToggleAmbientPrompts,
-                        onToggleCaptureNudges = onToggleCaptureNudges,
-                        onToggleDraftRescue = onToggleDraftRescue,
-                        onToggleMemoryRecallNotifications = onToggleMemoryRecallNotifications,
-                        onToggleMorningPrompt = onToggleMorningPrompt,
-                        onToggleEveningPrompt = onToggleEveningPrompt,
-                        onEditPromptTime = { editingPromptTime = it },
-                        onToggleSmartRecall = onToggleSmartRecall,
-                    )
-                }
-            }
-        },
-    )
+    ) {
+        if (saveFailed) item { MemoriesSaveFailedNotice(edgePadding) }
+        item {
+            RecommendationOverviewSection(
+                settings = settings,
+                onToggleContextualRecommendations = onToggleContextualRecommendations,
+                modifier = edgePadding,
+            )
+        }
+    }
 
     val selectedTime =
         when (editingPromptTime) {
@@ -245,12 +196,10 @@ fun RecommendationSettingsContent(
 private fun RecommendationOverviewSection(
     settings: MemoriesSettings,
     onToggleContextualRecommendations: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.lg),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         Text(
@@ -278,26 +227,14 @@ private fun RecommendationOptionsSection(
     onToggleEveningPrompt: (Boolean) -> Unit,
     onEditPromptTime: (PromptTimeSelection) -> Unit,
     onToggleSmartRecall: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     SettingsFeatureGroup(enabled = settings.contextualRecommendationsEnabled) {
         Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
-            Text(
-                text = stringResource(Res.string.ambient_prompts),
-                style = MaterialTheme.typography.titleMedium,
-                modifier =
-                    Modifier
-                        .headingText()
-                        .padding(vertical = Spacing.sm)
-                        .disabledAlpha(LocalSettingsEnabled.current),
-            )
-
-            MaterialContainer {
+            SettingsSection(title = stringResource(Res.string.ambient_prompts)) {
                 ToggleSettingsItem(
                     title = stringResource(Res.string.ambient_prompts),
                     description = stringResource(Res.string.ambient_prompts_description),
@@ -330,17 +267,7 @@ private fun RecommendationOptionsSection(
             SettingsFeatureGroup(
                 enabled = settings.ambientPromptsEnabled && settings.captureNudgesEnabled,
             ) {
-                Text(
-                    text = stringResource(Res.string.prompt_schedule),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier =
-                        Modifier
-                            .headingText()
-                            .padding(vertical = Spacing.sm)
-                            .disabledAlpha(LocalSettingsEnabled.current),
-                )
-
-                MaterialContainer {
+                SettingsSection(title = stringResource(Res.string.prompt_schedule)) {
                     ToggleSettingsItem(
                         title = stringResource(Res.string.morning_prompt),
                         description = stringResource(Res.string.morning_prompt_description),
@@ -377,21 +304,10 @@ private fun RecommendationOptionsSection(
                 }
             }
 
-            Text(
-                text = stringResource(Res.string.recall_options),
-                style = MaterialTheme.typography.titleMedium,
-                modifier =
-                    Modifier
-                        .headingText()
-                        .padding(vertical = Spacing.sm)
-                        .disabledAlpha(LocalSettingsEnabled.current),
-            )
-
-            MaterialContainer {
+            SettingsSection(title = stringResource(Res.string.recall_options)) {
                 ToggleSettingsItem(
                     title = stringResource(Res.string.smart_recall),
-                    description =
-                        stringResource(Res.string.smart_recall_description),
+                    description = stringResource(Res.string.smart_recall_description),
                     checked = settings.aiRecallEnabled,
                     onCheckedChange = onToggleSmartRecall,
                 )

@@ -183,7 +183,7 @@ internal fun DiagnosticsPreviewDialog(
                     Text(stringResource(Res.string.diagnostics_empty))
                 } else {
                     SelectionContainer(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                        Text(shownPreview, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                        Text(shownPreview, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
                     }
                 }
             }

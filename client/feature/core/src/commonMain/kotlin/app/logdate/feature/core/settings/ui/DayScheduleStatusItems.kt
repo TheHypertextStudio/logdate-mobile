@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -139,7 +139,7 @@ private fun DaySettingsStatusRow(
         Presence(visible = pending, axis = PresenceAxis.Horizontal) {
             ContentSwap(targetState = reduceMotion) { shownReduceMotion ->
                 if (shownReduceMotion) {
-                    Icon(Icons.Outlined.HourglassEmpty, null, Modifier.size(16.dp))
+                    Icon(Icons.Rounded.HourglassEmpty, null, Modifier.size(16.dp))
                 } else {
                     LoadingIndicator(Modifier.size(16.dp))
                 }
@@ -148,7 +148,7 @@ private fun DaySettingsStatusRow(
         Text(
             message,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = if (onRetry != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Presence(value = onRetry, axis = PresenceAxis.Horizontal) { retry ->

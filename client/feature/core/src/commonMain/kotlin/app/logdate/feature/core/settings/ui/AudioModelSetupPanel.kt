@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.audio.download.ModelDownloadStatus
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -46,7 +47,7 @@ internal fun AudioModelSetupPanel(
     onDownload: () -> Unit,
 ) {
     val transcription = capability == AudioSettingsCapability.Transcription
-    Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(SettingsDefaults.ItemGap)) {
         Surface(
             color = audioCapabilityContainer(capability),
             contentColor = audioCapabilityOnContainer(capability),

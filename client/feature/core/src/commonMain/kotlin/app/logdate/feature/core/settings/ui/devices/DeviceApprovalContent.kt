@@ -3,7 +3,7 @@
 package app.logdate.feature.core.settings.ui.devices
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -74,7 +74,7 @@ internal fun ConnectDeviceCard(
         SettingsNavigationItem(
             title = stringResource(Res.string.connect_device_title),
             description = stringResource(Res.string.connect_device_description),
-            icon = { Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            icon = { Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
             onClick = onClick,
             enabled = enabled,
         )
