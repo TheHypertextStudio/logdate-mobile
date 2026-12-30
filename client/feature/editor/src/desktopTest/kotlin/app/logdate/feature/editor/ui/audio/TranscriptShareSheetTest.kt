@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -84,13 +85,7 @@ class TranscriptShareSheetTest {
                     }
                 }
             }
-            assertEquals(
-                1,
-                onAllNodes(
-                    androidx.compose.ui.test
-                        .hasContentDescription("Share transcript"),
-                ).fetchSemanticsNodes().size,
-            )
+            assertEquals(1, onAllNodes(hasContentDescription("Share transcript")).fetchSemanticsNodes().size)
             onNodeWithContentDescription("Share transcript").assertIsDisplayed()
         }
 
@@ -103,10 +98,13 @@ class TranscriptShareSheetTest {
                     AudioTranscriptionUi(
                         transcriptionState = AudioUiState.TranscriptionState.Success(SAMPLE_TRANSCRIPT),
                         onRequestTranscription = {},
-                        audioUri = "file:///morning-walk.m4a",
-                        transcriptTitle = SAMPLE_TITLE,
-                        transcriptDate = SAMPLE_DATE,
-                        sharingLauncher = launcher,
+                        transcriptSharing =
+                            TranscriptSharing(
+                                audioUri = "file:///morning-walk.m4a",
+                                title = SAMPLE_TITLE,
+                                date = SAMPLE_DATE,
+                                launcher = launcher,
+                            ),
                     )
                 }
             }
@@ -126,21 +124,13 @@ class TranscriptShareSheetTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     TranscriptShareSheetContent(
-                        transcript = SAMPLE_TRANSCRIPT,
+                        transcript = SAMPLE_SHAREABLE,
                         sharingLauncher = launcher,
-                        audioUri = "file:///morning-walk.m4a",
-                        title = SAMPLE_TITLE,
-                        date = SAMPLE_DATE,
                         onDismiss = { dismissed++ },
                     )
                 }
             }
-            val expectedFormatted =
-                TranscriptShareFormatter.format(
-                    transcript = SAMPLE_TRANSCRIPT,
-                    title = SAMPLE_TITLE,
-                    date = SAMPLE_DATE,
-                )
+            val expectedFormatted = TranscriptShareFormatter.format(SAMPLE_SHAREABLE)
 
             onNodeWithTag("share_option_transcript").performClick()
             assertEquals(1, launcher.calls.size)
@@ -174,11 +164,8 @@ class TranscriptShareSheetTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     TranscriptShareSheetContent(
-                        transcript = SAMPLE_TRANSCRIPT,
+                        transcript = SAMPLE_SHAREABLE,
                         sharingLauncher = launcher,
-                        audioUri = "file:///morning-walk.m4a",
-                        title = SAMPLE_TITLE,
-                        date = SAMPLE_DATE,
                         onDismiss = {},
                     )
                 }
@@ -198,11 +185,8 @@ class TranscriptShareSheetTest {
                 CompositionLocalProvider(LocalClipboard provides clipboard) {
                     LogDateTheme(dynamicColor = false) {
                         TranscriptShareSheetContent(
-                            transcript = SAMPLE_TRANSCRIPT,
+                            transcript = SAMPLE_SHAREABLE,
                             sharingLauncher = RecordingSharingLauncher(canShareMedia = true),
-                            audioUri = "file:///morning-walk.m4a",
-                            title = SAMPLE_TITLE,
-                            date = SAMPLE_DATE,
                             onDismiss = {},
                             onCopied = { copiedCount++ },
                         )
@@ -211,12 +195,7 @@ class TranscriptShareSheetTest {
             }
             onNodeWithTag("share_option_copy").performClick()
             waitForIdle()
-            val expectedFormatted =
-                TranscriptShareFormatter.format(
-                    transcript = SAMPLE_TRANSCRIPT,
-                    title = SAMPLE_TITLE,
-                    date = SAMPLE_DATE,
-                )
+            val expectedFormatted = TranscriptShareFormatter.format(SAMPLE_SHAREABLE)
             assertEquals(expectedFormatted, clipboard.lastText)
             assertEquals(1, copiedCount)
             onNodeWithText("Copied to clipboard").assertIsDisplayed()
@@ -243,11 +222,8 @@ class TranscriptShareSheetTest {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outlineVariant)
                                 TranscriptShareSheetContent(
-                                    transcript = SAMPLE_TRANSCRIPT,
+                                    transcript = SAMPLE_SHAREABLE,
                                     sharingLauncher = RecordingSharingLauncher(canShareMedia = true),
-                                    audioUri = "file:///morning-walk.m4a",
-                                    title = SAMPLE_TITLE,
-                                    date = SAMPLE_DATE,
                                     onDismiss = {},
                                 )
                             }
@@ -323,3 +299,10 @@ private const val SAMPLE_DATE = "December 29, 2026"
 private const val SAMPLE_TRANSCRIPT =
     "The fog lifted right as we reached the end of the pier. " +
         "We grabbed cardamom buns from the corner bakery and watched the ferry pull out across the bay."
+private val SAMPLE_SHAREABLE =
+    ShareableTranscript.fromPlainText(
+        text = SAMPLE_TRANSCRIPT,
+        title = SAMPLE_TITLE,
+        date = SAMPLE_DATE,
+        audioUri = "file:///morning-walk.m4a",
+    )
