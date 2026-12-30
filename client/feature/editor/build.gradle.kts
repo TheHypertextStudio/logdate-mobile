@@ -42,6 +42,7 @@ kotlin {
             implementation(projects.client.media)
             implementation(projects.client.location)
             implementation(projects.client.permissions)
+            implementation(projects.client.sharing)
             implementation(projects.client.feature.postcards)
             implementation(projects.shared.model)
             // Compose plugin dependencies

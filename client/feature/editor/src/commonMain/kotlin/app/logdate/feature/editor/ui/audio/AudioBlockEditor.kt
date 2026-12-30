@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.audio.AudioPlaybackMetadata
 import app.logdate.client.media.device.AudioRouteRepository
+import app.logdate.client.sharing.NoOpSharingLauncher
+import app.logdate.client.sharing.SharingLauncher
 import app.logdate.feature.editor.audio.AudioLabelResolver
 import app.logdate.feature.editor.audio.formatAudioLabel
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
@@ -38,6 +40,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.currentKoinScope
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
@@ -271,6 +274,11 @@ fun AudioBlockEditor(
             )
         } else if (recordedUri != null) {
             val audioContextProcessor: AudioContextProcessor = koinInject()
+            val koinScope = currentKoinScope()
+            val sharingLauncher =
+                remember(koinScope) {
+                    koinScope.getOrNull<SharingLauncher>() ?: NoOpSharingLauncher
+                }
             val waveformAmplitudes =
                 rememberAudioContext(
                     audioUri = recordedUri,
@@ -303,6 +311,10 @@ fun AudioBlockEditor(
                 availableHeight = availableHeight,
                 cornerRadius = if (inline) EditorBlockCornerRadius else LocalEditorCorners.current.cardRadius,
                 trailingActionInset = if (inline) 40.dp else 0.dp,
+                audioUri = recordedUri,
+                transcriptTitle = playbackMetadata.title,
+                transcriptDate = playbackMetadata.subtitle,
+                sharingLauncher = sharingLauncher,
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
