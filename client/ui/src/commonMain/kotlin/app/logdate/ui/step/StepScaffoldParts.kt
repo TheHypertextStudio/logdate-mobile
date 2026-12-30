@@ -120,7 +120,7 @@ private fun StepBody(
     Layout(
         modifier = Modifier.fillMaxWidth(),
         content = {
-            StepHeader(slots, availableHeight = availableHeight)
+            StepHeader(slots, availableHeight = availableHeight, includeContent = includeContent)
             Box { slots.illustration?.invoke() }
             Box {
                 @StaticBranch(StaticBranchReason.OptionalSlot)
@@ -270,6 +270,10 @@ private fun StepTopBar(
 private val TopBarSlotSize = 48.dp
 private val HeroCompactSlotHeight = 56.dp
 private val HeroCollapseHeight = 520.dp
+
+// StackedStep places the action area (112dp min) and its vertical padding (12dp + 16dp) below
+// StepHeaderPane, so subtract that chrome before comparing the pane height to HeroCollapseHeight.
+private val StackedActionChromeHeight = 140.dp
 private const val HeroShrinkFontScale = 1.5f
 private const val HeroCollapseFontScale = 1.8f
 
@@ -277,10 +281,12 @@ private const val HeroCollapseFontScale = 1.8f
 private fun StepHeader(
     slots: StepSlots,
     availableHeight: Dp,
+    includeContent: Boolean,
 ) {
     val textAlign = if (slots.headerAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
     val fontScale = LocalDensity.current.fontScale
-    val showHero = availableHeight >= HeroCollapseHeight && fontScale < HeroCollapseFontScale
+    val collapseHeight = if (includeContent) HeroCollapseHeight - StackedActionChromeHeight else HeroCollapseHeight
+    val showHero = availableHeight >= collapseHeight && fontScale < HeroCollapseFontScale
     val heroSlotHeight =
         if (fontScale >= HeroShrinkFontScale) HeroCompactSlotHeight else StepScaffoldDefaults.HeroSlotHeight
     Column(

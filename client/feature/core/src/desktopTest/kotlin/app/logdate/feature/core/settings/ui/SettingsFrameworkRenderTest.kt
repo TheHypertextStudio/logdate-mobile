@@ -94,7 +94,8 @@ import kotlin.test.assertTrue
 /** Renders Wave 1 Settings UI framework states headlessly for visual and geometry checks. */
 class SettingsFrameworkRenderTest {
     private val outputDir =
-        File("/Users/williecubed/.gemini/antigravity/brain/ec16ad12-52d6-4106-8f95-32e5af99bdc1/screenshots/framework")
+        System.getenv("LOGDATE_SETTINGS_FRAMEWORK_SCREENSHOT_DIR")?.let(::File)
+            ?: File("build/reports/settings-framework-renders")
 
     @Test
     fun `renders phone overview and account side by side`() {
