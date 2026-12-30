@@ -27,6 +27,14 @@ data object RecoveryPhraseRoute : NavKey
 @Serializable
 data object HostingRoute : NavKey
 
+/** Full-screen opt-in flow for publishing the account's public `did:plc` identity. */
+@Serializable
+data object PublishIdentityRoute : NavKey
+
+/** Connected third-party Atmosphere apps and app directory. */
+@Serializable
+data object ConnectedAppsRoute : NavKey
+
 /** The LogDate Cloud plan and how it is paid for. */
 @Serializable
 data object CloudPlanRoute : NavKey

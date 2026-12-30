@@ -19,6 +19,8 @@ import app.logdate.client.domain.storage.ObserveStoredItemsUseCase
 import app.logdate.client.domain.storage.StoredKind
 import app.logdate.client.location.di.locationSettingsModule
 import app.logdate.client.permissions.PasskeyManager
+import app.logdate.client.repository.account.AtmosphereIdentityRepository
+import app.logdate.client.repository.account.AtmospherePasskeyConfirmer
 import app.logdate.client.repository.account.BlueskyMigrationAvailability
 import app.logdate.client.repository.account.BlueskyMigrationRepository
 import app.logdate.client.repository.account.PasskeyAccountRepository
@@ -40,6 +42,8 @@ import app.logdate.feature.core.restore.UserDataRestoreViewModel
 import app.logdate.feature.core.settings.account.AccountViewModel
 import app.logdate.feature.core.settings.account.ConnectedServer
 import app.logdate.feature.core.settings.account.DefaultConnectedServer
+import app.logdate.feature.core.settings.account.atmosphere.AtmosphereIdentityViewModel
+import app.logdate.feature.core.settings.account.atmosphere.loadAtmosphereEntrySummary
 import app.logdate.feature.core.settings.account.delete.DeleteAccountViewModel
 import app.logdate.feature.core.settings.account.hosting.HostingViewModel
 import app.logdate.feature.core.settings.account.migration.BlueskyMigrationViewModel
@@ -151,6 +155,13 @@ val coreFeatureModule: Module =
                         featureEnabled = get<FeatureFlagStore>().observe(FeatureFlag.IDENTITY_RECOVERY_KEY),
                     )
                 },
+                atmosphereAvailability = { getOrNull<AtmosphereIdentityRepository>()?.let { loadAtmosphereEntrySummary(it) } },
+            )
+        }
+        viewModel {
+            AtmosphereIdentityViewModel(
+                repository = get<AtmosphereIdentityRepository>(),
+                passkeyConfirmer = get<AtmospherePasskeyConfirmer>(),
             )
         }
         viewModel { BlueskyMigrationViewModel(repository = get()) }
