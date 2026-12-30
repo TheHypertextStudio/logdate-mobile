@@ -8,6 +8,7 @@ import app.logdate.ui.navigation.hasViewModelsPerVisit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SettingsActivityRegistrationTest {
@@ -44,12 +45,27 @@ class SettingsActivityRegistrationTest {
             }
         assertEquals(ActivityPresentation.SettingsRoot, entries(SettingsRoute()).activityPresentation())
         assertNotNull(entries(SettingsRoute()).metadata[SETTINGS_CATEGORIES_METADATA_KEY])
-        for (route in listOf(AccountSettingsRoute, HostingRoute, MoveServerRoute, RecoveryPhraseRoute)) {
+        for (category in SettingsCategory.entries.filterNot { it == SettingsCategory.Watch }) {
+            val entry = entries(category.route)
+            assertEquals(ActivityPresentation.SettingsDetail(category.id), entry.activityPresentation(), category.id)
+            assertEquals(true, entry.metadata[SETTINGS_CATEGORY_ROOT_METADATA_KEY], category.id)
+            assertNotNull(entry.metadata[SETTINGS_CATEGORIES_METADATA_KEY], category.id)
+        }
+        for (route in listOf(AccountSettingsRoute, HostingRoute, RecoveryPhraseRoute)) {
             val entry = entries(route)
             assertEquals(ActivityPresentation.SettingsDetail("account"), entry.activityPresentation())
             assertTrue(entry.hasViewModelsPerVisit())
             assertNotNull(entry.metadata[SETTINGS_CATEGORIES_METADATA_KEY])
         }
+        for (route in listOf(HostingRoute, RecoveryPhraseRoute, SignInMethodsRoute, DataSettingsRoute, DayBoundarySettingsRoute)) {
+            assertEquals(false, entries(route).metadata[SETTINGS_CATEGORY_ROOT_METADATA_KEY], route.toString())
+        }
+        for (wizard in listOf(MoveServerRoute, RecoveryPhraseEntrySettingsRoute)) {
+            val entry = entries(wizard)
+            assertEquals(ActivityPresentation.Replacement, entry.activityPresentation(), wizard.toString())
+            assertNull(entry.metadata[SETTINGS_CATEGORIES_METADATA_KEY], wizard.toString())
+        }
+        assertTrue(entries(MoveServerRoute).hasViewModelsPerVisit())
         assertEquals(ActivityPresentation.SettingsDetail("timeline"), entries(DayBoundarySettingsRoute).activityPresentation())
         assertEquals(ActivityPresentation.SettingsDetail("reset"), entries(ClearDataSettingsRoute).activityPresentation())
         assertEquals(ActivityPresentation.SettingsDetail("about"), entries(LabsSettingsRoute).activityPresentation())

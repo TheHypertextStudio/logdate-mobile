@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -82,14 +83,22 @@ internal fun StepHeaderPane(
         }
         return
     }
-    Column(modifier = modifier) {
-        StepTopBar(onBack = slots.onBack, progress = slots.progress, contentMaxWidth = slots.contentMaxWidth)
-        TopScrollColumn(
-            contentMaxWidth = slots.contentMaxWidth,
-            scrollState = scrollState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) { roomHeight ->
-            StepBody(slots = slots, includeContent = includeContent, roomHeight = roomHeight)
+    BoxWithConstraints(modifier = modifier) {
+        val availableHeight = maxHeight
+        Column(modifier = Modifier.fillMaxSize()) {
+            StepTopBar(onBack = slots.onBack, progress = slots.progress, contentMaxWidth = slots.contentMaxWidth)
+            TopScrollColumn(
+                contentMaxWidth = slots.contentMaxWidth,
+                scrollState = scrollState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { roomHeight ->
+                StepBody(
+                    slots = slots,
+                    includeContent = includeContent,
+                    roomHeight = roomHeight,
+                    availableHeight = availableHeight,
+                )
+            }
         }
     }
 }
@@ -105,12 +114,13 @@ private fun StepBody(
     slots: StepSlots,
     includeContent: Boolean,
     roomHeight: Dp,
+    availableHeight: Dp,
 ) {
     val content = slots.content.takeIf { includeContent }
     Layout(
         modifier = Modifier.fillMaxWidth(),
         content = {
-            StepHeader(slots)
+            StepHeader(slots, availableHeight = availableHeight)
             Box { slots.illustration?.invoke() }
             Box {
                 @StaticBranch(StaticBranchReason.OptionalSlot)
@@ -258,21 +268,46 @@ private fun StepTopBar(
 }
 
 private val TopBarSlotSize = 48.dp
+private val HeroCompactSlotHeight = 56.dp
+private val HeroCollapseHeight = 520.dp
+private const val HeroShrinkFontScale = 1.5f
+private const val HeroCollapseFontScale = 1.8f
 
 @Composable
-private fun StepHeader(slots: StepSlots) {
+private fun StepHeader(
+    slots: StepSlots,
+    availableHeight: Dp,
+) {
     val textAlign = if (slots.headerAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
+    val fontScale = LocalDensity.current.fontScale
+    val showHero = availableHeight >= HeroCollapseHeight && fontScale < HeroCollapseFontScale
+    val heroSlotHeight =
+        if (fontScale >= HeroShrinkFontScale) HeroCompactSlotHeight else StepScaffoldDefaults.HeroSlotHeight
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = slots.headerAlignment,
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(StepScaffoldDefaults.HeroSlotHeight),
-            contentAlignment = if (slots.headerAlignment == Alignment.CenterHorizontally) Alignment.BottomCenter else Alignment.BottomStart,
-        ) {
-            slots.hero?.invoke()
+        Presence(visible = showHero) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = slots.headerAlignment,
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(heroSlotHeight),
+                    contentAlignment =
+                        if (slots.headerAlignment ==
+                            Alignment.CenterHorizontally
+                        ) {
+                            Alignment.BottomCenter
+                        } else {
+                            Alignment.BottomStart
+                        },
+                ) {
+                    slots.hero?.invoke()
+                }
+                Spacer(modifier = Modifier.height(Spacing.xl))
+            }
         }
-        Spacer(modifier = Modifier.height(Spacing.xl))
         // A step that changes its words in place fades from one set to the next, and the space
         // they need changes with them, so nothing under the header jumps.
         ContentSwap(

@@ -6,6 +6,7 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import app.logdate.feature.core.settings.navigation.SETTINGS_CATEGORIES_METADATA_KEY
+import app.logdate.feature.core.settings.navigation.SETTINGS_CATEGORY_ROOT_METADATA_KEY
 import app.logdate.feature.core.settings.navigation.SettingsActivityCategories
 import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.navigation.ActivityPresentation
@@ -42,6 +43,7 @@ class SettingsActivitySceneStrategy<T : NavKey>(
             is ActivityPresentation.SettingsDetail -> {
                 val below = entries.dropLast(1)
                 val belowIsRoot = below.lastOrNull()?.activityPresentation() == ActivityPresentation.SettingsRoot
+                val isCategoryRoot = top.metadata[SETTINGS_CATEGORY_ROOT_METADATA_KEY] as? Boolean ?: false
                 SettingsActivityScene(
                     key = sceneKey(twoPanes, root, top),
                     previousEntries = if (twoPanes && belowIsRoot) below.dropLast(1) else below,
@@ -54,6 +56,7 @@ class SettingsActivitySceneStrategy<T : NavKey>(
                     categories = categories,
                     supportsDualPane = twoPanes,
                     foldableSplitLayout = foldableSplitLayout(),
+                    isCategoryRoot = isCategoryRoot,
                     openFirstCategory = openFirstCategory,
                 )
             }

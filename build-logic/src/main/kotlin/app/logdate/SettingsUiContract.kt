@@ -23,6 +23,7 @@ object SettingsUiContract {
             "SettingsChoiceItem",
             "SimpleSettingsItem",
             "SettingsNavigationItem",
+            "SettingsDestructiveItem",
             "ToggleSettingsItem",
             "LinkedToggleSettingsItem",
             "ExportDataItem",

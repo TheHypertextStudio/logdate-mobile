@@ -155,7 +155,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     ) {
         categories.content(null)
     }
-    taggedEntry<AccountSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+    taggedEntry<AccountSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Account, categories, isCategoryRoot = true) + ViewModelsPerVisit,
+    ) {
         AccountScreen(
             destinations =
                 AccountDestinations(
@@ -199,13 +201,15 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     ) { route ->
         StorageCleanupScreen(kind = route.kind, onBack = onBack)
     }
-    taggedEntry<MoveServerRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+    taggedEntry<MoveServerRoute>(metadata = ViewModelsPerVisit) {
         MoveServerScreen(onClose = onBack)
     }
     taggedEntry<DeleteAccountRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
         DeleteAccountScreen(onBack = onBack, onDeviceErased = onResetApp)
     }
-    taggedEntry<PrivacySettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Privacy, categories)) {
+    taggedEntry<PrivacySettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Privacy, categories, isCategoryRoot = true),
+    ) {
         PrivacySettingsScreen(
             onBack = onBack,
             onNavigateToLocationSettings = { onNavigateTo(LocationSettingsRoute) },
@@ -228,7 +232,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             onNavigateToRecoveryPhrase = { onNavigateTo(RecoveryPhraseEntrySettingsRoute) },
         )
     }
-    taggedEntry<AdvancedSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.About, categories)) {
+    taggedEntry<AdvancedSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.About, categories, isCategoryRoot = true),
+    ) {
         AdvancedSettingsScreen(
             onBack = onBack,
             onNavigateToDeveloperTools = { onNavigateTo(DeveloperToolsRoute) },
@@ -241,7 +247,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     taggedEntry<LabsSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.About, categories)) {
         LabsSettingsScreen(onBack = onBack)
     }
-    taggedEntry<LocationSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Location, categories)) {
+    taggedEntry<LocationSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Location, categories, isCategoryRoot = true),
+    ) {
         LocationSettingsScreen(
             onBack = onBack,
             onOpenLocationTimeline = onOpenLocationTimeline,
@@ -258,13 +266,17 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     taggedEntry<LocationAdvancedRoute>(metadata = settingsDetailMetadata(SettingsCategory.Location, categories)) {
         DeveloperToolsScreen(onBack = onBack)
     }
-    taggedEntry<MemoriesSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Memories, categories)) {
+    taggedEntry<MemoriesSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Memories, categories, isCategoryRoot = true),
+    ) {
         MemoriesSettingsScreen(
             onBack = onBack,
             onNavigateToRecommendations = { onNavigateTo(RecommendationSettingsRoute) },
         )
     }
-    taggedEntry<VoiceNotesSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.VoiceNotes, categories)) {
+    taggedEntry<VoiceNotesSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.VoiceNotes, categories, isCategoryRoot = true),
+    ) {
         VoiceNotesSettingsScreen(
             onBack = onBack,
             onOpenTranscription = { onNavigateTo(TranscriptionSettingsRoute) },
@@ -277,10 +289,14 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     taggedEntry<SoundRecognitionSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.VoiceNotes, categories)) {
         AudioModelSettingsScreen(AudioSettingsCapability.SoundRecognition, onBack)
     }
-    taggedEntry<StreakSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Streaks, categories)) {
+    taggedEntry<StreakSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Streaks, categories, isCategoryRoot = true),
+    ) {
         StreakSettingsScreen(onBack = onBack)
     }
-    taggedEntry<TimelineSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Timeline, categories)) {
+    taggedEntry<TimelineSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Timeline, categories, isCategoryRoot = true),
+    ) {
         TimelineSettingsScreen(
             onBack = onBack,
             onNavigateToDayBoundary = { onNavigateTo(DayBoundarySettingsRoute) },
@@ -289,7 +305,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     taggedEntry<DayBoundarySettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Timeline, categories)) {
         DayBoundarySettingsScreen(onBack = onBack)
     }
-    taggedEntry<SyncSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Backup, categories)) {
+    taggedEntry<SyncSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Backup, categories, isCategoryRoot = true),
+    ) {
         SyncSettingsScreen(
             onBack = onBack,
             onNavigateToCloudAccountCreation = onNavigateToCloudAccountCreation,
@@ -302,19 +320,25 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             },
         )
     }
-    taggedEntry<RecoveryPhraseEntrySettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories)) {
+    taggedEntry<RecoveryPhraseEntrySettingsRoute> {
         RecoveryPhraseEntrySettingsScreen(
             onBack = onBack,
             onRecovered = onBack,
         )
     }
-    taggedEntry<ExportSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Export, categories)) {
+    taggedEntry<ExportSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Export, categories, isCategoryRoot = true),
+    ) {
         ExportSettingsScreen(onBack = onBack)
     }
-    taggedEntry<LibrarySettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Library, categories)) {
+    taggedEntry<LibrarySettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Library, categories, isCategoryRoot = true),
+    ) {
         LibrarySettingsScreen(onBack = onBack)
     }
-    taggedEntry<ResetSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Reset, categories)) {
+    taggedEntry<ResetSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Reset, categories, isCategoryRoot = true),
+    ) {
         ResetSettingsScreen(
             onBack = onBack,
             onNavigateToClearData = { onNavigateTo(ClearDataSettingsRoute) },
@@ -346,13 +370,19 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             },
         )
     }
-    taggedEntry<DevicesRoute>(metadata = settingsDetailMetadata(SettingsCategory.Devices, categories)) {
+    taggedEntry<DevicesRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Devices, categories, isCategoryRoot = true),
+    ) {
         DevicesScreen(onBackClick = onBack, onNavigateToWatch = onNavigateToWatch)
     }
-    taggedEntry<RewindSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Rewind, categories)) {
+    taggedEntry<RewindSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Rewind, categories, isCategoryRoot = true),
+    ) {
         RewindSettingsScreen(onBack = onBack)
     }
-    taggedEntry<EventsSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Events, categories)) {
+    taggedEntry<EventsSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Events, categories, isCategoryRoot = true),
+    ) {
         AvailableFeatureRoute(FeatureFlag.EVENTS, onExit = onBack) {
             EventsSettingsScreen(
                 onBack = onBack,
@@ -391,7 +421,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             )
         }
     }
-    taggedEntry<PeopleSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.People, categories)) {
+    taggedEntry<PeopleSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.People, categories, isCategoryRoot = true),
+    ) {
         FeatureRoute(FeatureFlag.PEOPLE, onExit = onBack) {
             val contactsPermissionState = rememberContactsPermissionState()
             PeopleSettingsScreen(

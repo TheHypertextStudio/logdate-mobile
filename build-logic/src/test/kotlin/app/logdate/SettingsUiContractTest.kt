@@ -7,13 +7,19 @@ import kotlin.test.assertTrue
 class SettingsUiContractTest {
     @Test
     fun `direct rows preserve section spacing`() {
-        val source = "fun Example() { SettingsSection { SimpleSettingsItem(); SettingsNavigationItem() } }"
+        val source = "fun Example() { SettingsSection { SimpleSettingsItem(); SettingsNavigationItem(); SettingsDestructiveItem() } }"
         assertTrue(SettingsUiContract.inspect(source).isEmpty())
     }
 
     @Test
     fun `layout wrappers around multiple rows lose section spacing`() {
         val source = "fun Example() { SettingsSection { Column { ExportDataItem(); ImportBackupItem() } } }"
+        assertEquals(listOf(1), SettingsUiContract.inspect(source))
+    }
+
+    @Test
+    fun `wrapped destructive row counts as a shared row`() {
+        val source = "fun Example() { SettingsSection { Column { SimpleSettingsItem(); SettingsDestructiveItem() } } }"
         assertEquals(listOf(1), SettingsUiContract.inspect(source))
     }
 

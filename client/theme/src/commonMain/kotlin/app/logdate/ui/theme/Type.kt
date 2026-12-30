@@ -27,8 +27,8 @@ val Typography =
             TextStyle(
                 fontFamily = FontFamily.Default,
                 fontWeight = FontWeight.Normal,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 letterSpacing = 0.25.sp,
             ),
         bodySmall =
@@ -59,5 +59,21 @@ val Typography =
                 lineHeight = 28.sp,
                 fontFamily = FontFamily.Default,
                 fontWeight = FontWeight(600),
+            ),
+        titleMedium =
+            TextStyle(
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                fontFamily = FontFamily.Default,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.15.sp,
+            ),
+        titleSmall =
+            TextStyle(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontFamily = FontFamily.Default,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.1.sp,
             ),
     )
