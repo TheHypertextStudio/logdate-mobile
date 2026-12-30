@@ -1,27 +1,29 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.editor.ui.audio
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,30 +33,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.sharing.SharingLauncher
-import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.headingText
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.platform.plainTextClipEntry
 import kotlinx.coroutines.launch
 import logdate.client.feature.editor.generated.resources.Res
+import logdate.client.feature.editor.generated.resources.copy_transcript_action
 import logdate.client.feature.editor.generated.resources.copy_transcript_copied
-import logdate.client.feature.editor.generated.resources.copy_transcript_option
-import logdate.client.feature.editor.generated.resources.copy_transcript_option_description
-import logdate.client.feature.editor.generated.resources.share_audio_and_transcript_option
-import logdate.client.feature.editor.generated.resources.share_audio_and_transcript_option_description
 import logdate.client.feature.editor.generated.resources.share_audio_option
 import logdate.client.feature.editor.generated.resources.share_audio_option_description
 import logdate.client.feature.editor.generated.resources.share_transcript_option
@@ -116,14 +111,11 @@ internal fun TranscriptShareSheetContent(
         remember(transcript) {
             transcript.formatBody()
         }
-    val metadataLine =
-        remember(transcript) {
-            transcript.formatMetadata()
-        }
     val shareableAudioUri =
         transcript.audioUri?.trim()?.takeIf { it.isNotEmpty() && sharingLauncher.canShareMedia }
     val chooserTitle = stringResource(Res.string.share_transcript_sheet_title)
     val shareTitle = transcript.title?.trim()?.takeIf(String::isNotEmpty)
+    val shareDate = transcript.date?.trim()?.takeIf(String::isNotEmpty)
 
     Column(
         modifier =
@@ -147,18 +139,67 @@ internal fun TranscriptShareSheetContent(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = PresenceArrangement.spacedBy(6.dp),
-                ) {
-                    Presence(value = metadataLine) { meta ->
-                        Text(
-                            text = meta,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Presence(value = shareTitle) { title ->
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Presence(value = shareDate) { date ->
+                                Text(
+                                    text = date,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        Presence(value = formattedTranscript) { text ->
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        clipboard.setClipEntry(plainTextClipEntry(text))
+                                        copied = true
+                                        onCopied()
+                                    }
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("share_option_copy"),
+                            ) {
+                                ContentSwap(targetState = copied) { isCopied ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            painter = if (isCopied) PlatformIcons.check() else PlatformIcons.copy(),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text =
+                                                stringResource(
+                                                    if (isCopied) {
+                                                        Res.string.copy_transcript_copied
+                                                    } else {
+                                                        Res.string.copy_transcript_action
+                                                    },
+                                                ),
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                     Text(
                         text = body,
@@ -166,24 +207,26 @@ internal fun TranscriptShareSheetContent(
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     )
                 }
             }
         }
 
+        val actionCount = (if (formattedTranscript != null) 1 else 0) + (if (shareableAudioUri != null) 1 else 0)
+        val audioIndex = if (formattedTranscript != null) 1 else 0
+        val itemColors =
+            ListItemDefaults.segmentedColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                leadingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = PresenceArrangement.spacedBy(8.dp),
+            verticalArrangement = PresenceArrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             Presence(value = formattedTranscript) { text ->
-                TranscriptShareActionRow(
-                    title = stringResource(Res.string.share_transcript_option),
-                    description = stringResource(Res.string.share_transcript_option_description),
-                    icon = PlatformIcons.text(),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    rowColor = MaterialTheme.colorScheme.surface,
-                    testTag = "share_option_transcript",
+                SegmentedListItem(
                     onClick = {
                         sharingLauncher.shareContent(
                             text = text,
@@ -192,43 +235,24 @@ internal fun TranscriptShareSheetContent(
                         )
                         onDismiss()
                     },
-                )
-            }
-
-            Presence(value = formattedTranscript) { text ->
-                TranscriptShareActionRow(
-                    title = stringResource(Res.string.copy_transcript_option),
-                    description =
-                        if (copied) {
-                            stringResource(Res.string.copy_transcript_copied)
-                        } else {
-                            stringResource(Res.string.copy_transcript_option_description)
-                        },
-                    icon = PlatformIcons.copy(),
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    rowColor = MaterialTheme.colorScheme.surface,
-                    trailingCopied = copied,
-                    testTag = "share_option_copy",
-                    onClick = {
-                        scope.launch {
-                            clipboard.setClipEntry(plainTextClipEntry(text))
-                            copied = true
-                            onCopied()
-                        }
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = actionCount.coerceAtLeast(1)),
+                    modifier = Modifier.fillMaxWidth().testTag("share_option_transcript"),
+                    leadingContent = {
+                        Icon(
+                            painter = PlatformIcons.text(),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
                     },
-                )
+                    supportingContent = { Text(stringResource(Res.string.share_transcript_option_description)) },
+                    colors = itemColors,
+                ) {
+                    Text(stringResource(Res.string.share_transcript_option))
+                }
             }
 
             Presence(value = shareableAudioUri) { uri ->
-                TranscriptShareActionRow(
-                    title = stringResource(Res.string.share_audio_option),
-                    description = stringResource(Res.string.share_audio_option_description),
-                    icon = PlatformIcons.audioFile(),
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    rowColor = MaterialTheme.colorScheme.surface,
-                    testTag = "share_option_audio",
+                SegmentedListItem(
                     onClick = {
                         sharingLauncher.shareContent(
                             mediaUris = listOf(uri),
@@ -237,112 +261,20 @@ internal fun TranscriptShareSheetContent(
                         )
                         onDismiss()
                     },
-                )
-            }
-
-            val audioAndTranscript =
-                if (shareableAudioUri != null && formattedTranscript != null) {
-                    shareableAudioUri to formattedTranscript
-                } else {
-                    null
+                    shapes = ListItemDefaults.segmentedShapes(index = audioIndex, count = actionCount.coerceAtLeast(1)),
+                    modifier = Modifier.fillMaxWidth().testTag("share_option_audio"),
+                    leadingContent = {
+                        Icon(
+                            painter = PlatformIcons.audioFile(),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    supportingContent = { Text(stringResource(Res.string.share_audio_option_description)) },
+                    colors = itemColors,
+                ) {
+                    Text(stringResource(Res.string.share_audio_option))
                 }
-            Presence(value = audioAndTranscript) { (uri, text) ->
-                TranscriptShareActionRow(
-                    title = stringResource(Res.string.share_audio_and_transcript_option),
-                    description = stringResource(Res.string.share_audio_and_transcript_option_description),
-                    icon = PlatformIcons.share(),
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    rowColor = MaterialTheme.colorScheme.surface,
-                    testTag = "share_option_audio_and_transcript",
-                    onClick = {
-                        sharingLauncher.shareContent(
-                            text = text,
-                            mediaUris = listOf(uri),
-                            title = shareTitle,
-                            chooserTitle = chooserTitle,
-                        )
-                        onDismiss()
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TranscriptShareActionRow(
-    title: String,
-    description: String,
-    icon: Painter,
-    containerColor: Color,
-    contentColor: Color,
-    rowColor: Color,
-    testTag: String,
-    onClick: () -> Unit,
-    trailingCopied: Boolean = false,
-) {
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .testTag(testTag)
-                .clickableButton(onClickLabel = title, onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = rowColor,
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = PresenceArrangement.spacedBy(16.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(containerColor),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = icon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color =
-                        if (trailingCopied) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                )
-            }
-            Presence(visible = trailingCopied, axis = PresenceAxis.Horizontal) {
-                Icon(
-                    painter = PlatformIcons.check(),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
             }
         }
     }

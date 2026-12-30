@@ -288,14 +288,11 @@
     <string name="media_description_help">Read aloud to people who can't see it. It doesn't show on the page.</string>
     <string name="make_sticker">Make a sticker</string>
     <string name="share_transcript">Share transcript</string>
-    <string name="share_transcript_sheet_title">Share transcript</string>
+    <string name="share_transcript_sheet_title">Share</string>
     <string name="share_transcript_option">Share transcript</string>
     <string name="share_transcript_option_description">Send the text to another app</string>
-    <string name="copy_transcript_option">Copy transcript</string>
-    <string name="copy_transcript_option_description">Copy the text to your clipboard</string>
-    <string name="copy_transcript_copied">Copied to clipboard</string>
+    <string name="copy_transcript_action">Copy</string>
+    <string name="copy_transcript_copied">Copied</string>
     <string name="share_audio_option">Share audio</string>
     <string name="share_audio_option_description">Send the recording file</string>
-    <string name="share_audio_and_transcript_option">Share audio and transcript</string>
-    <string name="share_audio_and_transcript_option_description">Send the recording and its text</string>
 </resources>

@@ -110,11 +110,10 @@ class TranscriptShareSheetTest {
             onNodeWithTag("share_option_transcript").assertIsDisplayed()
             onNodeWithTag("share_option_copy").assertIsDisplayed()
             onNodeWithTag("share_option_audio").assertIsDisplayed()
-            onNodeWithTag("share_option_audio_and_transcript").assertIsDisplayed()
         }
 
     @Test
-    fun `share sheet invokes sharing launcher for transcript audio and combined options`() =
+    fun `share sheet invokes sharing launcher for transcript and audio options`() =
         runSkikoComposeUiTest(size = Size(390f, 844f)) {
             val launcher = RecordingSharingLauncher(canShareMedia = true)
             var dismissed = 0
@@ -146,12 +145,6 @@ class TranscriptShareSheetTest {
             assertEquals(null, launcher.calls.last().text)
             assertEquals(listOf("file:///morning-walk.m4a"), launcher.calls.last().mediaUris)
             assertEquals(2, dismissed)
-
-            onNodeWithTag("share_option_audio_and_transcript").performClick()
-            assertEquals(3, launcher.calls.size)
-            assertEquals(expectedFormatted, launcher.calls.last().text)
-            assertEquals(listOf("file:///morning-walk.m4a"), launcher.calls.last().mediaUris)
-            assertEquals(3, dismissed)
         }
 
     @Test
@@ -170,7 +163,6 @@ class TranscriptShareSheetTest {
             onNodeWithTag("share_option_transcript").assertIsDisplayed()
             onNodeWithTag("share_option_copy").assertIsDisplayed()
             onNodeWithTag("share_option_audio").assertDoesNotExist()
-            onNodeWithTag("share_option_audio_and_transcript").assertDoesNotExist()
         }
 
     @Test
@@ -195,7 +187,7 @@ class TranscriptShareSheetTest {
             val expectedFormatted = SAMPLE_SHAREABLE.formatForSharing()
             assertEquals(expectedFormatted, clipboard.lastText)
             assertEquals(1, copiedCount)
-            onNodeWithText("Copied to clipboard").assertIsDisplayed()
+            onNodeWithText("Copied").assertIsDisplayed()
         }
 
     @Test
