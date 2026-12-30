@@ -98,13 +98,10 @@ class TranscriptShareSheetTest {
                     AudioTranscriptionUi(
                         transcriptionState = AudioUiState.TranscriptionState.Success(SAMPLE_TRANSCRIPT),
                         onRequestTranscription = {},
-                        transcriptSharing =
-                            TranscriptSharing(
-                                audioUri = "file:///morning-walk.m4a",
-                                title = SAMPLE_TITLE,
-                                date = SAMPLE_DATE,
-                                launcher = launcher,
-                            ),
+                        audioUri = "file:///morning-walk.m4a",
+                        transcriptTitle = SAMPLE_TITLE,
+                        transcriptDate = SAMPLE_DATE,
+                        sharingLauncher = launcher,
                     )
                 }
             }
@@ -130,7 +127,7 @@ class TranscriptShareSheetTest {
                     )
                 }
             }
-            val expectedFormatted = TranscriptShareFormatter.format(SAMPLE_SHAREABLE)
+            val expectedFormatted = SAMPLE_SHAREABLE.formatForSharing()
 
             onNodeWithTag("share_option_transcript").performClick()
             assertEquals(1, launcher.calls.size)
@@ -195,7 +192,7 @@ class TranscriptShareSheetTest {
             }
             onNodeWithTag("share_option_copy").performClick()
             waitForIdle()
-            val expectedFormatted = TranscriptShareFormatter.format(SAMPLE_SHAREABLE)
+            val expectedFormatted = SAMPLE_SHAREABLE.formatForSharing()
             assertEquals(expectedFormatted, clipboard.lastText)
             assertEquals(1, copiedCount)
             onNodeWithText("Copied to clipboard").assertIsDisplayed()

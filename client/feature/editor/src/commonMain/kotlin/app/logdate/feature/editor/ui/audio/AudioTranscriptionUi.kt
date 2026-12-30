@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import app.logdate.client.sharing.NoOpSharingLauncher
+import app.logdate.client.sharing.SharingLauncher
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.platform.PlatformIcons
@@ -63,7 +65,11 @@ fun AudioTranscriptionUi(
     transcriptionState: AudioUiState.TranscriptionState,
     onRequestTranscription: () -> Unit,
     modifier: Modifier = Modifier,
-    transcriptSharing: TranscriptSharing = TranscriptSharing(),
+    audioUri: String? = null,
+    transcriptTitle: String? = null,
+    transcriptDate: String? = null,
+    sharingLauncher: SharingLauncher = NoOpSharingLauncher,
+    onShareClicked: (() -> Unit)? = null,
 ) {
     var shareSheetTranscript by remember { mutableStateOf<ShareableTranscript?>(null) }
 
@@ -94,16 +100,15 @@ fun AudioTranscriptionUi(
                     text = state.text,
                     isRefining = state.isRefining,
                     onShareClicked = {
-                        val onShareClicked = transcriptSharing.onShareClicked
                         if (onShareClicked != null) {
                             onShareClicked()
                         } else {
                             shareSheetTranscript =
                                 ShareableTranscript.fromPlainText(
                                     text = state.text,
-                                    title = transcriptSharing.title,
-                                    date = transcriptSharing.date,
-                                    audioUri = transcriptSharing.audioUri,
+                                    title = transcriptTitle,
+                                    date = transcriptDate,
+                                    audioUri = audioUri,
                                 )
                         }
                     },
@@ -123,7 +128,7 @@ fun AudioTranscriptionUi(
     if (activeTranscript != null && activeTranscript.hasContent) {
         TranscriptShareSheet(
             transcript = activeTranscript,
-            sharingLauncher = transcriptSharing.launcher,
+            sharingLauncher = sharingLauncher,
             onDismiss = { shareSheetTranscript = null },
         )
     }

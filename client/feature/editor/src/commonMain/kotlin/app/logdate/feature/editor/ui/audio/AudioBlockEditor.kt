@@ -311,13 +311,8 @@ fun AudioBlockEditor(
                 availableHeight = availableHeight,
                 cornerRadius = if (inline) EditorBlockCornerRadius else LocalEditorCorners.current.cardRadius,
                 trailingActionInset = if (inline) 40.dp else 0.dp,
-                transcriptSharing =
-                    TranscriptSharing(
-                        audioUri = recordedUri,
-                        title = playbackMetadata.title,
-                        date = playbackMetadata.subtitle,
-                        launcher = sharingLauncher,
-                    ),
+                playbackMetadata = playbackMetadata,
+                sharingLauncher = sharingLauncher,
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
