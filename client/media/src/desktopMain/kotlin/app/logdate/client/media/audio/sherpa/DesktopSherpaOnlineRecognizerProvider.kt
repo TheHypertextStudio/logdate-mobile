@@ -1,5 +1,7 @@
 package app.logdate.client.media.audio.sherpa
 
+import app.logdate.client.media.audio.models.SpeechModelArchitecture
+import app.logdate.client.media.audio.models.SpeechModelSpec
 import com.k2fsa.sherpa.onnx.EndpointConfig
 import com.k2fsa.sherpa.onnx.EndpointRule
 import com.k2fsa.sherpa.onnx.FeatureConfig
@@ -14,10 +16,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-/** Desktop JVM wrapper around the streaming Zipformer Kroko recognizer. */
+/** Desktop JVM wrapper around a streaming Sherpa-ONNX recognizer dispatched by [SpeechModelSpec.architecture]. */
 internal class DesktopSherpaOnlineRecognizerProvider(
     private val modelManager: DesktopSherpaModelManager,
 ) {
@@ -36,7 +39,8 @@ internal class DesktopSherpaOnlineRecognizerProvider(
                     if (recognizer != null) null else lifecycleGeneration
                 } ?: return@withLock true
             val modelPath = modelManager.getStreamingModelPath() ?: return@withLock false
-            val config = buildRecognizerConfig(modelPath)
+            val spec = modelManager.streamingModelSpec()
+            val config = buildRecognizerConfig(spec, File(modelPath))
             val created = withContext(Dispatchers.IO) { OnlineRecognizer(config) }
             val published =
                 lifecycleLock.withLock {
@@ -52,26 +56,42 @@ internal class DesktopSherpaOnlineRecognizerProvider(
                     .onFailure { Napier.e("Error releasing discarded desktop streaming recognizer", it) }
                 return@withLock false
             }
-            Napier.d("Desktop Zipformer Kroko streaming recognizer loaded")
+            Napier.d("Desktop streaming recognizer loaded for model '${spec.id}'")
             true
         }
 
-    private fun buildRecognizerConfig(modelPath: String): OnlineRecognizerConfig {
-        val transducer =
-            OnlineTransducerModelConfig
-                .builder()
-                .setEncoder("$modelPath/${DesktopSherpaModelManager.STREAMING_ENCODER_NAME}")
-                .setDecoder("$modelPath/${DesktopSherpaModelManager.STREAMING_DECODER_NAME}")
-                .setJoiner("$modelPath/${DesktopSherpaModelManager.STREAMING_JOINER_NAME}")
-                .build()
+    internal fun buildRecognizerConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OnlineRecognizerConfig {
         val modelConfig =
-            OnlineModelConfig
-                .builder()
-                .setTransducer(transducer)
-                .setTokens("$modelPath/${DesktopSherpaModelManager.STREAMING_TOKENS_NAME}")
-                .setNumThreads(2)
-                .setProvider("cpu")
-                .build()
+            when (val architecture = spec.architecture) {
+                SpeechModelArchitecture.OnlineTransducer -> {
+                    val encoder = resolveModelFile(modelDir, spec.requiredFiles, "encoder")
+                    val decoder = resolveModelFile(modelDir, spec.requiredFiles, "decoder")
+                    val joiner = resolveModelFile(modelDir, spec.requiredFiles, "joiner")
+                    val tokens = resolveTokensFile(modelDir, spec.requiredFiles)
+                    OnlineModelConfig
+                        .builder()
+                        .setTransducer(
+                            OnlineTransducerModelConfig
+                                .builder()
+                                .setEncoder(encoder)
+                                .setDecoder(decoder)
+                                .setJoiner(joiner)
+                                .build(),
+                        ).setTokens(tokens)
+                        .setNumThreads(2)
+                        .setProvider("cpu")
+                        .build()
+                }
+
+                else -> {
+                    throw IllegalArgumentException(
+                        "Unsupported online speech model architecture '$architecture' for model '${spec.id}'",
+                    )
+                }
+            }
         return OnlineRecognizerConfig
             .builder()
             .setFeatureConfig(

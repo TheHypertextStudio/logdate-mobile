@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.app.logdate.kmp.library)
+    id("app.logdate.speech-model-catalog")
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.compose.compiler)
 }
@@ -27,9 +28,11 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.serialization.core)
+            implementation(libs.kotlinx.serialization.json)
             // MediaFileSource exposes kotlinx-io sources so uploads can stream from disk.
             api(libs.kotlinx.io.core)
-            implementation(libs.okio)
+            // SlotModelStore exposes okio Path and FileSystem for slot-based model storage.
+            api(libs.okio)
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
@@ -74,6 +77,9 @@ kotlin {
             // mirroring the dependency the speechrecognition dynamic feature
             // module already pulls in on Android.
             implementation(libs.commons.compress)
+        }
+        commonTest.dependencies {
+            implementation(libs.okio.fakefilesystem)
         }
         findByName("androidHostTest")?.dependencies {
             implementation(libs.androidx.test.core)
