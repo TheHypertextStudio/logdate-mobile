@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,6 +27,9 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import app.logdate.ui.GESTURE_BAR
+import app.logdate.ui.STATUS_BAR
+import app.logdate.ui.WithPhoneSystemBars
 import app.logdate.ui.theme.LogDateTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,6 +40,7 @@ import kotlin.test.assertTrue
 class WorkspaceBackdropTest {
     private var mapClicks = 0
     private var searches = 0
+    private var statusBar by mutableStateOf(STATUS_BAR)
     private var available by mutableStateOf(true)
 
     @Test fun theMapStartsAtTheTopOfAnUprightPhoneBehindTheAppBar() =
@@ -86,6 +92,51 @@ class WorkspaceBackdropTest {
             assertTrue(places.height > 400.dp)
         }
 
+    @Test fun aLinkToPlacesPutsTheMapBehindTheAppBarAndKeepsItsControlsBelow() =
+        runDesktopComposeUiTest(width = 411, height = 800) {
+            showPlacesFromLink()
+            val map = onNodeWithTag("map").getBoundsInRoot()
+            assertEquals(0.dp, map.top)
+            assertEquals(800.dp, map.bottom)
+            val search = onNodeWithTag("workspace_search").getBoundsInRoot()
+            assertTrue(search.top >= STATUS_BAR.dp)
+            assertTrue(onNodeWithTag("mapControl", useUnmergedTree = true).getBoundsInRoot().top >= search.bottom)
+        }
+
+    @Test fun aStatusBarThatArrivesLaterStillLeavesTheMapAtTheTopOfTheScreen() =
+        runDesktopComposeUiTest(width = 411, height = 800) {
+            statusBar = 0
+            showPlacesFromLink()
+            runOnIdle { statusBar = STATUS_BAR }
+            waitForIdle()
+            assertEquals(0.dp, onNodeWithTag("map").getBoundsInRoot().top)
+            val search = onNodeWithTag("workspace_search").getBoundsInRoot()
+            assertTrue(search.top >= STATUS_BAR.dp)
+            assertTrue(onNodeWithTag("mapControl", useUnmergedTree = true).getBoundsInRoot().top >= search.bottom)
+        }
+
+    @Test fun aLinkToPlacesOnATabletKeepsTheMapInAPanelBelowTheAppBar() =
+        runDesktopComposeUiTest(width = 1280, height = 800) {
+            showPlacesFromLink()
+            val search = onNodeWithTag("workspace_search").getBoundsInRoot()
+            val map = onNodeWithTag("map").getBoundsInRoot()
+            assertTrue(map.top >= search.bottom)
+            assertTrue(map.bottom <= (800 - GESTURE_BAR).dp)
+        }
+
+    private fun ComposeUiTest.showPlacesFromLink() {
+        setContent {
+            LogDateTheme {
+                WithPhoneSystemBars(statusBar) {
+                    CompositionLocalProvider(LocalWorkspaceSearchAction provides { searches++ }) {
+                        WorkspaceRouteFrame(composePanels = false) { Places() }
+                    }
+                }
+            }
+        }
+        onNodeWithText("Mothership Coffee").fetchSemanticsNode()
+    }
+
     private fun ComposeUiTest.showPlaces() {
         setContent {
             LogDateTheme {
@@ -98,22 +149,28 @@ class WorkspaceBackdropTest {
                     {},
                     onSearch = { searches++ },
                 ) {
-                    WorkspaceSupportingSheet(
-                        "Six places",
-                        focusAvailable = available,
-                        initialExtent = SupportingExtent.Browsing,
-                        supportingContainment = PanelContainment.Collection,
-                        header = { Text("Your places") },
-                        focus = {
-                            Box(Modifier.fillMaxSize().testTag("map").clickable { mapClicks++ }) {
-                                Box(Modifier.fillMaxSize().clearOfSupportingOverlap().testTag("mapControl"))
-                            }
-                        },
-                        supporting = { Box(Modifier.fillMaxSize().testTag("places")) { Text("Mothership Coffee") } },
-                    )
+                    Places()
                 }
             }
         }
         onNodeWithText("Mothership Coffee").fetchSemanticsNode()
+    }
+
+    @Suppress("ktlint:standard:function-naming")
+    @Composable
+    private fun Places() {
+        WorkspaceSupportingSheet(
+            "Six places",
+            focusAvailable = available,
+            initialExtent = SupportingExtent.Browsing,
+            supportingContainment = PanelContainment.Collection,
+            header = { Text("Your places") },
+            focus = {
+                Box(Modifier.fillMaxSize().testTag("map").clickable { mapClicks++ }) {
+                    Box(Modifier.fillMaxSize().clearOfSupportingOverlap().testTag("mapControl"))
+                }
+            },
+            supporting = { Box(Modifier.fillMaxSize().testTag("places")) { Text("Mothership Coffee") } },
+        )
     }
 }

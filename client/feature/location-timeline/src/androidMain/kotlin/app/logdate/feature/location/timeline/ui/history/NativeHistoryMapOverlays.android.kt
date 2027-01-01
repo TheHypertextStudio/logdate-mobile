@@ -3,34 +3,15 @@
 package app.logdate.feature.location.timeline.ui.history
 
 import android.app.Activity
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CenterFocusStrong
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
 import app.logdate.client.text.asString
 import app.logdate.shared.model.location.TravelMode
-import app.logdate.ui.theme.Spacing
-import app.logdate.ui.theme.WorkspaceSurface
-import app.logdate.ui.theme.workspaceContainer
-import app.logdate.ui.workspace.workspaceControlBackdrop
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.Dash
 import com.google.android.gms.maps.model.Dot
@@ -41,13 +22,6 @@ import com.google.android.gms.maps.model.PatternItem
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberUpdatedMarkerState
-import logdate.client.feature.location.timeline.generated.resources.Res
-import logdate.client.feature.location.timeline.generated.resources.history_fit_day_on_map
-import logdate.client.feature.location.timeline.generated.resources.history_marker_approx_distance
-import logdate.client.feature.location.timeline.generated.resources.history_satellite_map
-import logdate.client.feature.location.timeline.generated.resources.history_standard_map
-import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 @Composable
 internal fun RenderHistoryMarker(
@@ -95,72 +69,6 @@ internal fun RenderHistoryMarker(
             true
         },
     )
-}
-
-@Composable
-internal fun HistoryMapFloatingControls(
-    useHybridMap: Boolean,
-    onFitDay: () -> Unit,
-    onToggleMapType: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier =
-            modifier
-                .padding(Spacing.md)
-                .workspaceControlBackdrop(true),
-        shape = MaterialTheme.shapes.large,
-        color = colors.workspaceContainer(WorkspaceSurface.Raised).copy(alpha = 0.94f),
-        tonalElevation = 2.dp,
-    ) {
-        Column {
-            IconButton(onClick = onFitDay) {
-                Icon(
-                    Icons.Default.CenterFocusStrong,
-                    contentDescription = stringResource(Res.string.history_fit_day_on_map),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            IconButton(onClick = onToggleMapType) {
-                Icon(
-                    Icons.Default.Layers,
-                    contentDescription =
-                        stringResource(
-                            if (useHybridMap) Res.string.history_standard_map else Res.string.history_satellite_map,
-                        ),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun HistorySelectedMarkerPill(
-    marker: HistoryMapMarker,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val label = marker.label.asString()
-    val pillLabel =
-        if (marker.uncertaintyRadiusMeters > 0f && !marker.confirmedStay) {
-            stringResource(Res.string.history_marker_approx_distance, label, marker.uncertaintyRadiusMeters.roundToInt())
-        } else {
-            label
-        }
-    Surface(
-        modifier = modifier.padding(Spacing.md),
-        shape = CircleShape,
-        color = colors.workspaceContainer(WorkspaceSurface.Raised).copy(alpha = 0.95f),
-        tonalElevation = 2.dp,
-    ) {
-        Text(
-            text = pillLabel,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelMedium,
-        )
-    }
 }
 
 internal fun patternForMode(

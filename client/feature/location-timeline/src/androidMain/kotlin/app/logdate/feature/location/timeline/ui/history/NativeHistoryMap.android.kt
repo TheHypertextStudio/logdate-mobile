@@ -20,7 +20,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.luminance
@@ -39,8 +38,6 @@ import app.logdate.shared.model.location.LocationDayItem
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.maps.rememberGoogleMapsEnabled
 import app.logdate.ui.motion.ContentSwap
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberSystemReduceMotion
@@ -71,8 +68,6 @@ import kotlinx.coroutines.launch
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_map_loaded_state
 import logdate.client.feature.location.timeline.generated.resources.history_map_loading_state
-import logdate.client.feature.location.timeline.generated.resources.history_map_slow_body
-import logdate.client.feature.location.timeline.generated.resources.history_map_slow_title
 import logdate.client.feature.location.timeline.generated.resources.history_map_unavailable_body
 import logdate.client.feature.location.timeline.generated.resources.history_map_unavailable_title
 import org.jetbrains.compose.resources.stringResource
@@ -426,34 +421,18 @@ internal actual fun NativeHistoryMap(
             )
         }
 
-        Presence(
-            visible = geometry.coordinates.isNotEmpty(),
-            modifier = Modifier.align(Alignment.TopEnd).clearOfSupportingOverlap(),
-            axis = PresenceAxis.None,
-        ) {
-            HistoryMapFloatingControls(
-                useHybridMap = useHybridMap,
-                onFitDay = {
-                    userExploring = false
-                    showsWholeDay = true
-                    onInteraction()
-                    scope.launch { fitDayBounds(camera, geometry.coordinates, animate = true, reduceMotion = reduceMotion) }
-                },
-                onToggleMapType = { useHybridMap = !useHybridMap },
-            )
-        }
-        Presence(
-            value = geometry.markers.firstOrNull { it.id == selectedId },
-            modifier = Modifier.align(Alignment.TopStart).clearOfSupportingOverlap(),
-            axis = PresenceAxis.None,
-        ) { marker ->
-            HistorySelectedMarkerPill(marker)
-        }
-        Presence(visible = timedOut && showStatus, modifier = Modifier.clearOfSupportingOverlap(), axis = PresenceAxis.None) {
-            PanelHeader(
-                stringResource(Res.string.history_map_slow_title),
-                subtitle = stringResource(Res.string.history_map_slow_body),
-            )
-        }
+        HistoryMapOverlay(
+            slow = timedOut && showStatus,
+            selected = geometry.markers.firstOrNull { it.id == selectedId },
+            showsControls = geometry.coordinates.isNotEmpty(),
+            useHybridMap = useHybridMap,
+            onFitDay = {
+                userExploring = false
+                showsWholeDay = true
+                onInteraction()
+                scope.launch { fitDayBounds(camera, geometry.coordinates, animate = true, reduceMotion = reduceMotion) }
+            },
+            onToggleMapType = { useHybridMap = !useHybridMap },
+        )
     }
 }

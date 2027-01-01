@@ -17,6 +17,7 @@ import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.navigation.ViewModelsPerVisit
 import app.logdate.ui.navigation.taggedEntry
+import app.logdate.ui.workspace.WorkspaceRouteFrame
 import kotlin.uuid.Uuid
 
 internal fun placesNavigationTarget(
@@ -98,8 +99,10 @@ internal fun EntryProviderScope<NavKey>.locationTimelineEntry(
     onOpenNote: (Uuid) -> Unit,
 ) {
     taggedEntry<LocationTimelineRoute>(metadata = ViewModelsPerVisit) {
-        Presence(visible = placesEnabled == true, axis = PresenceAxis.None) {
-            LocationTimelineScreen(onAddMemory = onAddMemory, onOpenNote = onOpenNote)
+        WorkspaceRouteFrame(composePanels = false) {
+            Presence(visible = placesEnabled == true, axis = PresenceAxis.None) {
+                LocationTimelineScreen(onAddMemory = onAddMemory, onOpenNote = onOpenNote)
+            }
         }
     }
 }

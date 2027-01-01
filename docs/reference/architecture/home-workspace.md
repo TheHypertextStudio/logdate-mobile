@@ -2,7 +2,7 @@
 
 The shared workspace is the only Home presentation; no flag or composition local selects an alternative. Presentation never changes data, recording preferences, route keys, or ViewModel ownership.
 
-Home destinations compose independently responsive panels. Feature code supplies content, actions, and selection; `client/ui/workspace` owns the viewport, navigation, surfaces, insets, gutters, fold regions, and panel placement. Direct links and nested details use `WorkspaceRouteFrame`; a hosted panel passes through without acquiring a second shell.
+Home destinations compose independently responsive panels. Feature code supplies content, actions, and selection; `client/ui/workspace` owns the viewport, navigation, surfaces, insets, gutters, fold regions, and panel placement. Direct links and nested details use `WorkspaceRouteFrame`; a hosted panel passes through without acquiring a second shell. A route that places its own panels, as Places does, turns `composePanels` off; on a phone its map then fills the screen behind the app bar, as it does in Home.
 
 | Primitive                | Responsibility                                                                            |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
