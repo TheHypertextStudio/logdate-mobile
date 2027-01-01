@@ -16,23 +16,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LongState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +61,7 @@ internal fun LiveTranscriptCanvas(
     val reduceMotion = reduceMotionOverride ?: systemReduceMotion
     val paragraphs = remember(text, liveFrame, isRefining) { buildParagraphModels(text, liveFrame, isRefining) }
     val latestEventMs = remember(paragraphs) { resolveLatestEventMs(paragraphs) }
-    val animationClockMs = rememberTranscriptClockMs(paragraphs, latestEventMs, clockMsOverride)
+    val clockMs = rememberTranscriptClockMs(paragraphs, latestEventMs, clockMsOverride)
     val shimmerPhase = rememberShimmerPhase(paragraphs, reduceMotion, clockMsOverride)
 
     val textStyle =
@@ -92,7 +90,7 @@ internal fun LiveTranscriptCanvas(
                 palette = palette,
                 shimmerPhase = shimmerPhase,
                 reduceMotion = reduceMotion,
-                nowMs = clockMsOverride ?: animationClockMs,
+                clockMs = clockMs,
                 isRecording = isRecording,
             )
         }
@@ -104,7 +102,7 @@ private fun rememberTranscriptClockMs(
     paragraphs: List<TranscriptParagraphModel>,
     latestEventMs: Long,
     clockMsOverride: Long?,
-): Long {
+): LongState {
     val clockOriginMs = remember { mutableLongStateOf(0L) }
     val animationClockMs =
         remember(latestEventMs, clockMsOverride) {
@@ -129,7 +127,7 @@ private fun rememberTranscriptClockMs(
             if (elapsed >= LiveTranscriptTokens.MAX_ANIMATION_WINDOW_MS) break
         }
     }
-    return animationClockMs.longValue
+    return animationClockMs
 }
 
 @Composable
@@ -137,31 +135,35 @@ private fun rememberShimmerPhase(
     paragraphs: List<TranscriptParagraphModel>,
     reduceMotion: Boolean,
     clockMsOverride: Long?,
-): Float {
+): State<Float> {
     val cycle = LiveTranscriptTokens.SHIMMER_CYCLE_MS
     if (clockMsOverride != null) {
-        return (((clockMsOverride % cycle) + cycle) % cycle) / cycle.toFloat()
+        return rememberUpdatedState((((clockMsOverride % cycle) + cycle) % cycle) / cycle.toFloat())
     }
     val hasRefining = paragraphs.any { paragraph -> paragraph.clauses.any { it.phase == TranscriptTokenPhase.REFINING } }
-    if (!hasRefining || reduceMotion) return LiveTranscriptTokens.REDUCED_MOTION_SHIMMER_PHASE
+    if (!hasRefining || reduceMotion) return rememberUpdatedState(LiveTranscriptTokens.REDUCED_MOTION_SHIMMER_PHASE)
     val infiniteTransition = rememberInfiniteTransition(label = "enhancing_clause_shimmer")
-    val phase by infiniteTransition.animateFloat(
+    return infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(durationMillis = cycle.toInt(), easing = LinearEasing)),
         label = "Enhancing shimmer sweep",
     )
-    return phase
 }
 
+/**
+ * Draws one paragraph in three layers, so that animating the newest words never redraws the rest of
+ * a long recording: the pills behind the text, the words at rest, and the words still moving. Only
+ * the first and last read the clock. The middle one is recorded again when a word comes to rest.
+ */
 @Composable
 private fun LiveTranscriptParagraph(
     paragraph: TranscriptParagraphModel,
     textStyle: TextStyle,
     palette: TranscriptPalette,
-    shimmerPhase: Float,
+    shimmerPhase: State<Float>,
     reduceMotion: Boolean,
-    nowMs: Long,
+    clockMs: LongState,
     isRecording: Boolean,
 ) {
     val textMeasurer = rememberTextMeasurer()
@@ -188,10 +190,10 @@ private fun LiveTranscriptParagraph(
     ) {
         val textMaxWidthPx = with(density) { (maxWidth - LiveTranscriptTokens.HorizontalInset * 2).roundToPx().coerceAtLeast(1) }
         val layoutResult =
-            remember(paragraph.text, textStyle, textMaxWidthPx, baseColor) {
+            remember(paragraph.text, textStyle, textMaxWidthPx) {
                 textMeasurer.measure(
                     text = AnnotatedString(paragraph.text),
-                    style = textStyle.copy(color = baseColor),
+                    style = textStyle,
                     constraints = Constraints(maxWidth = textMaxWidthPx),
                 )
             }
@@ -202,129 +204,38 @@ private fun LiveTranscriptParagraph(
                     .coerceAtLeast(LiveTranscriptTokens.MinParagraphHeight)
             }
 
+        val moving by remember(paragraph, clockMs) {
+            derivedStateOf { movingTokenIndices(paragraph.tokens, clockMs.longValue) }
+        }
+        val runs = remember(paragraph, moving, isRecording) { restingRuns(paragraph.tokens, moving, isRecording) }
+
         Canvas(modifier = Modifier.fillMaxWidth().height(heightDp)) {
             translate(left = horizontalInsetPx) {
-                drawEnhancingBackgrounds(layoutResult, paragraph, palette, metrics, shimmerPhase, reduceMotion, nowMs)
-                drawParagraphTokens(layoutResult, paragraph, palette, reduceMotion, nowMs, riseMaxPx, baseColor, isRecording)
+                drawEnhancingBackgrounds(layoutResult, paragraph, palette, metrics, shimmerPhase.value, reduceMotion, clockMs.longValue)
             }
         }
-    }
-}
-
-private fun DrawScope.drawParagraphTokens(
-    layoutResult: TextLayoutResult,
-    paragraph: TranscriptParagraphModel,
-    palette: TranscriptPalette,
-    reduceMotion: Boolean,
-    nowMs: Long,
-    riseMaxPx: Float,
-    baseColor: Color,
-    isRecording: Boolean,
-) {
-    if (paragraph.tokens.isEmpty()) {
-        drawText(layoutResult, color = baseColor)
-        return
-    }
-    paragraph.tokens.forEach { positioned ->
-        val token = positioned.token
-        val ageMs = (nowMs - positioned.localStartMs).coerceAtLeast(0L).toFloat()
-        val isEntering = token.phase == TranscriptTokenPhase.STREAMING && ageMs < LiveTranscriptTokens.STREAM_ENTER_WINDOW_MS
-        val isRevised = token.revisedFromText != null && ageMs < LiveTranscriptTokens.REVISED_TEXT_WINDOW_MS
-        val targetColor =
-            when (token.phase) {
-                TranscriptTokenPhase.STREAMING -> if (isRecording) palette.onSurfaceVariant else palette.onSurface
-                TranscriptTokenPhase.REFINING -> palette.onSurface
-                TranscriptTokenPhase.SETTLED -> palette.onSurface
-            }
-
-        when {
-            reduceMotion -> drawReducedMotionToken(layoutResult, positioned, targetColor, ageMs, isEntering || isRevised)
-            isEntering -> drawSpringGraphemeToken(layoutResult, positioned, palette.primary, targetColor, ageMs, riseMaxPx)
-            isRevised -> drawSettledRevisedToken(layoutResult, positioned, targetColor, ageMs)
-            else -> drawTokenSlice(layoutResult, positioned, targetColor)
-        }
-    }
-}
-
-private fun DrawScope.drawReducedMotionToken(
-    layoutResult: TextLayoutResult,
-    positioned: PositionedToken,
-    color: Color,
-    ageMs: Float,
-    isTransitioning: Boolean,
-) {
-    val progress = (ageMs / LiveTranscriptTokens.REDUCED_MOTION_FADE_MS).coerceIn(0f, 1f)
-    val alpha =
-        if (isTransitioning) {
-            LiveTranscriptTokens.REDUCED_MOTION_MIN_ALPHA + LiveTranscriptTokens.REDUCED_MOTION_ALPHA_SPAN * progress
-        } else {
-            1f
-        }
-    drawTokenSlice(layoutResult, positioned, color.copy(alpha = alpha))
-}
-
-private fun DrawScope.drawSpringGraphemeToken(
-    layoutResult: TextLayoutResult,
-    positioned: PositionedToken,
-    enteringAccent: Color,
-    settledColor: Color,
-    ageMs: Float,
-    riseMaxPx: Float,
-) {
-    val start = positioned.startChar.coerceIn(0, layoutResult.layoutInput.text.length)
-    val end = positioned.endChar.coerceIn(start, layoutResult.layoutInput.text.length)
-    for (index in start until end) {
-        val staggerSlot = (index - start).coerceAtMost(LiveTranscriptTokens.MAX_STAGGER_GLYPH_INDEX)
-        val localAge = (ageMs - staggerSlot * LiveTranscriptTokens.GRAPHEME_STAGGER_MS).coerceAtLeast(0f)
-        val springVal = LiveTranscriptTokens.GlyphSettleSpring.evaluate(localAge)
-        val fade = easeOutCubic((localAge / LiveTranscriptTokens.STREAM_FADE_MS).coerceIn(0f, 1f))
-        val offsetY = (1f - springVal) * riseMaxPx
-        val glyphScale = LiveTranscriptTokens.ENTERING_GLYPH_MIN_SCALE + LiveTranscriptTokens.ENTERING_GLYPH_SCALE_SPAN * springVal
-        val line = layoutResult.getLineForOffset(index)
-        val lineTop = layoutResult.getLineTop(line)
-        val lineBottom = layoutResult.getLineBottom(line)
-        val box = layoutResult.getBoundingBox(index)
-        val tintProgress = (localAge / LiveTranscriptTokens.STREAM_TINT_BLEND_MS).coerceIn(0f, 1f)
-        val tint = if (tintProgress < 1f) lerp(enteringAccent, settledColor, tintProgress) else settledColor
-        val alpha = LiveTranscriptTokens.ENTERING_GLYPH_MIN_ALPHA + LiveTranscriptTokens.ENTERING_GLYPH_ALPHA_SPAN * fade
-
-        scale(scaleX = glyphScale, scaleY = glyphScale, pivot = Offset(box.center.x, box.center.y + offsetY)) {
-            translate(top = offsetY) {
-                clipRect(left = box.left, top = lineTop, right = box.right, bottom = lineBottom) {
-                    drawText(layoutResult, color = tint.copy(alpha = alpha))
+        // Its own layer keeps the recorded text while the layers around it redraw every frame.
+        Canvas(modifier = Modifier.fillMaxWidth().height(heightDp).graphicsLayer()) {
+            translate(left = horizontalInsetPx) {
+                if (paragraph.tokens.isEmpty()) {
+                    drawText(layoutResult, color = baseColor)
+                } else {
+                    drawRestingRuns(layoutResult, runs, palette)
                 }
             }
         }
-    }
-}
-
-private fun DrawScope.drawSettledRevisedToken(
-    layoutResult: TextLayoutResult,
-    positioned: PositionedToken,
-    color: Color,
-    ageMs: Float,
-) {
-    val springVal = LiveTranscriptTokens.GlyphSettleSpring.evaluate(ageMs)
-    val scaleFactor = LiveTranscriptTokens.REVISED_GLYPH_MIN_SCALE + LiveTranscriptTokens.REVISED_GLYPH_SCALE_SPAN * springVal
-    val fade = easeOutCubic((ageMs / LiveTranscriptTokens.REVISED_FADE_MS).coerceIn(0f, 1f))
-    val alpha = LiveTranscriptTokens.REVISED_GLYPH_MIN_ALPHA + LiveTranscriptTokens.REVISED_GLYPH_ALPHA_SPAN * fade
-    tokenLineRects(layoutResult, positioned.startChar, positioned.endChar).forEach { rect ->
-        scale(scaleX = scaleFactor, scaleY = scaleFactor, pivot = rect.center) {
-            clipRect(left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom) {
-                drawText(layoutResult, color = color.copy(alpha = alpha))
+        Canvas(modifier = Modifier.fillMaxWidth().height(heightDp)) {
+            translate(left = horizontalInsetPx) {
+                drawMovingTokens(
+                    layoutResult = layoutResult,
+                    tokens = moving.map(paragraph.tokens::get),
+                    palette = palette,
+                    reduceMotion = reduceMotion,
+                    nowMs = clockMs.longValue,
+                    riseMaxPx = riseMaxPx,
+                    isRecording = isRecording,
+                )
             }
-        }
-    }
-}
-
-private fun DrawScope.drawTokenSlice(
-    layoutResult: TextLayoutResult,
-    positioned: PositionedToken,
-    color: Color,
-) {
-    tokenLineRects(layoutResult, positioned.startChar, positioned.endChar).forEach { rect ->
-        clipRect(left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom) {
-            drawText(layoutResult, color = color)
         }
     }
 }
