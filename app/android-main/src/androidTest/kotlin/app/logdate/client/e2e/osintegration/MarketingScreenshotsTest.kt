@@ -8,13 +8,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
+import androidx.work.testing.TestListenableWorkerBuilder
 import app.logdate.client.datastore.featureflags.FeatureFlag
+import app.logdate.client.feature.widgets.OnThisDayWidgetRefreshWorker
+import app.logdate.client.location.settings.LocationTrackingSettingsRepository
 import app.logdate.client.media.audio.AudioRecordingManager
 import app.logdate.client.media.audio.HeardPitch
 import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.audio.transcription.TranscriptionResult
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.client.repository.journals.JournalRepository
 import app.logdate.feature.core.settings.ui.HomeWidgetKind
 import app.logdate.feature.core.settings.ui.MemoriesWidgetInstallController
 import app.logdate.ui.audio.extraction.AmplitudeExtractor
@@ -186,23 +190,53 @@ class MarketingScreenshotsTest {
     @Test fun journals() {
         OsSurfaceCapture.waitForText("Journals").click()
         photograph("journals")
-        OsSurfaceCapture.waitForText(MarketingJournal.MILO).click()
+        val milo =
+            runBlocking {
+                GlobalContext
+                    .get()
+                    .get<JournalRepository>()
+                    .allJournalsObserved
+                    .first()
+            }.first {
+                it.title ==
+                    MarketingJournal.MILO
+            }
+        OsSurfaceCapture.openJournal(milo.id.toString())
         photograph("journal")
     }
 
     /** One search that finds a caption and one that finds a spoken word. */
     @Test fun search() {
         for (word in listOf("milo", "majesty")) {
-            open("logdate://search?q=$word")
+            open("logdate://search")
+            val field =
+                checkNotNull(device.wait(Until.findObject(By.clazz("android.widget.EditText")), REWIND_WAIT_MS / 3)) { "No search field" }
+            field.text = word
+            device.waitForIdle()
+            // The keyboard covers half the results.
+            device.pressBack()
             photograph("search-$word")
         }
     }
 
     @Test fun places() {
+        // Places says so when it is not keeping new visits, and this journal's owner does keep them.
+        for (access in listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION")) {
+            OsSurfaceCapture.shell("pm grant ${OsSurfaceCapture.packageName} android.permission.$access")
+        }
+        OsSurfaceCapture.shell("cmd location set-location-enabled false")
+        runBlocking {
+            val settings = GlobalContext.get().get<LocationTrackingSettingsRepository>()
+            settings.updateSettings(settings.getSettings().copy(backgroundTrackingEnabled = true))
+        }
         open("logdate://location")
         // Map tiles come from the network and keep arriving after the screen first holds still.
         Thread.sleep(MAP_MS)
+        device.wait(Until.gone(By.text("Map is taking longer to load")), REWIND_WAIT_MS)
+        Thread.sleep(MAP_MS)
         photograph("places")
+        device.findObject(By.desc(Pattern.compile("(?i).*expand.*")))?.click()
+        photograph("places-list")
     }
 
     /** A photo shared into LogDate from another app, with words being written about it. */
@@ -229,7 +263,9 @@ class MarketingScreenshotsTest {
         val make =
             device.findObject(By.desc("Make a sticker")) ?: device.findObject(By.text("Make a sticker")) ?: openMenuFor("Make a sticker")
         make.click()
-        Thread.sleep(STICKER_MS)
+        // The first sticker on a phone waits for Google Play services to fetch what finds the subject.
+        Thread.sleep(STILL_MS)
+        device.wait(Until.gone(By.text(Pattern.compile("(Opening|Finding|Getting|Downloading|Cutting).*"))), STICKER_MS)
         photograph("sticker")
     }
 
@@ -241,31 +277,19 @@ class MarketingScreenshotsTest {
             checkNotNull(add) { "The launcher did not offer to add the $kind widget" }.click()
             Thread.sleep(ADD_WIDGET_MS / 4)
             OsSurfaceCapture.capture(SURFACE, "widget-added-${kind.name.lowercase()}")
-            device.pressHome()
         }
+        // The widgets fill themselves in from background work, which a busy emulator puts off.
+        runBlocking { TestListenableWorkerBuilder<OnThisDayWidgetRefreshWorker>(context).build().doWork() }
+        Thread.sleep(ADD_WIDGET_MS * 2)
         photograph("home-screen")
     }
 
-    /** The lock screen while a recording goes on, as Android shows it. */
-    @Test fun lockScreen() {
-        OsSurfaceCapture.exitDemoMode()
-        OsSurfaceCapture.shell("locksettings set-disabled false")
-        try {
-            OsSurfaceCapture.postEveningCaptureReminder()
-            OsSurfaceCapture.openNotifications()
-            photograph("reminder")
-            OsSurfaceCapture.collapseShade()
-            OsSurfaceCapture.openCapture("voice")
-            OsSurfaceCapture.waitForText("Finish")
-            OsSurfaceCapture.shell("input keyevent KEYCODE_SLEEP")
-            Thread.sleep(STILL_MS * 3)
-            OsSurfaceCapture.shell("input keyevent KEYCODE_WAKEUP")
-            Thread.sleep(STILL_MS * 3)
-            OsSurfaceCapture.capture(SURFACE, "lock-screen")
-        } finally {
-            OsSurfaceCapture.shell("locksettings set-disabled true")
-            OsSurfaceCapture.shell("wm dismiss-keyguard")
-        }
+    /** The evening reminder in the notification shade, with its two answers. */
+    @Test fun reminder() {
+        OsSurfaceCapture.postEveningCaptureReminder()
+        OsSurfaceCapture.openNotifications()
+        photograph("reminder")
+        OsSurfaceCapture.collapseShade()
     }
 
     /**
@@ -346,7 +370,7 @@ class MarketingScreenshotsTest {
         const val HOURS = 24
         const val ZONE_WAIT_MS = 10_000L
         const val MAP_MS = 12_000L
-        const val STICKER_MS = 25_000L
+        const val STICKER_MS = 150_000L
         const val ADD_WIDGET_MS = 12_000L
         const val SCROLL_STEPS = 40
         const val STILL_CHECKS = 12
