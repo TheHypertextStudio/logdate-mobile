@@ -34,10 +34,22 @@ interface HistoryRecordStore {
         endMillis: Long,
     ): Flow<List<HistoryRecord>> = observe(ownerId, origin)
 
+    /**
+     * The whole history at once. A few years of location samples don't fit in a phone's memory, so
+     * app code reads [recordsOfType], [recordsBetween], or [forEachPage] instead.
+     */
     suspend fun records(
         ownerId: String,
         origin: String,
     ): List<HistoryRecord>
+
+    /** Up to [limit] records, deleted ones included, whose id sorts after [afterId], in id order. */
+    suspend fun recordsAfter(
+        ownerId: String,
+        origin: String,
+        afterId: String,
+        limit: Int,
+    ): List<HistoryRecord> = records(ownerId, origin).filter { it.id > afterId }.sortedBy { it.id }.take(limit)
 
     suspend fun record(
         ownerId: String,
@@ -145,3 +157,22 @@ interface HistoryRecordStore {
         serverVersion: Long,
     )
 }
+
+/**
+ * Hands every record, deleted ones included, to [block] a page at a time, so only one page is in
+ * memory. [block] may write back the records it was given.
+ */
+suspend fun HistoryRecordStore.forEachPage(
+    ownerId: String,
+    origin: String,
+    pageSize: Int = HISTORY_PAGE_SIZE,
+    block: suspend (List<HistoryRecord>) -> Unit,
+) {
+    var page = recordsAfter(ownerId, origin, afterId = "", limit = pageSize)
+    while (page.isNotEmpty()) {
+        block(page)
+        page = recordsAfter(ownerId, origin, afterId = page.last().id, limit = pageSize)
+    }
+}
+
+private const val HISTORY_PAGE_SIZE = 500

@@ -65,6 +65,7 @@ internal class HistoryServiceTestFixture(
     var boundaryReads = 0
     var batchWrites = 0
     var singleWrites = 0
+    var wholeHistoryReads = 0
     var allNotesReads = 0
     val requestedRanges = mutableListOf<Pair<Instant, Instant>>()
     val requestedNoteIds = mutableListOf<Uuid>()
@@ -79,7 +80,22 @@ internal class HistoryServiceTestFixture(
             override suspend fun records(
                 ownerId: String,
                 origin: String,
-            ) = state.value
+            ): List<HistoryRecord> {
+                wholeHistoryReads++
+                return state.value
+            }
+
+            override suspend fun record(
+                ownerId: String,
+                origin: String,
+                id: String,
+            ) = state.value.firstOrNull { it.id == id }
+
+            override suspend fun recordsOfType(
+                ownerId: String,
+                origin: String,
+                recordType: String,
+            ) = state.value.filter { it.recordType == recordType }
 
             override suspend fun put(
                 ownerId: String,
@@ -249,12 +265,23 @@ internal class HistoryServiceTestFixture(
             "https://example.test",
             HistoryRecord(
                 id,
-                "test",
+                recordTypeOf(payload),
                 Json.encodeToString(HistoryPayload.serializer(), payload),
                 (payload as? HistoryPayload.Observation)?.value?.deviceId ?: HISTORY_TEST_PHONE,
             ),
         )
     }
+
+    private fun recordTypeOf(payload: HistoryPayload): String =
+        when (payload) {
+            is HistoryPayload.Observation -> "observation"
+            is HistoryPayload.Activity -> "activity"
+            is HistoryPayload.Manual -> "manual"
+            is HistoryPayload.Place -> "place"
+            is HistoryPayload.Correction -> "correction"
+            is HistoryPayload.MemoryLink -> "memory-link"
+            is HistoryPayload.Journey -> "journey"
+        }
 
     suspend fun records() = store.records("owner", "https://example.test")
 
