@@ -44,7 +44,6 @@ internal val catalogSearchScenes: List<SharedScreenshotSceneSpec> =
                                 "budget review",
                             ),
                     ),
-                queryText = "",
                 initialQuery = "",
                 onQueryChange = {},
                 onCommitSearch = {},
@@ -56,7 +55,6 @@ internal val catalogSearchScenes: List<SharedScreenshotSceneSpec> =
         sharedScene(SharedScreenshotSceneId.SearchSearching, ScreenshotSceneGroup.SEARCH, standardMatrixVariants) {
             SearchScreenContent(
                 searchState = SearchScreenState.Searching(query = SEARCH_QUERY),
-                queryText = SEARCH_QUERY,
                 initialQuery = SEARCH_QUERY,
                 onQueryChange = {},
                 onCommitSearch = {},
@@ -68,7 +66,6 @@ internal val catalogSearchScenes: List<SharedScreenshotSceneSpec> =
         sharedScene(SharedScreenshotSceneId.SearchEmpty, ScreenshotSceneGroup.SEARCH, standardMatrixVariants) {
             SearchScreenContent(
                 searchState = SearchScreenState.Empty(query = SEARCH_QUERY),
-                queryText = SEARCH_QUERY,
                 initialQuery = SEARCH_QUERY,
                 onQueryChange = {},
                 onCommitSearch = {},
@@ -80,7 +77,6 @@ internal val catalogSearchScenes: List<SharedScreenshotSceneSpec> =
         sharedScene(SharedScreenshotSceneId.SearchResults, ScreenshotSceneGroup.SEARCH, standardMatrixVariants) {
             SearchScreenContent(
                 searchState = SearchScreenState.Results(query = SEARCH_QUERY, results = searchResults),
-                queryText = SEARCH_QUERY,
                 initialQuery = SEARCH_QUERY,
                 onQueryChange = {},
                 onCommitSearch = {},

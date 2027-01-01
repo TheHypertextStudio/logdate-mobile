@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.AssistChip
@@ -165,16 +166,10 @@ fun SearchScreen(
     val resultDetails by viewModel.resultDetails.collectAsState()
     val narrowing by viewModel.narrowing.collectAsState()
     val narrowingOptions = remember(narrowing, showPeople) { buildNarrowingOptions(narrowing, showPeople) }
-    val queryText by viewModel.queryText.collectAsState()
     val filters by viewModel.filters.collectAsState()
     val onRemoveRecent: (String) -> Unit = viewModel::removeRecentSearch
     val onClearAllRecents: () -> Unit = viewModel::clearRecentSearches
 
-    LaunchedEffect(initialQuery) {
-        if (initialQuery.isNotBlank() && queryText.isBlank()) {
-            viewModel.updateQuery(initialQuery)
-        }
-    }
     LaunchedEffect(initialTypeFtsValues, initialDateRangeName) {
         if (filters == SearchFilters.Default) {
             initialTypeFtsValues
@@ -188,7 +183,6 @@ fun SearchScreen(
 
     SearchScreenContent(
         searchState = searchState,
-        queryText = queryText,
         initialQuery = initialQuery,
         filters = filters,
         onQueryChange = viewModel::updateQuery,
@@ -221,6 +215,9 @@ fun SearchScreen(
  * Renders a search field at the top of the page with the results below it. Shows recent searches
  * when idle, a "no results" message when empty, or a ranked list of
  * [UniversalSearchResultItem]s when results are available.
+ *
+ * The field owns the words being searched for. It starts with [initialQuery], which a link or a
+ * handed-over search fills in, and reports every change, its starting words included, to [onQueryChange].
  */
 @Composable
 fun SearchScreenContent(
@@ -231,7 +228,6 @@ fun SearchScreenContent(
     onResultOpenDay: (SearchResult) -> Unit,
     onGoBack: () -> Unit,
     initialQuery: String = "",
-    queryText: String = initialQuery,
     filters: SearchFilters = SearchFilters.Default,
     onToggleType: (SearchContentType) -> Unit = {},
     onSetDateRange: (DateRangeFilter) -> Unit = {},
@@ -267,15 +263,6 @@ fun SearchScreenContent(
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString() }
             .collectLatest { onQueryChange(it) }
-    }
-
-    LaunchedEffect(queryText) {
-        val currentText = textFieldState.text.toString()
-        if (queryText != currentText) {
-            textFieldState.edit {
-                replace(0, length, queryText)
-            }
-        }
     }
 
     // The two adaptive panels use the whole window; everything else keeps a readable width.
@@ -346,7 +333,11 @@ fun SearchScreenContent(
                         onToggleType = onToggleType,
                         onSetDateRange = onSetDateRange,
                         onClearFilters = onClearFilters,
-                        onQueryChange = onQueryChange,
+                        onQueryChange = { query ->
+                            textFieldState.setTextAndPlaceCursorAtEnd(query)
+                            // The field reports this too, but only after a search that is recorded right away.
+                            onQueryChange(query)
+                        },
                         onCommitSearch = onCommitSearch,
                         onRemoveRecent = onRemoveRecent,
                         onClearAllRecents = onClearAllRecents,

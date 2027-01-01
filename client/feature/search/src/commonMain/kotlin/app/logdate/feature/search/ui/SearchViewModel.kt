@@ -154,11 +154,6 @@ class SearchViewModel(
         }
     }
 
-    val queryText: StateFlow<String> =
-        queryState
-            .map { it.text }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-
     /**
      * The current search screen state: idle (with recents), searching, empty, or results.
      */

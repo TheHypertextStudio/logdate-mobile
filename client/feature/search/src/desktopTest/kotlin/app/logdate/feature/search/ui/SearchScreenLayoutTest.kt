@@ -39,7 +39,7 @@ class SearchScreenLayoutTest {
                         onResultClick = {},
                         onResultOpenDay = {},
                         onGoBack = {},
-                        queryText = "lake",
+                        initialQuery = "lake",
                     )
                 }
             }

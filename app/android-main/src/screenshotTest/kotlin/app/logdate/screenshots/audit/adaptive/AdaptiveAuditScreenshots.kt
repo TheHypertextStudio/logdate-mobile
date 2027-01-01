@@ -309,7 +309,7 @@ fun A05_SearchWithResults() {
             onResultClick = {},
             onResultOpenDay = {},
             onGoBack = {},
-            queryText = "train",
+            initialQuery = "train",
         )
     }
 }
