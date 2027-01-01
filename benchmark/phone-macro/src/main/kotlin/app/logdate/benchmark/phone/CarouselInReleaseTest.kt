@@ -6,7 +6,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -224,16 +226,31 @@ class CarouselInReleaseTest {
         find(By.desc("Background"))
     }
 
-    /** A button that is still sliding into place can be replaced between finding and tapping it, so this finds it again. */
+    /**
+     * Taps a button once it can be used and has stopped moving. Panels grow into place, and a tap where a button was a
+     * moment ago misses it.
+     */
     private fun tap(button: BySelector) {
-        try {
-            find(button).click()
-        } catch (_: StaleObjectException) {
-            device.waitForIdle()
-            find(button).click()
+        find(button)
+        val end = System.currentTimeMillis() + WAIT
+        var before: Rect? = null
+        while (System.currentTimeMillis() < end) {
+            val now = device.findObject(button)?.let(::restingPlace)
+            if (now != null && now == before) break
+            before = now
+            SystemClock.sleep(STILL)
         }
+        find(button).click()
         device.waitForIdle()
     }
+
+    /** Where [button] is, or null while it is off or being replaced. Its words can be a part of their own on it. */
+    private fun restingPlace(button: UiObject2): Rect? =
+        try {
+            button.visibleBounds.takeIf { button.isEnabled && button.parent?.isEnabled != false }
+        } catch (_: StaleObjectException) {
+            null
+        }
 
     private fun find(
         what: BySelector,
@@ -266,6 +283,7 @@ class CarouselInReleaseTest {
 
     private companion object {
         const val APP = PhoneBenchmarkConfig.PACKAGE_NAME
+        const val STILL = 250L
         const val SHORT = 2_000L
         const val WAIT = 15_000L
         const val SLOW = 60_000L
