@@ -46,7 +46,7 @@ plugins {
 // known memory-exhaustion/uninitialized-memory-disclosure advisories. Kotlin/Wasm's default
 // resolution otherwise settles on whatever `karma`/`webpack-dev-server` last pinned.
 plugins.withType<WasmYarnPlugin> {
-    the<WasmYarnRootExtension>().resolution("ws", "8.21.0")
+    the<WasmYarnRootExtension>().resolution("ws", "8.23.4")
 }
 
 // Robolectric downloads its Android runtime jars while tests run, from Maven Central unless told
