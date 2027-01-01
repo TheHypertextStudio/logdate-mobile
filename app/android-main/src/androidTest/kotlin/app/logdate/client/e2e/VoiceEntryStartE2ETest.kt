@@ -123,7 +123,9 @@ class VoiceEntryStartE2ETest {
             compose.onAllNodes(voice).onFirst().performClick()
             compose.waitUntil(15_000) { startButtonShown() || finishShown() }
             capture("voice-chosen")
-            if (startButtonShown()) compose.onNode(hasTestTag("audio_record_start_button")).performClick()
+            // The button shows before it takes taps, and a tap before then is ignored.
+            compose.waitUntil(15_000) { startButtonReady() || finishShown() }
+            if (startButtonReady()) compose.onNode(hasTestTag("audio_record_start_button")).performClick()
             val tapped = SystemClock.elapsedRealtime()
             awaitVisibleRecording(manager, "dock")
             Napier.i("VoiceEntryStart: dock recording visible after ${SystemClock.elapsedRealtime() - tapped} ms")
@@ -245,6 +247,9 @@ class VoiceEntryStartE2ETest {
     }
 
     private fun homeShown(): Boolean = compose.onAllNodes(createEntry).onFirst().isDisplayed()
+
+    private fun startButtonReady(): Boolean =
+        compose.onAllNodes(hasTestTag("audio_record_start_button") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
 
     private fun startButtonShown(): Boolean = compose.onNode(hasTestTag("audio_record_start_button")).isDisplayed()
 
