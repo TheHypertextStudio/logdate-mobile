@@ -106,7 +106,7 @@
     <string name="day_schedule_summary_paused">Waiting for Health Connect access</string>
     <string
     name="day_schedule_detail_description"
-  >LogDate can learn from your sleep patterns to figure out where one day ends and the next begins. A late night out still counts as &quot;today&quot; until you actually go to sleep.</string>
+  >Days can follow your sleep instead of a fixed time. A new day starts when you wake up.</string>
     <string name="use_sleep_schedule">Adapt to my sleep schedule</string>
     <string
     name="day_schedule_enabled_explanation"
