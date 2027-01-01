@@ -1,0 +1,2 @@
+# scripts/marketing-screenshots.sh downloads these stand-in photos before each run.
+*.jpg
