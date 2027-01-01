@@ -4,10 +4,10 @@
     <string name="quiet_save_section_title">Recording</string>
     <string
     name="quiet_save_bedtime"
-  >Rest easy. Quiet Save saved your recording as a draft.</string>
+  >Quiet Save saved your recording as a draft.</string>
     <string
     name="quiet_save_morning"
-  >Quiet Save saved your recording last night after things went quiet.</string>
+  >Quiet Save saved your recording last night as a draft.</string>
     <string
     name="quiet_save_neutral"
   >Quiet Save saved your recording as a draft after 2 minutes of quiet.</string>

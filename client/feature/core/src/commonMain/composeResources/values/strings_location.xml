@@ -16,7 +16,7 @@
     <string name="location_capture_mode_passive">Passive</string>
     <string name="location_capture_mode_passive_description">Saves battery. Records location only when other apps request it.</string>
     <string name="location_capture_mode_active">Active</string>
-    <string name="location_capture_mode_active_description">High accuracy. Adapts to your movement — walks, drives, and stops.</string>
+    <string name="location_capture_mode_active_description">High accuracy. Adapts to walks, drives and stops.</string>
     <string name="location_enable_background_tracking">Enable Background Location Tracking</string>
     <string name="location_enable_background_tracking_description">Allow the app to track your location in the background for better context and features.</string>
     <string name="location_track_journal_entries">Track Location for Journal Entries</string>

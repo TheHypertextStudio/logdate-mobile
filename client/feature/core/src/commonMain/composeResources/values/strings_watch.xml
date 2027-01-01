@@ -181,7 +181,7 @@
     <string name="watch_v2_reminders">Reminders</string>
     <string
     name="watch_v2_reminders_description"
-  >A gentle nudge on days you haven’t captured a moment.</string>
+  >A reminder on days you haven’t added anything.</string>
     <string name="watch_v2_remove">Remove watch</string>
     <string
     name="watch_v2_remove_description"

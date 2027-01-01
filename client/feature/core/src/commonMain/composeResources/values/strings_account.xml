@@ -474,7 +474,7 @@
     <string name="birthday">Birthday</string>
     <string
     name="birthday_detail_description"
-  >Your birthday marks where your story begins. LogDate uses it to anchor your timeline, celebrate with you each year, and shape memories around the moments of your life.</string>
+  >Your birthday shows at the end of your timeline.</string>
     <string name="birthday_not_set">Not set</string>
     <string name="birthday_updated">Birthday updated successfully</string>
     <string name="birthday_update_failed">Failed to update birthday</string>

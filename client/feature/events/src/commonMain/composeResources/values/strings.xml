@@ -5,7 +5,7 @@
 
     <!-- Events hub (settings entry that gathers everything event-related) -->
     <string name="events_hub_title">Events</string>
-    <string name="events_hub_description">LogDate quietly notices the things that happen to you — places you spent time, photos you took, plans on your calendar — and groups them into events so it&apos;s easier to look back, reflect, and see how your days connect.</string>
+    <string name="events_hub_description">LogDate groups places you spent time, photos you took and calendar plans into events.</string>
     <string name="events_hub_master_toggle">Notice events for me</string>
     <string name="events_hub_smart_names_title">Smart names</string>
     <string name="events_hub_smart_names_on">Each new event gets a short, descriptive title.</string>
@@ -17,7 +17,7 @@
 
     <!-- Calendar sync overview -->
     <string name="calendar_sync_settings_title">Your calendars</string>
-    <string name="calendar_sync_settings_description">The plans you keep on your calendar are part of the picture. Bring them into LogDate so they sit alongside everything else, making it easier to look back on what your days were really about.</string>
+    <string name="calendar_sync_settings_description">Show plans from your calendar alongside your entries.</string>
     <string name="calendar_sync_settings_master_toggle">Use my calendars in LogDate</string>
     <string name="calendar_sync_settings_grant_title">Let LogDate read your calendars</string>
     <string name="calendar_sync_settings_grant_rationale">LogDate reads your calendars so it can help you remember what&apos;s coming up. Nothing leaves your device, and LogDate never writes back to the calendars themselves.</string>
