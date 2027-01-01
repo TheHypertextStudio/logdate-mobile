@@ -235,15 +235,42 @@ CAPTURES = [
 ]
 KEPT = Path("build/feature-flag-acceptance")
 LANE_TIMEOUT_SECONDS = 45 * 60
+FAILURE_LINES = 40
+
+# What the test task installs. Building it first lets the compilers' memory go before an emulator starts.
+APP_TASKS = [
+    f":app:android-main:{task}"
+    for task in ("assembleDebug", "assembleDebugAndroidTest", "makeApkFromBundleForDebug")
+]
+BUILD_ARGUMENTS = ["-Plogdate.androidTestOrchestrator=false", "-Plogdate.androidTestCoverage=false"]
+# Packaging nothing new needs far less than the 5 GB a build gets (.github/actions/fit-gradle-to-runner).
+TEST_HEAP = "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1536M -Dfile.encoding=UTF-8 --enable-native-access=ALL-UNNAMED"
+
+
+def build_command(lane):
+    _, _, extra = LANES[lane]
+    return ["./gradlew", *APP_TASKS, *BUILD_ARGUMENTS, *extra, "--max-workers=2", "--console=plain"]
+
+
+def build_app(lane):
+    """Build what a lane installs, then end the build's daemons. Returns why it failed, or None.
+
+    A Gradle daemon and a Kotlin compiler that have built the app hold about 8 GB. Beside a 4 GB phone
+    that is more than a hosted runner has, and GitHub shuts a runner that runs out of memory down.
+    """
+    status = subprocess.run(build_command(lane), timeout=LANE_TIMEOUT_SECONDS).returncode
+    subprocess.run(["./gradlew", "--stop"], check=False)
+    subprocess.run(["pkill", "-f", "org.jetbrains.kotlin.daemon.KotlinCompileDaemon"], check=False)
+    return f"The app didn't build: Gradle exited with {status}" if status else None
 
 
 def gradle_command(lane):
     device, tests, extra = LANES[lane]
     return [
         "./gradlew",
+        TEST_HEAP,
         f":app:android-main:{device}DebugAndroidTest",
-        "-Plogdate.androidTestOrchestrator=false",
-        "-Plogdate.androidTestCoverage=false",
+        *BUILD_ARGUMENTS,
         f"{RUNNER_ARGUMENT}osSurfaceTimeoutMs=30000",
         f"-Plogdate.androidTestClass={','.join(tests)}",
         "-Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1",
@@ -264,6 +291,9 @@ def result_problem(results):
         name = f"{case.get('classname')}#{case.get('name')}"
         outcomes[name] = outcome
         print(f"{name}: {outcome}")
+        for child in case:
+            if child.tag in ("failure", "error") and child.text:
+                print("\n".join(child.text.strip().splitlines()[:FAILURE_LINES]))
     if not cases:
         return "wrote no test results"
     bad = [f"{name} {outcome}" for name, outcome in outcomes.items() if outcome != "passed"]
@@ -286,10 +316,15 @@ def run_lane(lane):
 
 def run(lanes):
     problems = {}
+    built = None
     for position, lane in enumerate(lanes):
         print(f"::group::{lane}", flush=True)
         try:
-            problem = run_lane(lane)
+            # Arguments for the test runner don't change the app, so most lanes share one build.
+            build = [argument for argument in LANES[lane][2] if not argument.startswith(RUNNER_ARGUMENT)]
+            problem = build_app(lane) if build != built else None
+            built = None if problem else build
+            problem = problem or run_lane(lane)
         except subprocess.TimeoutExpired:
             # The emulator may still be running, so later lanes would not start clean.
             print("::endgroup::")
