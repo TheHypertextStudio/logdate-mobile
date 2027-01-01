@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   photograph:
-    name: Photograph the app on a ${{ matrix.name }}
+    name: Photograph ${{ matrix.name }}
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
     runs-on: ubuntu-latest
@@ -31,10 +31,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: phone
+          # Each job takes a few screens, because filling the journal anew for every one is slow.
+          - name: phone-browsing
             device: flagshipPhoneApi37
+            screens: timeline,timelineEarlier,day,library,libraryEarlier,journals
+          - name: phone-making
+            device: flagshipPhoneApi37
+            screens: recording,audioNote,writing,carousel,sticker
+          - name: phone-finding
+            device: flagshipPhoneApi37
+            screens: search,places,rewind,timelineAtNight
+          - name: phone-system
+            device: flagshipPhoneApi37
+            screens: homeScreenWidget,lockScreen
           - name: tablet
             device: largeScreenTabletApi37
+            screens: timeline,day,library,journals
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -74,6 +86,7 @@ jobs:
       - name: Photograph the app
         env:
           MARKETING_DEVICE: ${{ matrix.device }}
+          MARKETING_TEST: ${{ matrix.screens }}
         run: scripts/marketing-screenshots.sh
       - name: Upload the pictures
         if: always()

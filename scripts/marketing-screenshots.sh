@@ -9,7 +9,7 @@
 #
 # Usage:
 #   scripts/marketing-screenshots.sh               # every screen
-#   MARKETING_TEST=library scripts/marketing-screenshots.sh
+#   MARKETING_TEST=library,rewind scripts/marketing-screenshots.sh
 #   MARKETING_DEVICE=largeScreenTabletApi37 scripts/marketing-screenshots.sh
 set -euo pipefail
 
@@ -68,22 +68,41 @@ PHOTOS
 
 device="${MARKETING_DEVICE:-flagshipPhoneApi37}"
 test_class="app.logdate.client.e2e.osintegration.MarketingScreenshotsTest"
-[[ -n "${MARKETING_TEST:-}" ]] && test_class="$test_class#$MARKETING_TEST"
+[[ -n "${MARKETING_TEST:-}" ]] && test_class="$test_class#${MARKETING_TEST//,/,$test_class#}"
 
-# Keep going when a screen fails: the others are still worth having.
+destination="build/marketing-screenshots"
+mkdir -p "$destination"
+
+# Copies each picture off the device as it is taken, so a run that hangs still shows how far it got.
+adb="${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb"
+copy_while_running() {
+    local live serial
+    live="$(mktemp -d)"
+    while sleep 20; do
+        serial="$("$adb" devices | awk '/^emulator-.*device$/ { print $1; exit }')" || true
+        [[ -n "$serial" ]] || continue
+        timeout 30 "$adb" -s "$serial" pull /sdcard/Android/media "$live" >/dev/null 2>&1 || true
+        find "$live" \( -path '*/marketing/*' -o -path '*/failures/*' \) -type f -exec cp {} "$destination/" \;
+        timeout 30 "$adb" -s "$serial" logcat -d -v time -s TestRunner AndroidRuntime >"$destination/progress.log" 2>/dev/null || true
+    done
+}
+copy_while_running &
+copier=$!
+trap 'kill "$copier" 2>/dev/null || true' EXIT
+
+# Keep going when a screen fails or the time runs out: the others are still worth having.
 gradle_status=0
-./gradlew ":app:android-main:${device}DebugAndroidTest" \
+timeout --signal=INT --kill-after=2m "${MARKETING_LIMIT:-28m}" ./gradlew ":app:android-main:${device}DebugAndroidTest" \
     -Plogdate.androidTestClass="$test_class" \
     -Plogdate.androidTestOrchestrator=false \
     -Plogdate.skipPasskeyTestProvider=true \
     -Pandroid.testInstrumentationRunnerArguments.logdate.osSurfaceTimeoutMs="${MARKETING_TIMEOUT_MS:-30000}" \
     --max-workers=2 --continue --console=plain || gradle_status=$?
 
-destination="build/marketing-screenshots"
-mkdir -p "$destination"
 # A passing run publishes its pictures under outputs/; a failing one leaves them under intermediates/.
 find app/android-main/build/outputs app/android-main/build/intermediates \
     -path "*managed_device_android_test_additional_output*os-integration/*" -type f \
     \( -path '*/marketing/*' -o -path '*/failures/*' \) -exec cp {} "$destination/" \; 2>/dev/null || true
 ls -1 "$destination"
+grep TestRunner "$destination/progress.log" | tail -n 60 || true
 exit "$gradle_status"
