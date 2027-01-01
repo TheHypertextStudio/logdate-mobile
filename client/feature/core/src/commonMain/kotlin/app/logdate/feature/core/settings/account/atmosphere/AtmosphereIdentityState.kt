@@ -130,6 +130,20 @@ data class AtmosphereIdentityUiState(
                 connectedApps is ConnectedAppsSectionState.Loaded ||
                 appPasswords is AppPasswordsSectionState.Loaded
 
+    /**
+     * Whether the publishing screen should ask the server for a review by itself. After a failure it waits for the
+     * person to try again, so an unreachable server isn't asked over and over and the error stays on screen.
+     */
+    val shouldBeginPublicationReview: Boolean
+        get() {
+            val publicationState = (publication as? PublicationSectionState.Loaded)?.state
+            return hasLoaded &&
+                !isBusy &&
+                feedback == null &&
+                pendingPublicationReview == null &&
+                (publicationState == PublicationState.PRIVATE || publicationState == PublicationState.NEEDS_ATTENTION)
+        }
+
     val canCreateAppPassword: Boolean
         get() =
             (publication as? PublicationSectionState.Loaded)?.state == PublicationState.PUBLIC &&

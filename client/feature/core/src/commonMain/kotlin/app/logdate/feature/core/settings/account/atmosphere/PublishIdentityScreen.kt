@@ -70,12 +70,8 @@ fun PublishIdentityScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(state.hasLoaded, state.publication, state.pendingPublicationReview, state.activeAction) {
-        val loaded = state.publication as? PublicationSectionState.Loaded
-        val needsReview = loaded?.state == PublicationState.PRIVATE || loaded?.state == PublicationState.NEEDS_ATTENTION
-        if (state.hasLoaded && needsReview && state.pendingPublicationReview == null && state.activeAction == AtmosphereAction.Idle) {
-            viewModel.actions(onBack).onBeginPublicationReview()
-        }
+    LaunchedEffect(state.shouldBeginPublicationReview) {
+        if (state.shouldBeginPublicationReview) viewModel.actions(onBack).onBeginPublicationReview()
     }
 
     val actions = viewModel.actions(onBack)
