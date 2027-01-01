@@ -85,7 +85,7 @@
     <string name="timeline_empty_title">Start your timeline</string>
     <string
     name="timeline_empty_message"
-  >Capture a note, photo, or audio note and LogDate will shape it into your timeline.</string>
+  >Notes, photos and audio notes you add show up here.</string>
     <string name="timeline_empty_action">Create Entry</string>
     <string name="timeline_loading_older_days">Loading older days</string>
     <string name="timeline_moment_photo_count">%1$d photos</string>

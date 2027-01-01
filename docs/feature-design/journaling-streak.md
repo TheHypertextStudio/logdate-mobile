@@ -106,14 +106,13 @@ reduced motion.
 
 | State                  | Headline                       | Supporting line                                           |
 | ---------------------- | ------------------------------ | --------------------------------------------------------- |
-| Unlit                  | Light your fire                | Add anything today — words, a photo, a sound.             |
+| Unlit                  | Light your fire                | Add a note, a photo or a sound today.                     |
 | Burning, logged today  | Your fire is burning           | N days on this fire                                       |
 | Burning, not yet today | Your fire is waiting for today | Add an entry today to make it a N-day fire.               |
 | Embers                 | Down to embers                 | Add something today to rekindle your N-day fire.          |
 | Out                    | Your fire went out             | Your longest fire lasted N days. Light a new one anytime. |
 
-The streak screen states the rule once: "Miss a day and your fire burns down to embers. It only goes
-out after two quiet days in a row."
+The streak screen states the rule once: "The fire goes out after two days in a row without an entry."
 
 Streak text never speaks as "we", never uses guilt, and never says the streak was reset. The
 strings live in `strings_campfire.xml` in `client/ui`, and `CampfireCopy.kt` chooses between them.

@@ -114,7 +114,7 @@
     <string name="state_journals_empty_cta">Start your first journal</string>
     <string
     name="state_journals_empty_description"
-  >Journals are collections of memories from your timeline, like stories.</string>
+  >Journals group entries from your timeline.</string>
     <string name="state_journals_empty_title">No journals</string>
     <string name="label_sorting_by">Sorting by %1$s</string>
     <string name="sort_last_updated">last updated</string>

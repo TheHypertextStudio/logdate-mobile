@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="campfire_unlit_headline">Light your fire</string>
-    <string name="campfire_unlit_supporting">Add anything today — words, a photo, a sound.</string>
+    <string name="campfire_unlit_supporting">Add a note, a photo or a sound today.</string>
     <string name="campfire_burning_headline">Your fire is burning</string>
     <plurals name="campfire_burning_supporting">
         <item quantity="one">%1$d day on this fire</item>
@@ -20,7 +20,7 @@
     <string name="campfire_stat_this_fire">This fire</string>
     <string name="campfire_stat_longest_fire">Longest fire</string>
     <string name="campfire_stat_days_journaled">Days journaled</string>
-    <string name="campfire_rules">Miss a day and your fire burns down to embers. It only goes out after two quiet days in a row.</string>
+    <string name="campfire_rules">The fire goes out after two days in a row without an entry.</string>
     <plurals name="campfire_chip_description">
         <item quantity="one">Journaling fire, %1$d day</item>
         <item quantity="other">Journaling fire, %1$d days</item>

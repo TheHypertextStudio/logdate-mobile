@@ -24,7 +24,7 @@
   >Generate weekly rewinds automatically</string>
     <string
     name="rewind_settings_auto_generation_helper"
-  >Each week, LogDate quietly stitches your entries into a story so it&apos;s waiting for you when you open the app. Turn this off and rewinds only get made when you ask for them.</string>
+  >A new Rewind is ready every week. When this is off, Rewinds are made only when you ask for them.</string>
     <string
     name="rewind_settings_notifications_label"
   >Notify me when a Rewind is ready</string>
@@ -40,7 +40,7 @@
     <string name="rewind_settings_strictness_label">Photo selection</string>
     <string
     name="rewind_settings_strictness_helper"
-  >Choose how aggressively borderline photos get filtered out. Strict trims to your best moments; Lenient keeps more of your camera roll.</string>
+  >Strict keeps only your best photos. Lenient keeps more.</string>
     <string name="rewind_settings_strictness_lenient">Lenient</string>
     <string name="rewind_settings_strictness_standard">Standard</string>
     <string name="rewind_settings_strictness_strict">Strict</string>
@@ -62,7 +62,7 @@
   >Every week, a story</string>
     <string
     name="first_rewind_onboarding_cadence_body"
-  >Every Sunday, LogDate weaves your week&apos;s entries and photos into a short story you can replay.</string>
+  >Every Sunday, LogDate makes a short story from your week&apos;s entries and photos.</string>
     <string
     name="first_rewind_onboarding_share_heading"
   >Share what stood out</string>
@@ -153,7 +153,7 @@
     <string name="delete_rewind_dialog_title">Delete this Rewind?</string>
     <string
     name="delete_rewind_dialog_message"
-  >The story, the photos and notes pulled into it, and any replies you typed back at it will all be removed from this device. Your original journal entries are not touched.</string>
+  >This removes the Rewind and your replies to it from this device. Your entries stay.</string>
     <string name="delete_rewind_dialog_confirm">Delete</string>
     <string name="delete_rewind_dialog_cancel">Keep it</string>
     <string name="past_rewind">Past rewinds</string>
