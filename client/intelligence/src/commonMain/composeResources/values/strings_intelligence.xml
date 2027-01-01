@@ -2,9 +2,7 @@
     <!-- Weekly Rewind panels, written to the saved Rewind -->
     <string name="rewind_transition_things_shifted">But then things shifted</string>
     <string name="rewind_transition_breakthrough">Then came a breakthrough</string>
-    <string name="rewind_transition_meanwhile">Meanwhile</string>
     <string name="rewind_transition_evenings">When evenings came</string>
-    <string name="rewind_transition_and_then">And then</string>
     <string name="rewind_resolution_tone">A %1$s week.</string>
 
     <!-- Year in Review written on the device when AI is unavailable, saved with the Rewind -->

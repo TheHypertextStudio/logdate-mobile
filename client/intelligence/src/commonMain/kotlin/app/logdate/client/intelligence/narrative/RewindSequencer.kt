@@ -24,10 +24,8 @@ import app.logdate.shared.model.WeekStatsSnapshot
 import io.github.aakira.napier.Napier
 import logdate.client.intelligence.generated.resources.Res
 import logdate.client.intelligence.generated.resources.rewind_resolution_tone
-import logdate.client.intelligence.generated.resources.rewind_transition_and_then
 import logdate.client.intelligence.generated.resources.rewind_transition_breakthrough
 import logdate.client.intelligence.generated.resources.rewind_transition_evenings
-import logdate.client.intelligence.generated.resources.rewind_transition_meanwhile
 import logdate.client.intelligence.generated.resources.rewind_transition_things_shifted
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -190,14 +188,12 @@ class RewindSequencer(
                     Res.string.rewind_transition_breakthrough
                 }
 
+                currentBeat.context.contains("evening", ignoreCase = true) -> {
+                    Res.string.rewind_transition_evenings
+                }
+
                 else -> {
-                    val connector =
-                        when {
-                            currentBeat.context.contains("meanwhile", ignoreCase = true) -> Res.string.rewind_transition_meanwhile
-                            currentBeat.context.contains("evening", ignoreCase = true) -> Res.string.rewind_transition_evenings
-                            else -> Res.string.rewind_transition_and_then
-                        }
-                    connector
+                    return null
                 }
             }
 
