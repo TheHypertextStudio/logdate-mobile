@@ -191,7 +191,7 @@ internal object MarketingJournal {
             Photo("bike", 105, "18:00", "She let me ride behind", FRIENDS),
             Photo("concert", 120, "22:10", "Couldn't see a thing. Best show of my life."),
             Photo("bus", 140, "10:00", "Theo bought a van", FRIENDS),
-            Photo("picnic", 156, "13:40", "Three blankets, one spoon", FRIENDS),
+            Photo("picnic", 156, "13:40", "Nine mangoes for two people", FRIENDS),
             Photo("canoe", 170, "09:30", "Nobody fell in", WEEKENDS),
             Photo("bench", 185, "19:50", journal = FRIENDS),
             Photo("strawberries", 200, "11:10", journal = KITCHEN),

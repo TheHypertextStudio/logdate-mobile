@@ -28,7 +28,9 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import org.koin.dsl.module
@@ -47,6 +49,9 @@ import kotlin.time.Duration.Companion.hours
  */
 @RunWith(AndroidJUnit4::class)
 class MarketingScreenshotsTest {
+    /** A screen that never comes fails by itself and says where it stopped, instead of holding up the rest. */
+    @get:Rule val limit: Timeout = Timeout.seconds(SCREEN_LIMIT_S)
+
     private val device = OsSurfaceCapture.device
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -326,6 +331,7 @@ class MarketingScreenshotsTest {
 
     private companion object {
         const val SURFACE = "marketing"
+        const val SCREEN_LIMIT_S = 300L
 
         /** The time Android's own product pictures show. */
         const val CLOCK = "0930"
