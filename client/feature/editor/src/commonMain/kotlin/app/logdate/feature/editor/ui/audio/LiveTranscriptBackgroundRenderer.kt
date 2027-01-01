@@ -184,10 +184,12 @@ private fun DrawScope.drawMergedRevisedTokenPills(
 ) {
     val uncovered =
         paragraph.tokens.filter { positioned ->
-            val clause = paragraph.clauses.firstOrNull { positioned.startChar >= it.startChar && positioned.endChar <= it.endChar }
+            // This runs every frame, and hardly any word is a fresh revision, so check that first.
             val ageMs = (nowMs - positioned.localStartMs).toFloat()
-            val covered = clause != null && clause.clauseId in coveredClauseIds
-            !covered && positioned.token.revisedFromText != null && ageMs in 0f..LiveTranscriptTokens.ENHANCE_SETTLE_MS
+            val isFreshRevision = positioned.token.revisedFromText != null && ageMs in 0f..LiveTranscriptTokens.ENHANCE_SETTLE_MS
+            if (!isFreshRevision) return@filter false
+            val clause = paragraph.clauses.firstOrNull { positioned.startChar >= it.startChar && positioned.endChar <= it.endChar }
+            clause == null || clause.clauseId !in coveredClauseIds
         }
     if (uncovered.isEmpty()) return
 
