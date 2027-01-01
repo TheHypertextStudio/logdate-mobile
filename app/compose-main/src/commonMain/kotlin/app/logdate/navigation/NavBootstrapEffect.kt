@@ -38,6 +38,7 @@ internal fun NavBootstrapEffect(
                 requiresUnlock = requiresUnlock,
                 pendingNavKey = pendingTarget,
             )
+        Napier.i("TAPTRACE bootstrap onboarded=$isOnboarded locked=$requiresUnlock pending=$pendingNavKey action=$action stack=$backStack")
         var openedPendingTarget = false
         if (action is NavBootstrapAction.ResetTo) {
             val top = backStack.lastOrNull()

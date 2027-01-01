@@ -202,6 +202,8 @@ fun LogDateNavDisplay(
 
     LaunchedEffect(backStack.lastOrNull()) {
         onCurrentNavKeyChanged(backStack.lastOrNull())
+        io.github.aakira.napier.Napier
+            .i("TAPTRACE top=${backStack.lastOrNull()}")
     }
 
     LaunchedEffect(backStack, appUiState.isOnboarded, appUiState.requiresUnlock) {

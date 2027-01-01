@@ -75,6 +75,8 @@ internal fun WorkspaceCreateAction(
             .then(if (!enabled) Modifier.semantics { disabled() } else Modifier)
             .then(dropModifier)
     val click: () -> Unit = {
+        io.github.aakira.napier.Napier
+            .i("TAPTRACE click enabled=$enabled canLaunch=${source.canLaunch} id=$sourceId now=${source.id}")
         when {
             !enabled -> {}
 

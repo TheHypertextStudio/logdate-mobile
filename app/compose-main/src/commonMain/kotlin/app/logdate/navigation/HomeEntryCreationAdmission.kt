@@ -11,6 +11,8 @@ internal fun MutableList<NavKey>.tryLaunchHomeEditor(
     sourceId: String?,
     sourceShape: EntryCreationShape = EntryCreationShape.Large,
 ): Boolean {
+    io.github.aakira.napier.Napier
+        .i("TAPTRACE create reached navigation, stack=$this")
     if (!isHomeInFront()) return false
     add(EntryEditorRoute(creationTransitionId = sourceId, creationTransitionShape = sourceShape))
     return true

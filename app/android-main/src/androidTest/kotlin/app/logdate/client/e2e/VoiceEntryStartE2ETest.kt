@@ -232,9 +232,15 @@ class VoiceEntryStartE2ETest {
         return "[$ime | $focus | ${shown.take(1100)}] LOG " +
             device
                 .executeShellCommand(
-                    "logcat -d -t 70 -v time -s LogDateAppLog",
+                    "logcat -d -t 1500 -v time",
                 ).lineSequence()
-                .joinToString(" ## ") { it.take(230) }
+                .filter { line ->
+                    "TAPTRACE" in line || "VoiceEntryStart" in line || "Input" in line || "ActivityTaskManager" in line ||
+                        "LogDateAppLog" in line
+                }.filterNot { "Wearable" in it || "  at " in it || "\tat " in it }
+                .toList()
+                .takeLast(60)
+                .joinToString(" ## ") { it.take(260) }
                 .take(7000)
     }
 
