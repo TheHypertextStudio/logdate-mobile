@@ -82,27 +82,33 @@ internal fun PanelBounds.placementAbove(
     }
 
 /**
- * The room a cutout or the system's buttons take beside a panel at the side of the screen. The panel's surface covers
- * it and its content stays clear of it.
+ * The room a cutout, the system's bars or its buttons take beside a panel at the edge of the screen. The panel's
+ * surface covers it and its content stays clear of it. Home's own bars cover the [top] and the [bottom], so only a page
+ * without them has any there.
  */
 internal data class PanelSideInsets(
     val left: Dp = 0.dp,
     val right: Dp = 0.dp,
+    val top: Dp = 0.dp,
+    val bottom: Dp = 0.dp,
 ) {
-    /** What is left of these for a panel at [bounds] in a space [width] wide. */
+    /** What is left of these for a panel at [bounds] in a space [width] wide and [height] tall. */
     fun beside(
         bounds: PanelBounds,
         width: Dp,
+        height: Dp,
     ) = PanelSideInsets(
         left = if (bounds.x <= 0.dp) left else 0.dp,
         right = if (bounds.x + bounds.width >= width) right else 0.dp,
+        top = if (bounds.y <= 0.dp) top else 0.dp,
+        bottom = if (bounds.y + bounds.height >= height) bottom else 0.dp,
     )
 
     /** These with the room around a lone panel at [bounds], so its surface fills a space [width] wide. */
     fun across(
         bounds: PanelBounds,
         width: Dp,
-    ) = PanelSideInsets(
+    ) = copy(
         left = left + bounds.x.coerceAtLeast(0.dp),
         right = right + (width - bounds.x - bounds.width).coerceAtLeast(0.dp),
     )
@@ -110,7 +116,7 @@ internal data class PanelSideInsets(
 
 internal val LocalPanelSideInsets = compositionLocalOf { PanelSideInsets() }
 
-/** Draws this wider than its place by [insets], and up to the top of the screen when it is behind the app bar. */
+/** Draws this past its place by [insets], and up to the top of the screen when it is behind the app bar. */
 private fun Modifier.reachInto(
     insets: PanelSideInsets,
     backdrop: WorkspaceBackdrop?,
@@ -118,9 +124,10 @@ private fun Modifier.reachInto(
     layout { measurable, constraints ->
         val left = insets.left.roundToPx()
         val right = insets.right.roundToPx()
-        val top = backdrop?.run { reach(systemTop.roundToPx()) } ?: 0
-        val placeable = measurable.measure(constraints.offset(horizontal = left + right, vertical = top))
-        layout((placeable.width - left - right).coerceAtLeast(0), (placeable.height - top).coerceAtLeast(0)) {
+        val top = backdrop?.run { reach(systemTop.roundToPx()) } ?: insets.top.roundToPx()
+        val bottom = insets.bottom.roundToPx()
+        val placeable = measurable.measure(constraints.offset(horizontal = left + right, vertical = top + bottom))
+        layout((placeable.width - left - right).coerceAtLeast(0), (placeable.height - top - bottom).coerceAtLeast(0)) {
             placeable.place(-left, -top)
         }
     }
@@ -168,12 +175,19 @@ fun panelShape(
         }
     }
 
+/**
+ * A panel's surface and the measured bounds its [content] lays out in.
+ *
+ * @param scrollsBehindGestureBar Lets [content] run to the bottom of the screen where the panel does. Its scrolling
+ *   container then adds [LocalWorkspaceBottomInset] to its bottom padding, so the last item stops above the bar.
+ */
 @Composable
 fun WorkspacePanel(
     modifier: Modifier = Modifier,
     role: PanelRole = LocalPanelLayoutInfo.current?.role ?: PanelRole.Focus,
     placement: PanelPlacement = LocalPanelLayoutInfo.current?.placement ?: PanelPlacement.EdgeAttached,
     containment: PanelContainment = PanelContainment.Working,
+    scrollsBehindGestureBar: Boolean = false,
     content: @Composable (PanelLayoutInfo) -> Unit,
 ) {
     @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -193,8 +207,10 @@ fun WorkspacePanel(
     }
     val chromeHidden = LocalWorkspaceChromeHidden.current
     val reduceMotion = rememberSystemReduceMotion().value
+    val sides = LocalPanelSideInsets.current
+    val reachesTop = chromeHidden || sides.top > 0.dp
     val topCorner by animateDpAsState(
-        targetValue = if (chromeHidden && placement == PanelPlacement.EdgeAttached) 0.dp else 28.dp,
+        targetValue = if (reachesTop && placement == PanelPlacement.EdgeAttached) 0.dp else 28.dp,
         animationSpec = navigationMotion(reduceMotion),
         label = "workspacePanelTopCorner",
     )
@@ -204,22 +220,32 @@ fun WorkspacePanel(
         } else {
             panelShape(MaterialTheme.shapes.extraLarge, placement)
         }
-    val sides = LocalPanelSideInsets.current
     val behind = placement == PanelPlacement.Backdrop
     // A backdrop's content fills the screen too. It keeps its own controls clear with [LocalSupportingOverlap].
     val contentSides = if (behind) PanelSideInsets() else sides
+    val scrolledBottom = if (scrollsBehindGestureBar) contentSides.bottom else 0.dp
     Surface(
         modifier = modifier.reachInto(sides, LocalWorkspaceBackdrop.current.takeIf { behind }),
         shape = shape,
         color = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Panel),
         contentColor = MaterialTheme.colorScheme.workspaceContent(WorkspaceSurface.Panel),
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().absolutePadding(left = contentSides.left, right = contentSides.right)) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .absolutePadding(
+                    left = contentSides.left,
+                    top = contentSides.top,
+                    right = contentSides.right,
+                    bottom = contentSides.bottom - scrolledBottom,
+                ),
+        ) {
             val info = PanelLayoutInfo(role, placement, maxWidth, maxHeight)
             CompositionLocalProvider(
                 LocalPanelLayoutInfo provides info,
                 LocalPanelFramed provides true,
                 LocalPanelSideInsets provides PanelSideInsets(),
+                LocalWorkspaceBottomInset provides LocalWorkspaceBottomInset.current + scrolledBottom,
             ) { content(info) }
         }
     }

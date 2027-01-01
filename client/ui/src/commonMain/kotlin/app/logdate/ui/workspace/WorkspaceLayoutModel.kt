@@ -91,6 +91,7 @@ fun resolveWorkspaceComposition(
     origin: DpOffset = DpOffset.Zero,
     browseOnStart: Boolean = false,
     layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    centerLoneFocus: Boolean = false,
 ): WorkspaceComposition {
     val hinge = foldable.relativeTo(origin).hinge?.takeIf { it.isSeparating }
     val regions =
@@ -125,9 +126,10 @@ fun resolveWorkspaceComposition(
             browse,
             (browseOnStart != (layoutDirection == LayoutDirection.Rtl)) && hinge?.orientation == FoldableHingeOrientation.Vertical,
             hinge?.orientation == FoldableHingeOrientation.Vertical,
+            centerLoneFocus,
         )
     }
-    val composition = resolveLinearComposition(width, height, focus, browse, inspector, browseOnStart)
+    val composition = resolveLinearComposition(width, height, focus, browse, inspector, browseOnStart, centerLoneFocus)
     if (layoutDirection == LayoutDirection.Ltr) return composition
 
     fun PanelBounds.mirror() = copy(x = width - x - this.width)
@@ -140,6 +142,7 @@ private fun resolveHingeComposition(
     browse: PanelConstraints?,
     browseFirst: Boolean,
     vertical: Boolean,
+    centerLoneFocus: Boolean,
 ): WorkspaceComposition {
     val preferredFocus = if (browseFirst) regions[1] else regions[0]
     val preferredSupport = if (browseFirst) regions[0] else regions[1]
@@ -158,7 +161,7 @@ private fun resolveHingeComposition(
         // Each half of a vertical hinge is filled, so neither the navigation nor the fold has a gap beside it.
         return WorkspaceComposition(if (vertical) focusRegion else focusRegion.limitWidth(focus.maximumWidth), supportingRegion)
     }
-    return WorkspaceComposition(regions.maxBy { it.width.value * it.height.value }.limitWidth(focus.maximumWidth))
+    return WorkspaceComposition(regions.maxBy { it.width.value * it.height.value }.limitWidth(focus.maximumWidth, centerLoneFocus))
 }
 
 private fun resolveLinearComposition(
@@ -168,6 +171,7 @@ private fun resolveLinearComposition(
     browse: PanelConstraints?,
     inspector: PanelConstraints?,
     browseOnStart: Boolean,
+    centerLoneFocus: Boolean,
 ): WorkspaceComposition {
     val gutter = PANEL_GUTTER
     val available = width - gutter * 2
@@ -180,7 +184,7 @@ private fun resolveLinearComposition(
     if (!fitBrowse && !fitInspector) {
         val bounds = PanelBounds(0.dp, 0.dp, width, height)
         val wideBounds = PanelBounds(gutter, 0.dp, (width - gutter * 2).coerceAtLeast(0.dp), (height - gutter).coerceAtLeast(0.dp))
-        return WorkspaceComposition((if (width >= 600.dp) wideBounds else bounds).limitWidth(focus.maximumWidth))
+        return WorkspaceComposition((if (width >= 600.dp) wideBounds else bounds).limitWidth(focus.maximumWidth, centerLoneFocus))
     }
     val supporting = listOfNotNull(browse.takeIf { fitBrowse }, inspector.takeIf { fitInspector })
     var remaining = available - focus.minimumWidth - supporting.fold(0.dp) { total, constraint -> total + constraint.minimumWidth + gutter }
@@ -214,4 +218,10 @@ private fun PanelBounds.inset(amount: Dp) =
         (height - amount * 2).coerceAtLeast(0.dp),
     )
 
-private fun PanelBounds.limitWidth(maximum: Dp?) = if (maximum == null) this else copy(width = width.coerceAtMost(maximum))
+private fun PanelBounds.limitWidth(
+    maximum: Dp?,
+    centered: Boolean = false,
+): PanelBounds {
+    val limited = if (maximum == null) width else width.coerceAtMost(maximum)
+    return copy(x = if (centered) x + (width - limited) / 2 else x, width = limited)
+}

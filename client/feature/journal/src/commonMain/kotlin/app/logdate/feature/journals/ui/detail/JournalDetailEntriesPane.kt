@@ -51,6 +51,7 @@ import app.logdate.ui.motion.Presence
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import app.logdate.util.toReadableDateShort
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -113,7 +114,7 @@ internal fun JournalDetailEntriesPane(
                         onOpenEntry = onNavigateToNoteDetail,
                         modifier =
                             Modifier
-                                .padding(vertical = Spacing.sm)
+                                .padding(top = Spacing.sm)
                                 .journalDetailContentWidth(constrainContentWidth),
                     )
                 }
@@ -127,7 +128,7 @@ internal fun JournalDetailEntriesPane(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .padding(vertical = Spacing.sm)
+                                .padding(top = Spacing.sm)
                                 .journalDetailContentWidth(constrainContentWidth),
                     )
                 }
@@ -198,7 +199,7 @@ private fun JournalTimelinePane(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding =
                             PaddingValues(
-                                bottom = Spacing.xl,
+                                bottom = Spacing.xl + Spacing.sm + LocalWorkspaceBottomInset.current,
                             ),
                         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     ) {
