@@ -9,7 +9,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - 'app/android-main/src/androidTest/**/MarketingScreenshotsTest.kt'
+      - 'app/android-main/src/androidTest/**/Marketing*.kt'
       - 'scripts/marketing-screenshots.sh'
       - '.github/workflows/marketing-screenshots.yml'
 
@@ -21,12 +21,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  phone:
-    name: Photograph the app on a phone
+  photograph:
+    name: Photograph the app on a ${{ matrix.name }}
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: phone
+            device: flagshipPhoneApi37
+          - name: tablet
+            device: largeScreenTabletApi37
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -62,14 +70,16 @@ jobs:
       - name: Size the managed emulator
         uses: ./.github/actions/size-managed-emulator
         with:
-          setup-tasks: :app:android-main:flagshipPhoneApi37Setup
+          setup-tasks: :app:android-main:${{ matrix.device }}Setup
       - name: Photograph the app
+        env:
+          MARKETING_DEVICE: ${{ matrix.device }}
         run: scripts/marketing-screenshots.sh
       - name: Upload the pictures
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: marketing-screenshots-${{ github.sha }}
+          name: marketing-screenshots-${{ matrix.name }}-${{ github.sha }}
           path: |
             build/marketing-screenshots/
             app/android-main/build/outputs/androidTest-results/managedDevice/debug/**/TEST-*.xml
