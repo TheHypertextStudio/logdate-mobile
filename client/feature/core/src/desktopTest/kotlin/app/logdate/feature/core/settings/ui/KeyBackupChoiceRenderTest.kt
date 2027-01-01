@@ -25,10 +25,10 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 
-/** Renders the "Keep my key on this device only" row on both pages that offer it, for review. */
+/** Renders the "Keep phone backups from opening my entries" row on both pages that offer it, for review. */
 @OptIn(ExperimentalTestApi::class)
 class KeyBackupChoiceRenderTest {
-    private val title = "Keep my key on this device only"
+    private val title = "Keep phone backups from opening my entries"
 
     @Test
     fun `privacy page before and after the row on a phone`() {
@@ -62,7 +62,7 @@ class KeyBackupChoiceRenderTest {
             state =
                 PrivacySettingsState(
                     biometrics = PrivacyPreferenceState.Available(true),
-                    systemSearchVisibility = PrivacyPreferenceState.Available(false),
+                    systemSearchVisibility = PrivacyPreferenceState.Available(true),
                     showSystemSearchVisibilityToggle = true,
                 ),
             onBack = {},

@@ -123,5 +123,5 @@
     <string name="notification_watch_key_conflict_title">%1$s needs to be linked again</string>
     <string
     name="notification_watch_key_conflict_body"
-  >Your watch has a different encryption key. Sync your watch before removing and setting it up again.</string>
+  >Your phone can’t open the entries on your watch. Sync your watch, then remove it and set it up again.</string>
 </resources>

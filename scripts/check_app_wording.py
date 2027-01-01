@@ -26,6 +26,11 @@ BANNED = [
         re.compile(r"\bvoice\s+(?:note|memo)s?\b", re.IGNORECASE),
         'say "audio note"; a recording can hold music, rain or a whole room',
     ),
+    (
+        re.compile(r"\b(?:journal(?:['’]s)?|encryption|decryption)\s+keys?\b|\bmy\s+keys?\b", re.IGNORECASE),
+        "say what the person can or can't do, such as \"This phone can't open your entries yet\"; "
+        "people don't know LogDate uses a key, and it belongs to no single journal",
+    ),
 ]
 TEXT = re.compile(r"<(string|item)\b[^>]*>(.*?)</\1>", re.DOTALL)
 

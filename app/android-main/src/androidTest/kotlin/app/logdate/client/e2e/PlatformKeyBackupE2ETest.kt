@@ -32,7 +32,7 @@ import kotlin.random.Random
  *
  * It proves what one device can: the root record goes into Block Store and comes back intact, a
  * missing app-private copy is restored from it, the cloud is asked for only when Block Store can
- * encrypt end to end and the person has not chosen "Keep my key on this device only", and signing
+ * encrypt end to end and the person has not chosen "Keep phone backups from opening my entries", and signing
  * out clears it. Restoring onto another phone, or after an uninstall, needs a device signed into a
  * Google account with Backup turned on, which a managed emulator is not; the evidence file records
  * whether this device had one, so the result is never mistaken for that check.

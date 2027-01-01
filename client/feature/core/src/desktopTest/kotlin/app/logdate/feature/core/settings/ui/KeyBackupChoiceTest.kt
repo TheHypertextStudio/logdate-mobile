@@ -86,8 +86,8 @@ class KeyBackupChoiceTest {
                 }
             }
 
-            onNodeWithText("Keep my key on this device only").assertExists()
-            onNodeWithText("a lost phone needs your recovery phrase", substring = true).assertExists()
+            onNodeWithText("Keep phone backups from opening my entries").assertExists()
+            onNodeWithText("you need your recovery phrase", substring = true).assertExists()
             onNode(isToggleable()).assertIsOff().performClick()
             assertEquals(true, requested)
         }

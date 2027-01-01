@@ -40,7 +40,7 @@
     <string name="desktop_startup_opening">Opening your journal…</string>
     <string name="desktop_startup_problem_title">Couldn’t open your journal</string>
     <string name="desktop_startup_journal_unreadable">LogDate couldn’t read your journal files. Nothing in your journal was changed.</string>
-    <string name="desktop_startup_key_unavailable">LogDate couldn’t read the key that unlocks your journal on this computer. Nothing in your journal was changed.</string>
+    <string name="desktop_startup_key_unavailable">LogDate couldn’t unlock your entries on this computer. Nothing in them was changed.</string>
     <string name="desktop_startup_already_open_title">LogDate is already open</string>
     <string name="desktop_startup_already_open">Close the other LogDate window, then try again.</string>
     <string name="desktop_startup_retry">Try again</string>

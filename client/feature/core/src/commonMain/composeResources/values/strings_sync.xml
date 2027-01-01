@@ -210,7 +210,7 @@
   >This connection code was already used. Start again on the new device.</string>
     <string
     name="connect_device_error_keys_missing"
-  >This phone doesn't have your encryption keys yet. Finish setting up sync on this phone, then try again.</string>
+  >This phone can't open your synced entries yet. Finish setting up sync on this phone, then try again.</string>
     <string
     name="connect_device_error_connection_failed"
   >The LogDate server couldn't be reached. Check your connection and try again.</string>

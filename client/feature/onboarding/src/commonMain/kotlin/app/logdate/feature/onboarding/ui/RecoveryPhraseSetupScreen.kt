@@ -71,7 +71,7 @@ fun RecoveryPhraseSetupScreen(
                 ) {
                     LoadingIndicator()
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(stringResource(Res.string.deriving_encryption_keys))
+                    Text(stringResource(Res.string.preparing_recovery_phrase))
                 }
             }
 
