@@ -16,7 +16,6 @@ import app.logdate.client.repository.journals.JournalRepository
 import app.logdate.feature.core.restore.AndroidRestoreLauncher
 import app.logdate.feature.core.restore.RestoreLauncher
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
@@ -63,6 +62,9 @@ abstract class ArchiveRecoveryCancellationFixture {
         val delegate = media
         val reachedSecondOriginal = CompletableDeferred<Unit>()
         val cancellationObserved = CompletableDeferred<Unit>()
+        // Koin keeps the gated manager, which keeps this, which keeps the waiting worker. Nothing references a worker
+        // stopped in awaitCancellation(), so a garbage collection would fail its work before the test cancels it.
+        val saveStaysBlocked = CompletableDeferred<Unit>()
         val gated =
             object : MediaManager by delegate {
                 override suspend fun saveMediaFromFile(
@@ -73,7 +75,7 @@ abstract class ArchiveRecoveryCancellationFixture {
                     if (fileName == "replacement-video.mp4") {
                         reachedSecondOriginal.complete(Unit)
                         try {
-                            awaitCancellation()
+                            saveStaysBlocked.await()
                         } finally {
                             cancellationObserved.complete(Unit)
                         }
