@@ -1,5 +1,6 @@
 package app.logdate.client.e2e.osintegration
 
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -221,7 +222,8 @@ class MarketingScreenshotsTest {
 
     @Test fun places() {
         // Places says so when it is not keeping new visits, and this journal's owner does keep them.
-        for (access in listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION")) {
+        val accesses = listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "ACTIVITY_RECOGNITION")
+        for (access in accesses) {
             OsSurfaceCapture.shell("pm grant ${OsSurfaceCapture.packageName} android.permission.$access")
         }
         // The phone is standing in the middle of the day's visits, not where emulators start.
@@ -278,6 +280,7 @@ class MarketingScreenshotsTest {
     }
 
     @Test fun homeScreenWidget() {
+        useWarmWallpaper()
         val widgets = GlobalContext.get().get<MemoriesWidgetInstallController>()
         for (kind in listOf(HomeWidgetKind.NEW_ENTRY, HomeWidgetKind.RECALL)) {
             runBlocking { widgets.requestAddToHomeScreen(kind) }
@@ -327,6 +330,17 @@ class MarketingScreenshotsTest {
         while (TimeZone.currentSystemDefault().id != zone && System.currentTimeMillis() < deadline) Thread.sleep(STILL_MS)
         val now = OsSurfaceCapture.shell("date")
         OsSurfaceCapture.writeEvidence(SURFACE, "time-zone", "$zone\n$said\n$now\n${TimeZone.currentSystemDefault()}")
+    }
+
+    /** The phone's own wallpaper is pale at the top, where the launcher still draws a white clock. */
+    private fun useWarmWallpaper() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.adoptShellPermissionIdentity("android.permission.SET_WALLPAPER")
+        try {
+            MarketingJournal.photo("leaves").inputStream().use { WallpaperManager.getInstance(context).setStream(it) }
+        } finally {
+            automation.dropShellPermissionIdentity()
+        }
     }
 
     private fun sharePhoto(name: String) {
