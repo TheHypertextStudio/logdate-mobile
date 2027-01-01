@@ -94,13 +94,36 @@ class RunLanesTest(unittest.TestCase):
         self.assertEqual(self.problem(None), "wrote no test results")
 
     def test_a_failed_lane_does_not_stop_the_next_one(self):
-        with mock.patch.object(lanes, "run_lane", side_effect=["broke", None]) as run_lane:
+        with (
+            mock.patch.object(lanes, "build_app", return_value=None),
+            mock.patch.object(lanes, "run_lane", side_effect=["broke", None]) as run_lane,
+        ):
             self.assertEqual(lanes.run(["defaults-phone", "places-phone"]), 1)
         self.assertEqual(run_lane.call_count, 2)
 
+    def test_the_app_is_built_again_only_when_it_changes(self):
+        names = ["quiet-save-phone", "quiet-save-opt-out", "os-surfaces-phone", "pending-surfaces-phone"]
+        with (
+            mock.patch.object(lanes, "build_app", return_value=None) as build_app,
+            mock.patch.object(lanes, "run_lane", return_value=None),
+        ):
+            self.assertEqual(lanes.run(names), 0)
+        self.assertEqual([call.args[0] for call in build_app.call_args_list], ["quiet-save-phone", "os-surfaces-phone"])
+
+    def test_a_lane_whose_app_does_not_build_fails(self):
+        with (
+            mock.patch.object(lanes, "build_app", return_value="broke"),
+            mock.patch.object(lanes, "run_lane") as run_lane,
+        ):
+            self.assertEqual(lanes.run(["quiet-save-phone"]), 1)
+        run_lane.assert_not_called()
+
     def test_a_lane_that_hangs_stops_the_job(self):
         hang = subprocess.TimeoutExpired("gradlew", 1)
-        with mock.patch.object(lanes, "run_lane", side_effect=hang) as run_lane:
+        with (
+            mock.patch.object(lanes, "build_app", return_value=None),
+            mock.patch.object(lanes, "run_lane", side_effect=hang) as run_lane,
+        ):
             self.assertEqual(lanes.run(["defaults-phone", "places-phone"]), 1)
         self.assertEqual(run_lane.call_count, 1)
 
