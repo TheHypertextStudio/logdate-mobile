@@ -97,7 +97,11 @@ class CloudRecoveryPhraseAccountProof(
                 val envelope = change.record
                 if (envelope == null) {
                     inconclusive = true
-                } else if (envelope.version != 1L || envelope.nonce.size != 12 || envelope.ciphertext.size < 16) {
+                } else if (
+                    (envelope.version != SealedRecordCodec.LEGACY_VERSION && envelope.version != SealedRecordCodec.CURRENT_VERSION) ||
+                    envelope.nonce.size != 12 ||
+                    envelope.ciphertext.size < 16
+                ) {
                     inconclusive = true
                 } else if (envelope.keyId != keys.keyId) {
                     return CloudProof.MISMATCH

@@ -65,6 +65,9 @@ internal class DesktopSherpaAudioTaggingService(
             if (tagging != null) return@withLock true
             val modelPath = modelManager.getAudioTaggingModelPath() ?: return@withLock false
 
+            val spec = modelManager.taggingModelSpec()
+            val modelFile = spec.requiredFiles.firstOrNull { it.endsWith(".onnx") } ?: "model.onnx"
+            val labelsFile = spec.requiredFiles.firstOrNull { it.endsWith(".csv") } ?: "class_labels_indices.csv"
             Napier.d("Desktop CED audio tagging model path: $modelPath")
             val config =
                 AudioTaggingConfig
@@ -72,11 +75,11 @@ internal class DesktopSherpaAudioTaggingService(
                     .setModel(
                         AudioTaggingModelConfig
                             .builder()
-                            .setCED("$modelPath/${DesktopSherpaModelManager.TAGGING_MODEL_FILE_NAME}")
+                            .setCED("$modelPath/$modelFile")
                             .setNumThreads(1)
                             .setProvider("cpu")
                             .build(),
-                    ).setLabels("$modelPath/${DesktopSherpaModelManager.TAGGING_LABELS_FILE_NAME}")
+                    ).setLabels("$modelPath/$labelsFile")
                     .setTopK(TOP_K)
                     .build()
 

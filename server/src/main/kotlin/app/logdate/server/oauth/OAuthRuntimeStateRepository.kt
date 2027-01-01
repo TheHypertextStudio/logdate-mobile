@@ -70,6 +70,25 @@ interface OAuthRuntimeStateRepository {
     ): Int
 
     /**
+     * Lists active (unrevoked, unexpired at [now]) OAuth grants for [subjectDid], grouped by
+     * `clientId`, ordered most recently granted first.
+     */
+    suspend fun listActiveGrantsForSubject(
+        subjectDid: String,
+        now: Instant,
+    ): List<ActiveOAuthGrantSummary>
+
+    /**
+     * Revokes every active refresh token and deletes every unredeemed authorization code for
+     * [clientId] on [subjectDid]. Returns how many refresh tokens were revoked.
+     */
+    suspend fun revokeClientForSubject(
+        subjectDid: String,
+        clientId: String,
+        revokedAt: Instant,
+    ): Int
+
+    /**
      * Deletes the authorization requests, authorization codes and refresh tokens that expired
      * before [now], revoked or not, and returns how many it deleted. None of them can be used once
      * expired, so this only frees space.
@@ -90,6 +109,17 @@ data class StoredAuthorizationRequest(
     val clientAuthKeyId: String?,
     val clientAuthKeyThumbprint: String?,
     val expiresAt: Instant,
+    val clientLogoUri: String? = null,
+)
+
+data class ActiveOAuthGrantSummary(
+    val clientId: String,
+    val clientName: String,
+    val scope: String,
+    val grantedAt: Instant,
+    val expiresAt: Instant,
+    val sessionCount: Int,
+    val clientLogoUri: String? = null,
 )
 
 data class StoredAuthorizationCode(
@@ -107,6 +137,8 @@ data class StoredAuthorizationCode(
     val expiresAt: Instant,
     /** When the person approved the request this code came from. */
     val grantedAt: Instant,
+    val clientName: String? = null,
+    val clientLogoUri: String? = null,
 )
 
 data class StoredRefreshToken(
@@ -122,6 +154,8 @@ data class StoredRefreshToken(
     /** When the person approved the grant; rotation keeps it. */
     val grantedAt: Instant,
     val revokedAt: Instant? = null,
+    val clientName: String? = null,
+    val clientLogoUri: String? = null,
 )
 
 class InMemoryOAuthRuntimeStateRepository : OAuthRuntimeStateRepository {
@@ -215,8 +249,61 @@ class InMemoryOAuthRuntimeStateRepository : OAuthRuntimeStateRepository {
             active.size
         }
 
+    override suspend fun listActiveGrantsForSubject(
+        subjectDid: String,
+        now: Instant,
+    ): List<ActiveOAuthGrantSummary> =
+        synchronized(lock) {
+            refreshTokens.values
+                .filter { it.subjectDid == subjectDid && it.revokedAt == null && it.expiresAt > now }
+                .summarizeActiveGrants()
+        }
+
+    override suspend fun revokeClientForSubject(
+        subjectDid: String,
+        clientId: String,
+        revokedAt: Instant,
+    ): Int =
+        synchronized(lock) {
+            authorizationCodes.values.removeIf { it.subjectDid == subjectDid && it.clientId == clientId }
+            val active =
+                refreshTokens.values.filter {
+                    it.subjectDid == subjectDid && it.clientId == clientId && it.revokedAt == null
+                }
+            active.forEach { refreshTokens[it.token] = it.copy(revokedAt = revokedAt) }
+            active.size
+        }
+
     private fun revokedSince(
         subjectDid: String,
         grantedAt: Instant,
     ): Boolean = subjectRevocations[subjectDid]?.let { it >= grantedAt } == true
 }
+
+internal fun Collection<StoredRefreshToken>.summarizeActiveGrants(): List<ActiveOAuthGrantSummary> =
+    groupBy(StoredRefreshToken::clientId)
+        .map { (clientId, tokens) ->
+            val orderedTokens = tokens.sortedByDescending(StoredRefreshToken::grantedAt)
+            val label =
+                orderedTokens
+                    .firstNotNullOfOrNull { it.clientName?.trim()?.takeIf(String::isNotEmpty) }
+                    ?: clientId
+            val logoUri =
+                orderedTokens
+                    .firstNotNullOfOrNull { sanitizeClientLogoUri(it.clientLogoUri) }
+            val scopes =
+                tokens
+                    .flatMap { OAuthScopes.parse(it.scope) }
+                    .distinct()
+                    .sortedWith(compareBy<String> { if (it == OAuthScopes.ATPROTO) 0 else 1 }.thenBy { it })
+                    .joinToString(" ")
+            ActiveOAuthGrantSummary(
+                clientId = clientId,
+                clientName = label,
+                scope = scopes,
+                grantedAt = tokens.minOf(StoredRefreshToken::grantedAt),
+                expiresAt = tokens.maxOf(StoredRefreshToken::expiresAt),
+                sessionCount = tokens.size,
+                clientLogoUri = logoUri,
+            )
+        }.sortedWith(compareByDescending<ActiveOAuthGrantSummary> { it.grantedAt }.thenBy { it.clientId })

@@ -96,7 +96,7 @@ internal object PlcPublicationDocs {
         bearerUnauthorized(ErrorEnvelope.API)
         apiError(
             HttpStatusCode.NotImplemented,
-            ErrorCase("PUBLICATION_UNAVAILABLE", "Publication is disabled on this server.", "Making usernames public is unavailable."),
+            ErrorCase("PUBLICATION_UNAVAILABLE", "Publication is disabled on this server.", "Setup for other apps is unavailable."),
         )
         apiError(HttpStatusCode.NotFound, ErrorCase("ACCOUNT_NOT_FOUND", "The account does not exist.", "Account not found"))
         apiError(
@@ -104,7 +104,7 @@ internal object PlcPublicationDocs {
             ErrorCase(
                 "PUBLICATION_UNAVAILABLE",
                 "The account is not ready for publication.",
-                "This username can’t be made public right now.",
+                "This account can’t be set up for other apps right now.",
             ),
         )
     }

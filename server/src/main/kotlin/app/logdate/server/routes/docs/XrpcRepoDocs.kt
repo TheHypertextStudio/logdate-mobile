@@ -1,15 +1,11 @@
 package app.logdate.server.routes.docs
 
 import app.logdate.server.openapi.ApiTags
-import app.logdate.server.routes.CreateRecordInput
-import app.logdate.server.routes.DeleteRecordInput
 import app.logdate.server.routes.ErrorCase
 import app.logdate.server.routes.ListReposResponse
 import app.logdate.server.routes.ListedRepo
-import app.logdate.server.routes.PutRecordInput
 import app.logdate.server.routes.bearerOrDpopOperation
 import app.logdate.server.routes.binarySchema
-import app.logdate.server.routes.jsonBody
 import app.logdate.server.routes.ok
 import app.logdate.server.routes.pdsError
 import app.logdate.server.routes.publicOperation
@@ -18,15 +14,13 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import studio.hypertext.atproto.pds.BlobRef
 import studio.hypertext.atproto.pds.CidLink
-import studio.hypertext.atproto.pds.EmptyPdsResponse
 import studio.hypertext.atproto.pds.GetLatestCommitResponse
 import studio.hypertext.atproto.pds.GetRepoStatusResponse
+import studio.hypertext.atproto.pds.ListBlobsResponse
 import studio.hypertext.atproto.pds.ListRecordsResponse
 import studio.hypertext.atproto.pds.UploadBlobResponse
 import studio.hypertext.atproto.repo.Cid
 import studio.hypertext.atproto.repo.RepoRecord
-import studio.hypertext.atproto.repo.RepoValidationStatus
-import studio.hypertext.atproto.repo.RepoWriteResult
 import studio.hypertext.atproto.syntax.Nsid
 import studio.hypertext.atproto.syntax.RecordKey
 import studio.hypertext.atproto.syntax.Tid
@@ -211,6 +205,85 @@ internal object XrpcRepoDocs {
         }
     }
 
+    val listBlobs: RouteConfig.() -> Unit = {
+        bearerOrDpopOperation(
+            "listBlobs",
+            ApiTags.XRPC,
+            "List repository blobs",
+            """
+            `com.atproto.sync.listBlobs`. Lists blob CIDs referenced by records in the repository, optionally
+            since a revision (`since`). Only the account's own LogDate session may call this today; apps signed
+            in through OAuth receive `403`.
+            """,
+        )
+        request {
+            didParameter()
+            queryParameter<String>("since") {
+                description = "Optional revision (TID) to list blobs referenced since."
+                required = false
+                example("Example") { value = REV }
+            }
+            queryParameter<Int>("limit") {
+                description = "CIDs per page. Defaults to 500; clamped to 1…1000."
+                required = false
+                example("Example") { value = 500 }
+            }
+            queryParameter<String>("cursor") {
+                description = "The `cursor` from the previous page."
+                required = false
+                example("Example") { value = CID }
+            }
+        }
+        response {
+            ok(
+                "A page of blob CIDs.",
+                ListBlobsResponse(cids = listOf(Cid.require(CID))),
+            )
+            pdsError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("InvalidRequest", "`did` or `since` is missing or malformed.", "Invalid did or since"),
+            )
+            authRequired()
+            pdsError(HttpStatusCode.Forbidden, closedToOAuthApps)
+            pdsError(HttpStatusCode.NotFound, repoNotFound)
+            notConfigured()
+        }
+    }
+
+    val getBlocks: RouteConfig.() -> Unit = {
+        bearerOrDpopOperation(
+            "getBlocks",
+            ApiTags.XRPC,
+            "Get repository blocks",
+            """
+            `com.atproto.sync.getBlocks`. Fetches specific repository blocks by CID encoded as a CAR archive.
+            Only the account's own LogDate session may call this today; apps signed in through OAuth receive `403`.
+            """,
+        )
+        request {
+            didParameter()
+            queryParameter<List<String>>("cids") {
+                description = "One or more block CIDs to include in the returned CAR archive."
+                required = true
+            }
+        }
+        response {
+            code(HttpStatusCode.OK) {
+                description = "A CAR archive holding the requested blocks."
+                body(binarySchema()) { mediaTypes(ContentType.parse("application/vnd.ipld.car")) }
+            }
+            pdsError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("InvalidRequest", "`did` or `cids` is missing or malformed.", "Valid did and cids are required"),
+                ErrorCase("BlockNotFound", "None of the requested blocks exist in the repository.", "Requested blocks were not found"),
+            )
+            authRequired()
+            pdsError(HttpStatusCode.Forbidden, closedToOAuthApps)
+            pdsError(HttpStatusCode.NotFound, repoNotFound)
+            notConfigured()
+        }
+    }
+
     // ---- Records --------------------------------------------------------------------------------
 
     val getRecord: RouteConfig.() -> Unit = {
@@ -220,8 +293,8 @@ internal object XrpcRepoDocs {
             "Get a record",
             """
             `com.atproto.repo.getRecord`. Fetches one record by repository, collection and record key. A
-            *collection* is a lexicon ID such as `studio.hypertext.logdate.content`; the *record key* is the
-            record's ID within it. Records are returned as the JSON the writer stored, plus the `at://` URI and
+            *collection* is a lexicon ID such as `app.logdate.actor.profile` or `site.standard.document`; the
+            *record key* is the record's ID within it. Records are returned as the JSON the writer stored, plus the `at://` URI and
             the CID (content hash) of this version. Unless the repository is public, only its owner can read it: send
             their access token. Asking for any other repository answers exactly as if it did not exist. Public records
             are the exception: with `ATPROTO_FIREHOSE_ENABLED` on, anyone can read a record in a public collection
@@ -327,119 +400,6 @@ internal object XrpcRepoDocs {
         }
     }
 
-    val createRecord: RouteConfig.() -> Unit = {
-        bearerOrDpopOperation(
-            "createRecord",
-            ApiTags.XRPC,
-            "Create a record",
-            """
-            `com.atproto.repo.createRecord`. Writes a new record into a collection of your own repository
-            and returns its URI and CID. Omit `rkey` to let the server choose a key. Send `swapCommit` with
-            the commit CID you last saw to fail instead of writing over a change you have not seen.
-
-            Authenticate with either a LogDate access token (`Authorization: Bearer`) or an OAuth token
-            (`Authorization: DPoP` plus a `DPoP` proof). The `repo` must be your own DID or handle. An app
-            signed in through OAuth needs the `transition:generic` scope and may only write a collection open to
-            apps. None is open yet, and the LogDate journal never will be.
-            """,
-        )
-        request {
-            jsonBody(
-                CreateRecordInput(repo = DocExamples.DID, collection = Nsid.require(COLLECTION), record = record),
-                "Where to write and what. `record` is the record's JSON, including `\$type`.",
-            )
-        }
-        response {
-            ok("The record was written.", RepoWriteResult(uri = recordUri, cid = CID, validationStatus = RepoValidationStatus.VALID))
-            pdsError(
-                HttpStatusCode.BadRequest,
-                ErrorCase(
-                    "InvalidRequest",
-                    "The repo is unknown or the collection is not one this server stores. A body that is not valid JSON for this method answers `400` with an empty body instead.",
-                    "Invalid repo",
-                ),
-                invalidSwap,
-            )
-            authRequired()
-            pdsError(HttpStatusCode.Forbidden, repoMismatch, insufficientScope, closedCollection)
-            notConfigured()
-        }
-    }
-
-    val putRecord: RouteConfig.() -> Unit = {
-        bearerOrDpopOperation(
-            "putRecord",
-            ApiTags.XRPC,
-            "Create or replace a record",
-            """
-            `com.atproto.repo.putRecord`. Writes a record under a key you choose, creating or replacing it.
-            `swapRecord` (the record's current CID) and `swapCommit` let you refuse to overwrite a version you
-            have not seen. Same authentication and ownership rules as **Create a record**.
-            """,
-        )
-        request {
-            jsonBody(
-                PutRecordInput(
-                    repo = DocExamples.DID,
-                    collection = Nsid.require(COLLECTION),
-                    recordKey = RecordKey.require(RKEY),
-                    record = record,
-                    swapRecord = CID,
-                ),
-                "Where to write, the key, and the record's JSON.",
-            )
-        }
-        response {
-            ok("The record was written.", RepoWriteResult(uri = recordUri, cid = CID, validationStatus = RepoValidationStatus.VALID))
-            pdsError(
-                HttpStatusCode.BadRequest,
-                ErrorCase(
-                    "InvalidRequest",
-                    "The repo is unknown or the collection is not one this server stores. A body that is not valid JSON for this method answers `400` with an empty body instead.",
-                    "Invalid repo",
-                ),
-                invalidSwap,
-            )
-            authRequired()
-            pdsError(HttpStatusCode.Forbidden, repoMismatch, insufficientScope, closedCollection)
-            notConfigured()
-        }
-    }
-
-    val deleteRecord: RouteConfig.() -> Unit = {
-        bearerOrDpopOperation(
-            "deleteRecord",
-            ApiTags.XRPC,
-            "Delete a record",
-            """
-            `com.atproto.repo.deleteRecord`. Removes a record from your repository. `swapRecord` and
-            `swapCommit` work as in **Create or replace a record**. Deleting a record that does not exist
-            succeeds.
-            """,
-        )
-        request {
-            jsonBody(
-                DeleteRecordInput(repo = DocExamples.DID, collection = Nsid.require(COLLECTION), recordKey = RecordKey.require(RKEY)),
-                "Which record to delete.",
-            )
-        }
-        response {
-            ok("The record is gone. The body is an empty object.", EmptyPdsResponse())
-            pdsError(
-                HttpStatusCode.BadRequest,
-                ErrorCase(
-                    "InvalidRequest",
-                    "The repo is unknown or not yours to write. A body that is not valid JSON for this method answers `400` with an empty body instead.",
-                    "Invalid repo",
-                ),
-                invalidSwap,
-            )
-            authRequired()
-            pdsError(HttpStatusCode.Forbidden, repoMismatch, insufficientScope, closedCollection)
-            notConfigured()
-        }
-    }
-
     // ---- Blobs ----------------------------------------------------------------------------------
 
     val uploadBlob: RouteConfig.() -> Unit = {
@@ -476,8 +436,16 @@ internal object XrpcRepoDocs {
                     "Authenticated account does not have a valid DID",
                 ),
             )
+            pdsError(
+                HttpStatusCode.PayloadTooLarge,
+                ErrorCase(
+                    "BlobTooLarge",
+                    "The uploaded body exceeds the maximum allowed blob size (100 MiB).",
+                    "Blobs can be at most 104857600 bytes",
+                ),
+            )
             authRequired()
-            pdsError(HttpStatusCode.Forbidden, uploadsClosed)
+            pdsError(HttpStatusCode.Forbidden, uploadsClosed, insufficientScope)
             notConfigured()
         }
     }

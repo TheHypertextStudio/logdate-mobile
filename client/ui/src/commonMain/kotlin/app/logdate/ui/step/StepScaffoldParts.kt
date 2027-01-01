@@ -33,16 +33,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.fadingEdges
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -82,14 +75,22 @@ internal fun StepHeaderPane(
         }
         return
     }
-    Column(modifier = modifier) {
-        StepTopBar(onBack = slots.onBack, progress = slots.progress, contentMaxWidth = slots.contentMaxWidth)
-        TopScrollColumn(
-            contentMaxWidth = slots.contentMaxWidth,
-            scrollState = scrollState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) { roomHeight ->
-            StepBody(slots = slots, includeContent = includeContent, roomHeight = roomHeight)
+    BoxWithConstraints(modifier = modifier) {
+        val availableHeight = maxHeight
+        Column(modifier = Modifier.fillMaxSize()) {
+            StepTopBar(onBack = slots.onBack, progress = slots.progress, contentMaxWidth = slots.contentMaxWidth)
+            TopScrollColumn(
+                contentMaxWidth = slots.contentMaxWidth,
+                scrollState = scrollState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { roomHeight ->
+                StepBody(
+                    slots = slots,
+                    includeContent = includeContent,
+                    roomHeight = roomHeight,
+                    availableHeight = availableHeight,
+                )
+            }
         }
     }
 }
@@ -105,12 +106,13 @@ private fun StepBody(
     slots: StepSlots,
     includeContent: Boolean,
     roomHeight: Dp,
+    availableHeight: Dp,
 ) {
     val content = slots.content.takeIf { includeContent }
     Layout(
         modifier = Modifier.fillMaxWidth(),
         content = {
-            StepHeader(slots)
+            StepHeader(slots, availableHeight = availableHeight, includeContent = includeContent)
             Box { slots.illustration?.invoke() }
             Box {
                 @StaticBranch(StaticBranchReason.OptionalSlot)
@@ -258,21 +260,52 @@ private fun StepTopBar(
 }
 
 private val TopBarSlotSize = 48.dp
+private val HeroCompactSlotHeight = 56.dp
+private val HeroCollapseHeight = 520.dp
+
+// StackedStep places the action area (112dp min) and its vertical padding (12dp + 16dp) below
+// StepHeaderPane, so subtract that chrome before comparing the pane height to HeroCollapseHeight.
+private val StackedActionChromeHeight = 140.dp
+private const val HERO_SHRINK_FONT_SCALE = 1.5f
+private const val HERO_COLLAPSE_FONT_SCALE = 1.8f
 
 @Composable
-private fun StepHeader(slots: StepSlots) {
+private fun StepHeader(
+    slots: StepSlots,
+    availableHeight: Dp,
+    includeContent: Boolean,
+) {
     val textAlign = if (slots.headerAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
+    val fontScale = LocalDensity.current.fontScale
+    val collapseHeight = if (includeContent) HeroCollapseHeight - StackedActionChromeHeight else HeroCollapseHeight
+    val showHero = availableHeight >= collapseHeight && fontScale < HERO_COLLAPSE_FONT_SCALE
+    val heroSlotHeight =
+        if (fontScale >= HERO_SHRINK_FONT_SCALE) HeroCompactSlotHeight else StepScaffoldDefaults.HeroSlotHeight
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = slots.headerAlignment,
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(StepScaffoldDefaults.HeroSlotHeight),
-            contentAlignment = if (slots.headerAlignment == Alignment.CenterHorizontally) Alignment.BottomCenter else Alignment.BottomStart,
-        ) {
-            slots.hero?.invoke()
+        Presence(visible = showHero) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = slots.headerAlignment,
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(heroSlotHeight),
+                    contentAlignment =
+                        if (slots.headerAlignment ==
+                            Alignment.CenterHorizontally
+                        ) {
+                            Alignment.BottomCenter
+                        } else {
+                            Alignment.BottomStart
+                        },
+                ) {
+                    slots.hero?.invoke()
+                }
+                Spacer(modifier = Modifier.height(Spacing.xl))
+            }
         }
-        Spacer(modifier = Modifier.height(Spacing.xl))
         // A step that changes its words in place fades from one set to the next, and the space
         // they need changes with them, so nothing under the header jumps.
         ContentSwap(
@@ -377,32 +410,3 @@ private fun TopScrollColumn(
         }
     }
 }
-
-private val FadingEdgeLength = 32.dp
-
-/**
- * Fades content out toward whichever edge it can still scroll past. Drawn over the viewport, before
- * [verticalScroll] in the chain, so the fade stays put while the content moves under it.
- */
-private fun Modifier.fadingEdges(scrollState: ScrollState): Modifier =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-        .drawWithContent {
-            drawContent()
-            val length = FadingEdgeLength.toPx().coerceAtMost(size.height / 2)
-            if (scrollState.canScrollBackward) {
-                drawRect(
-                    brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = length),
-                    size = Size(size.width, length),
-                    blendMode = BlendMode.DstIn,
-                )
-            }
-            if (scrollState.canScrollForward) {
-                val top = size.height - length
-                drawRect(
-                    brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = top, endY = size.height),
-                    topLeft = Offset(0f, top),
-                    size = Size(size.width, length),
-                    blendMode = BlendMode.DstIn,
-                )
-            }
-        }

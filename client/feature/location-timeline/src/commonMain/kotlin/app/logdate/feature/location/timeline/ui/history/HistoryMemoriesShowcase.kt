@@ -86,7 +86,6 @@ internal fun HistoryMemoryCard(
             shown.kind == HistoryMemoryKind.Audio && audio != null -> {
                 MomentAudioCard(
                     audio = audio,
-                    timeOfDay = null,
                     modifier = modifier.fillMaxWidth().clickableButton { onOpenMemory(shown.id) },
                 )
             }

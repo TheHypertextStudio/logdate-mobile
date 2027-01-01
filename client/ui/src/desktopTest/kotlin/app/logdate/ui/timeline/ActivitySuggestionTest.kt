@@ -12,7 +12,7 @@ import app.logdate.ui.theme.LogDateTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Home's timeline offers a moment after a walk or trip, and a morning start that records a voice note. */
+/** Home's timeline offers a moment after a walk or trip, and a morning start that records an audio note. */
 @OptIn(ExperimentalTestApi::class)
 class ActivitySuggestionTest {
     @Test
@@ -44,7 +44,7 @@ class ActivitySuggestionTest {
         }
 
     @Test
-    fun `the morning start records a voice note`() =
+    fun `the morning start records an audio note`() =
         runDesktopComposeUiTest {
             val calls = mutableListOf<String>()
             setContent {
@@ -57,7 +57,7 @@ class ActivitySuggestionTest {
             }
 
             onNodeWithTag(TimelineSuggestionTags.ADD_MOMENT).assertDoesNotExist()
-            onNodeWithText("Record a voice note").performClick()
+            onNodeWithText("Record an audio note").performClick()
 
             assertEquals(listOf("use", "voice"), calls)
         }

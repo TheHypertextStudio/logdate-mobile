@@ -57,3 +57,39 @@ public data class GetRepoStatusResponse(
     val status: String? = null,
     val rev: Tid? = null,
 )
+
+/**
+ * Request payload for `com.atproto.sync.listBlobs`.
+ */
+@Serializable
+public data class ListBlobsRequest(
+    val did: AtprotoDid,
+    val since: Tid? = null,
+    val limit: Int = DEFAULT_PAGE_SIZE,
+    val cursor: String? = null,
+) {
+    public companion object {
+        /**
+         * Default list-blobs page size.
+         */
+        public const val DEFAULT_PAGE_SIZE: Int = 500
+    }
+}
+
+/**
+ * Response payload for `com.atproto.sync.listBlobs`.
+ */
+@Serializable
+public data class ListBlobsResponse(
+    val cursor: String? = null,
+    val cids: List<Cid>,
+)
+
+/**
+ * Request payload for `com.atproto.sync.getBlocks`.
+ */
+@Serializable
+public data class GetBlocksRequest(
+    val did: AtprotoDid,
+    val cids: List<Cid>,
+)

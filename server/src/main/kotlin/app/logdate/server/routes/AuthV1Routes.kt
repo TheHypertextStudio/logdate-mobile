@@ -10,8 +10,10 @@ import app.logdate.server.auth.AuthMetricsRegistry
 import app.logdate.server.auth.EmailVerificationService
 import app.logdate.server.auth.GoogleIdTokenVerifier
 import app.logdate.server.auth.RefreshTokenRevocationRepository
+import app.logdate.server.auth.SecurityEventRepository
 import app.logdate.server.auth.SessionManager
 import app.logdate.server.auth.TokenService
+import app.logdate.server.beta.AccountBetaAccessService
 import app.logdate.server.bluesky.connection.AccountCredentialMutationLock
 import app.logdate.server.bluesky.connection.AccountSignInMethods
 import app.logdate.server.bluesky.connection.InProcessAccountCredentialMutationLock
@@ -45,6 +47,8 @@ fun Route.authV1Routes(
     oauthGrantRevoker: OAuthGrantRevoker? = null,
     newAccountStorageMode: AccountStorageMode = AccountStorageMode.LEGACY,
     credentialMutationLock: AccountCredentialMutationLock = InProcessAccountCredentialMutationLock(),
+    securityEventRepository: SecurityEventRepository? = null,
+    betaAccessService: AccountBetaAccessService? = null,
 ) {
     val rateLimiter = InMemoryAuthRateLimiter()
 
@@ -61,10 +65,18 @@ fun Route.authV1Routes(
             metrics,
             newAccountStorageMode,
             rateLimiter,
+            securityEventRepository,
         )
 
         route("/token") {
-            registerTokenRefreshRoute(accountRepository, tokenService, refreshTokenRevocationRepository, metrics, deviceLinkService)
+            registerTokenRefreshRoute(
+                accountRepository,
+                tokenService,
+                refreshTokenRevocationRepository,
+                metrics,
+                deviceLinkService,
+                securityEventRepository,
+            )
         }
 
         registerLogoutRoute(refreshTokenRevocationRepository, metrics)
@@ -81,6 +93,7 @@ fun Route.authV1Routes(
             tokenService,
             metrics,
             accessTokenVerifier,
+            betaAccessService,
         )
 
         registerUpdateProfileRoute(accountRepository, webAuthnService, atprotoIdentityService, tokenService, metrics)

@@ -73,7 +73,11 @@ abstract class DownloadSpeechModelTask : DefaultTask() {
 class SpeechModelPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val extension = project.extensions.create("speechModels", SpeechModelExtension::class.java)
-        extension.models.convention(DEFAULT_MODELS)
+        extension.models.convention(
+            project.provider {
+                loadSpeechModelCatalogFromProject(project.rootProject.projectDir).bundledAndroidModels()
+            },
+        )
 
         val outputDir = project.layout.buildDirectory.dir("generated/speech-assets")
 
@@ -110,43 +114,5 @@ class SpeechModelPlugin : Plugin<Project> {
                 )
             }
         }
-    }
-
-    companion object {
-        private const val SHERPA_RELEASES = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
-
-        private val DEFAULT_MODELS =
-            listOf(
-                SpeechModel(
-                    url = "$SHERPA_RELEASES/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
-                    assetName = "sherpa-onnx-stt-en.zip",
-                    sha256 = "639e25b578e9e997131402199419c13a941f8e4e198e2da1ce57dbf5cf401282",
-                    excludePatterns =
-                        listOf(
-                            // Keep only int8 quantized models; skip fp32 variants to save ~250MB
-                            // Note: decoder has no int8 variant, so keep the fp32 decoder (2MB)
-                            "encoder-epoch-99-avg-1-chunk-16-left-128.onnx",
-                            "joiner-epoch-99-avg-1-chunk-16-left-128.onnx",
-                            ".wav",
-                            ".sh",
-                            "README.md",
-                        ),
-                ),
-                SpeechModel(
-                    url = "$SHERPA_RELEASES/punctuation-models/sherpa-onnx-online-punct-en-2024-08-06.tar.bz2",
-                    assetName = "sherpa-onnx-punct-en.zip",
-                    sha256 = "9f5e5a72c7d2829635bd074fce92b6bbd5b78da8a52e7ad8ed1be933f366b99d",
-                    excludePatterns =
-                        listOf(
-                            "model.int8.onnx",
-                            "README.md",
-                        ),
-                ),
-                SpeechModel(
-                    url = "$SHERPA_RELEASES/asr-models/silero_vad.onnx",
-                    assetName = "silero-vad.zip",
-                    sha256 = "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
-                ),
-            )
     }
 }

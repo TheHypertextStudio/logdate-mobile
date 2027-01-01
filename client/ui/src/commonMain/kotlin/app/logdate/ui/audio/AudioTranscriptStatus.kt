@@ -15,7 +15,6 @@ import app.logdate.ui.motion.Presence
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.audio_transcribing
 import logdate.client.ui.generated.resources.audio_transcription_failed
-import logdate.client.ui.generated.resources.audio_transcription_no_speech
 import logdate.client.ui.generated.resources.audio_transcription_now
 import logdate.client.ui.generated.resources.audio_transcription_queued
 import logdate.client.ui.generated.resources.audio_transcription_retry
@@ -25,7 +24,6 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun AudioTranscriptStatus(
     status: TranscriptionStatus?,
-    hasTranscript: Boolean,
     isTranscribing: Boolean,
     onRetry: (() -> Unit)?,
 ) {
@@ -34,7 +32,6 @@ internal fun AudioTranscriptStatus(
             status == TranscriptionStatus.PENDING -> Res.string.audio_transcription_queued
             status == TranscriptionStatus.IN_PROGRESS -> Res.string.audio_transcribing
             status == TranscriptionStatus.FAILED -> Res.string.audio_transcription_failed
-            status == TranscriptionStatus.COMPLETED && !hasTranscript -> Res.string.audio_transcription_no_speech
             status == null && isTranscribing -> Res.string.audio_transcribing
             else -> null
         }

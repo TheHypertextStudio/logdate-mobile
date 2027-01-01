@@ -84,6 +84,7 @@ class IosSharingLauncher(
         mediaUris: List<String>,
         title: String?,
         chooserTitle: String?,
+        actions: List<ShareAction>,
     ) {
         coroutineScope.launch {
             val items = buildItems(text, mediaUris)

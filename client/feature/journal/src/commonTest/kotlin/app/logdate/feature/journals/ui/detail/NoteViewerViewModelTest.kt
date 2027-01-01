@@ -299,6 +299,7 @@ class NoteViewerViewModelTest {
             mediaUris: List<String>,
             title: String?,
             chooserTitle: String?,
+            actions: List<app.logdate.client.sharing.ShareAction>,
         ) {
             sharedText = text
             sharedMediaUris = mediaUris

@@ -3,6 +3,7 @@ package app.logdate.screenshots.audit.adaptive
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.postcards.model.CanvasBackground
@@ -12,7 +13,9 @@ import app.logdate.feature.postcards.model.InkPoint
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.ShapeKind
+import app.logdate.feature.postcards.ui.CanvasImages
 import app.logdate.feature.postcards.ui.PostcardViewerContent
+import app.logdate.feature.postcards.ui.rememberCanvasPainter
 import app.logdate.screenshots.common.ScreenshotTheme
 import app.logdate.ui.foldable.FoldableHingeBounds
 import app.logdate.ui.foldable.FoldableHingeInfo
@@ -25,6 +28,13 @@ import app.logdate.ui.foldable.provideFoldableLayoutInfo
 import com.android.tools.screenshot.PreviewTest
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+
+/** The sample canvas has words, a line and ink, but no photos or stickers. */
+private object NoPictures : CanvasImages {
+    override fun photo(uri: String): Painter? = null
+
+    override fun sticker(ref: Uuid): Painter? = null
+}
 
 private const val BOOK_FOLDABLE = "spec:width=1440dp,height=900dp"
 private const val TABLETOP_FOLDABLE = "spec:width=1440dp,height=900dp"
@@ -133,7 +143,8 @@ fun A118_PostcardViewerBookPosture() {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 PostcardViewerContent(
                     document = samplePostcardDocument(),
-                    stickerUriMap = emptyMap(),
+                    images = NoPictures,
+                    painter = rememberCanvasPainter(),
                     slide = 0,
                     onSlide = {},
                     onPhotoTap = {},
@@ -152,7 +163,8 @@ fun A119_PostcardViewerTabletopPosture() {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 PostcardViewerContent(
                     document = samplePostcardDocument(),
-                    stickerUriMap = emptyMap(),
+                    images = NoPictures,
+                    painter = rememberCanvasPainter(),
                     slide = 0,
                     onSlide = {},
                     onPhotoTap = {},

@@ -1,6 +1,5 @@
 package app.logdate.feature.postcards.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -94,28 +94,30 @@ internal fun EditorLayout(
             parts.HalfOfControls(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom), pane.width)
         },
         standardContent = {
-            FoldableBookLayout(
-                startPane = {
+            BookHalves(
+                canvas = { _, room ->
                     parts.Floating(
                         FloatingControls(
                             top = { parts.topBar(true) },
                             strip = { parts.strip(StripUse.ALWAYS) },
                             bottom = { parts.toolbar(Modifier, false, MaterialPlace.ALWAYS) },
                         ),
-                        insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+                        room,
                     )
                 },
-                endPane = {
+                controls = {
                     parts.panel(
                         Modifier
                             .fillMaxSize()
+                            .fadesWithControls()
                             .windowInsetsPadding(
                                 insets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical),
                             ).padding(Spacing.lg),
                         MaterialPlace.ALWAYS,
                     )
                 },
-                standardContent = { BoxWithConstraints(Modifier.fillMaxSize()) { WholeWindow(parts, insets) } },
+                insets = insets,
+                whole = { WholeWindow(parts, it) },
             )
         },
     )
@@ -217,7 +219,7 @@ private fun EditorParts.HalfOfControls(
             } else {
                 underCanvas(hasBack = false)
             },
-        onPadding = {},
+        covered = remember { CoveredCanvas() },
         modifier = Modifier.fillMaxSize(),
         insets = insets,
     )
@@ -231,7 +233,7 @@ private fun EditorParts.Floating(
     canvasHeight = canvasHeight,
     canvas = canvas,
     controls = controls,
-    onPadding = { viewport.padding = it },
+    covered = viewport.covered,
     modifier = Modifier.fillMaxSize(),
     insets = insets,
 )

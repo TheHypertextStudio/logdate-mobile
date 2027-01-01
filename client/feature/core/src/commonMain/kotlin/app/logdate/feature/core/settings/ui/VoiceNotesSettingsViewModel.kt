@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Drives the voice notes settings screen. Combines the live download status
+ * Drives the audio notes settings screen. Combines the live download status
  * of both on-device audio models — Whisper for transcript refinement, CED
  * for ambient sound detection — into a single UI state the screen renders
  * across the audio settings overview and capability pages.

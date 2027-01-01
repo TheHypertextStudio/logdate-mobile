@@ -2,22 +2,14 @@
 
 package app.logdate.feature.core.settings.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import app.logdate.client.device.restore.NativeBackupStatus
 import app.logdate.feature.core.export.ExportBottomSheet
 import app.logdate.feature.core.export.ExportOptions
@@ -25,13 +17,9 @@ import app.logdate.feature.core.export.ExportState
 import app.logdate.feature.core.restore.ImportOptions
 import app.logdate.feature.core.restore.RestoreBottomSheet
 import app.logdate.feature.core.restore.RestoreState
-import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.data_and_storage
 import logdate.client.feature.core.generated.resources.data_management
@@ -79,131 +67,60 @@ fun DataSettingsContent(
     onNavigateToSignIn: () -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize()) {
-        FoldableBookLayout(
-            modifier = Modifier.fillMaxSize(),
-            minPaneWidth = 320.dp,
-            startPane = {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(vertical = Spacing.lg),
-                    verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
-                ) {
-                    Presence(visible = isAuthenticated == true && isQuotaAvailable) {
-                        QuotaSettingsRegion(
-                            quotaUsage = quotaUsage,
-                            availability = quotaAvailability,
-                            onRetry = onRetryQuota,
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
-                        )
-                    }
-
-                    SettingsSection(
-                        title = stringResource(Res.string.data_management),
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    ) {
-                        ExportDataItem(onShowExportOptions = onShowExportOptions)
-                        ImportBackupItem(onShowRestoreSheet = onShowRestoreSheet)
-                    }
-                }
-            },
-            endPane = {
-                Box(Modifier.fillMaxSize()) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(vertical = Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-                    ) {
+        SettingsScaffold(
+            title = stringResource(Res.string.data_and_storage),
+            onBack = onBack,
+            snackbarHostState = snackbarHostState,
+            secondaryContent = {
+                if (nativeBackupStatus is NativeBackupStatus.Available) {
+                    item(key = "native_backup") {
                         NativeBackupSettingsSection(
                             nativeBackupStatus,
-                            Modifier.padding(horizontal = Spacing.lg),
+                            Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
                             onRetryRecovery = onRetryNativeRecovery,
                             onOpenArchive = onShowRestoreSheet,
                         )
-                        SyncSettingsSection(
-                            syncStatus = syncStatus,
-                            cloudArchiveStatus = cloudArchiveStatus,
-                            onSyncUsingMobileData = onSyncUsingMobileData,
-                            onArchiveBackupNow = onArchiveBackupNow,
-                            isAuthenticated = isAuthenticated,
-                            accountLoadFailed = accountLoadFailed,
-                            onRetryAccount = onRetryAccount,
-                            syncRequest = syncRequest,
-                            archiveRequest = archiveRequest,
-                            onNavigateToCloudAccountCreation = onNavigateToCloudAccountCreation,
-                            onNavigateToSignIn = onNavigateToSignIn,
-                            onEnterRecoveryPhrase = onNavigateToRecoveryPhrase,
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
-                        )
                     }
-                    SnackbarHost(
-                        hostState = snackbarHostState,
-                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+                }
+                item(key = "sync_settings") {
+                    SyncSettingsSection(
+                        syncStatus = syncStatus,
+                        cloudArchiveStatus = cloudArchiveStatus,
+                        onSyncUsingMobileData = onSyncUsingMobileData,
+                        onArchiveBackupNow = onArchiveBackupNow,
+                        isAuthenticated = isAuthenticated,
+                        accountLoadFailed = accountLoadFailed,
+                        onRetryAccount = onRetryAccount,
+                        syncRequest = syncRequest,
+                        archiveRequest = archiveRequest,
+                        onNavigateToCloudAccountCreation = onNavigateToCloudAccountCreation,
+                        onNavigateToSignIn = onNavigateToSignIn,
+                        onEnterRecoveryPhrase = onNavigateToRecoveryPhrase,
+                        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
                     )
                 }
             },
-            standardContent = {
-                SettingsScaffold(
-                    title = stringResource(Res.string.data_and_storage),
-                    onBack = onBack,
-                    snackbarHostState = snackbarHostState,
-                ) {
-                    if (isAuthenticated == true && isQuotaAvailable) {
-                        item {
-                            QuotaSettingsRegion(
-                                quotaUsage = quotaUsage,
-                                availability = quotaAvailability,
-                                onRetry = onRetryQuota,
-                                modifier = Modifier.padding(horizontal = Spacing.lg),
-                            )
-                        }
-                    }
-
-                    item {
-                        SettingsSection(
-                            title = stringResource(Res.string.data_management),
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
-                        ) {
-                            ExportDataItem(onShowExportOptions = onShowExportOptions)
-                            ImportBackupItem(onShowRestoreSheet = onShowRestoreSheet)
-                        }
-                    }
-
-                    if (nativeBackupStatus is NativeBackupStatus.Available) {
-                        item {
-                            NativeBackupSettingsSection(
-                                nativeBackupStatus,
-                                Modifier.padding(horizontal = Spacing.lg),
-                                onRetryRecovery = onRetryNativeRecovery,
-                                onOpenArchive = onShowRestoreSheet,
-                            )
-                        }
-                    }
-                    item {
-                        SyncSettingsSection(
-                            syncStatus = syncStatus,
-                            cloudArchiveStatus = cloudArchiveStatus,
-                            onSyncUsingMobileData = onSyncUsingMobileData,
-                            onArchiveBackupNow = onArchiveBackupNow,
-                            isAuthenticated = isAuthenticated,
-                            accountLoadFailed = accountLoadFailed,
-                            onRetryAccount = onRetryAccount,
-                            syncRequest = syncRequest,
-                            archiveRequest = archiveRequest,
-                            onNavigateToCloudAccountCreation = onNavigateToCloudAccountCreation,
-                            onNavigateToSignIn = onNavigateToSignIn,
-                            onEnterRecoveryPhrase = onNavigateToRecoveryPhrase,
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
-                        )
-                    }
+        ) {
+            if (isAuthenticated == true && isQuotaAvailable) {
+                item(key = "quota") {
+                    QuotaSettingsRegion(
+                        quotaUsage = quotaUsage,
+                        availability = quotaAvailability,
+                        onRetry = onRetryQuota,
+                        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                    )
                 }
-            },
-        )
+            }
+            item(key = "data_management") {
+                SettingsSection(
+                    title = stringResource(Res.string.data_management),
+                    modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                ) {
+                    ExportDataItem(onShowExportOptions = onShowExportOptions)
+                    ImportBackupItem(onShowRestoreSheet = onShowRestoreSheet)
+                }
+            }
+        }
 
         if (isExportSheetVisible) {
             ExportBottomSheet(

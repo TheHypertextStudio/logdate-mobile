@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.ModalBottomSheet
@@ -29,6 +30,7 @@ actual fun PlatformSheet(
     modifier: Modifier,
     sheetState: SheetState,
     showDragHandle: Boolean,
+    containerColor: Color,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     @StaticBranch(StaticBranchReason.Inspection)
@@ -37,6 +39,7 @@ actual fun PlatformSheet(
             Surface(
                 modifier = modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = containerColor,
                 tonalElevation = 3.dp,
             ) {
                 Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
@@ -56,6 +59,7 @@ actual fun PlatformSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         sheetState = sheetState,
+        containerColor = containerColor,
         dragHandle = if (showDragHandle) ({ BottomSheetDefaults.DragHandle() }) else null,
         content = content,
     )

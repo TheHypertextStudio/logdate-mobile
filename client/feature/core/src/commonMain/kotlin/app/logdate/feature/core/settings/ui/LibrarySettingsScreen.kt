@@ -2,26 +2,16 @@
 
 package app.logdate.feature.core.settings.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
-import app.logdate.ui.common.headingText
 import app.logdate.ui.platform.rememberSystemReduceMotion
-import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.library_settings
 import logdate.client.feature.core.generated.resources.library_settings_browsing
@@ -68,79 +58,29 @@ fun LibrarySettingsContent(
     onSetShrinksWhenFast: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Text(
-                    text = stringResource(Res.string.library_settings),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.headingText().padding(horizontal = Spacing.lg),
-                )
-                Text(
-                    text =
-                        if (isLibraryEnabled) {
-                            stringResource(Res.string.library_settings_tab_visible)
-                        } else {
-                            stringResource(Res.string.library_settings_tab_hidden)
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
-            }
-        },
-        endPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-            ) {
-                LibraryGeneralSection(
-                    isLibraryEnabled = isLibraryEnabled,
-                    onSetLibraryEnabled = onSetLibraryEnabled,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
+    val edgePadding = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
+    SettingsScaffold(
+        title = stringResource(Res.string.library_settings),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            item {
                 LibraryBrowsingSection(
                     shrinksWhenFast = shrinksWhenFast,
                     onSetShrinksWhenFast = onSetShrinksWhenFast,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    modifier = edgePadding,
                 )
             }
         },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.library_settings),
-                onBack = onBack,
-                modifier = modifier,
-            ) {
-                item {
-                    LibraryGeneralSection(
-                        isLibraryEnabled = isLibraryEnabled,
-                        onSetLibraryEnabled = onSetLibraryEnabled,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
-                }
-                item {
-                    LibraryBrowsingSection(
-                        shrinksWhenFast = shrinksWhenFast,
-                        onSetShrinksWhenFast = onSetShrinksWhenFast,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
-                }
-            }
-        },
-    )
+    ) {
+        item {
+            LibraryGeneralSection(
+                isLibraryEnabled = isLibraryEnabled,
+                onSetLibraryEnabled = onSetLibraryEnabled,
+                modifier = edgePadding,
+            )
+        }
+    }
 }
 
 @Composable

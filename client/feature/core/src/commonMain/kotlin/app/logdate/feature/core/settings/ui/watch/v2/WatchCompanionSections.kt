@@ -6,18 +6,14 @@ package app.logdate.feature.core.settings.ui.watch.v2
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,11 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.logdate.client.domain.watch.SharedPreferenceKey
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsChoiceItem
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.common.headingText
@@ -100,17 +97,12 @@ fun WatchCompanionSections(
 
 @Composable
 private fun WatchPreferencesLoading() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
+    SettingsSummaryCard {
         Row(
-            modifier = Modifier.padding(Spacing.md),
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LoadingIndicator(modifier = Modifier.size(20.dp))
+            LoadingIndicator(modifier = Modifier.size(SettingsDefaults.IconSize))
             Text(
                 text = stringResource(Res.string.watch_preferences_loading),
                 style = MaterialTheme.typography.bodyMedium,
@@ -181,7 +173,7 @@ private fun WatchLibraryDaysItem(
         description = stringResource(Res.string.watch_library_days_value, days),
         onClick = { choosing = true },
         enabled = enabled,
-        action = { Icon(Icons.Default.ExpandMore, contentDescription = null) },
+        action = { Icon(Icons.Rounded.ExpandMore, contentDescription = null) },
     )
     if (choosing) {
         AlertDialog(

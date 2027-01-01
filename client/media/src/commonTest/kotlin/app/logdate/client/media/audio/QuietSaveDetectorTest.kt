@@ -1,7 +1,9 @@
 package app.logdate.client.media.audio
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class QuietSaveDetectorTest {
@@ -114,5 +116,37 @@ class QuietSaveDetectorTest {
     fun `ongoing noticeable sound never becomes the noise floor`() {
         val detector = QuietSaveDetector()
         for (time in 0L..600_000L step 100) assertFalse(detector.observe(0.04f, time))
+    }
+
+    @Test
+    fun `the last thirty quiet seconds count down to the stop`() {
+        val detector = QuietSaveDetector()
+        assertNull(detector.secondsUntilStop())
+        for (time in 0L..89_900L step 100) {
+            detector.observe(0f, time)
+            assertNull(detector.secondsUntilStop(), "Too early to bring it up at $time")
+        }
+        detector.observe(0f, 90_000)
+        assertEquals(30, detector.secondsUntilStop())
+        for (time in 90_100L..110_000L step 100) detector.observe(0f, time)
+        assertEquals(10, detector.secondsUntilStop())
+        for (time in 110_100L..120_000L step 100) detector.observe(0f, time)
+        assertEquals(0, detector.secondsUntilStop())
+    }
+
+    @Test
+    fun `sound takes the countdown away`() {
+        val detector = QuietSaveDetector()
+        for (time in 0L..100_000L step 100) detector.observe(0f, time)
+        assertEquals(20, detector.secondsUntilStop())
+        detector.observe(0.04f, 100_100)
+        assertNull(detector.secondsUntilStop())
+    }
+
+    @Test
+    fun `the countdown waits for audio that is not written yet`() {
+        val detector = QuietSaveDetector()
+        for (time in 0L..100_000L step 100) detector.observe(0f, time, capturedAudioMs = minOf(time, 95_000))
+        assertEquals(25, detector.secondsUntilStop())
     }
 }

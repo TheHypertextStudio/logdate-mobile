@@ -12,12 +12,14 @@ import androidx.compose.material.icons.rounded.EditOff
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.logdate.client.repository.assistants.AssistantCapability
-import app.logdate.ui.common.headingText
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
+import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.android_assistants_entries
@@ -46,27 +48,31 @@ fun AndroidAssistantsContent(
     onAccessChange: (AssistantAccessSelection) -> Unit,
     onBack: () -> Unit,
 ) {
-    AssistantPage(navigationIcon = { BackButton(onBack) }) {
+    SettingsScaffold(
+        title = stringResource(Res.string.android_assistants_title),
+        onBack = onBack,
+    ) {
         item(key = "header") {
-            Column(Modifier.fillMaxWidth().padding(bottom = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text(
-                    stringResource(Res.string.android_assistants_title),
-                    style = MaterialTheme.typography.headlineLargeEmphasized,
-                    modifier = Modifier.headingText(),
-                )
-                Text(
-                    stringResource(Res.string.android_assistants_subtitle),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                stringResource(Res.string.android_assistants_subtitle),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+            )
         }
-        assistantAccessTiles(AssistantCapability.entries.toSet(), journals, access, enabled = true, onAccessChange)
+        assistantAccessTiles(
+            offered = AssistantCapability.entries.toSet(),
+            journals = journals,
+            selection = access,
+            enabled = true,
+            onSelectionChange = onAccessChange,
+            itemHorizontalPadding = SettingsDefaults.ContentHorizontalPadding,
+        )
         item(key = "facts") {
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    AssistantFact(Icons.Rounded.EditOff, stringResource(Res.string.assistant_connect_never_writes))
-                    AssistantFact(Icons.Rounded.Lock, stringResource(Res.string.android_assistants_locked))
+            SettingsSummaryCard(modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    SettingsFactRow(Icons.Rounded.EditOff, stringResource(Res.string.assistant_connect_never_writes))
+                    SettingsFactRow(Icons.Rounded.Lock, stringResource(Res.string.android_assistants_locked))
                 }
             }
         }

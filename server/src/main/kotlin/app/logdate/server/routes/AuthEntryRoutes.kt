@@ -4,6 +4,7 @@ import app.logdate.server.auth.AccountIdentityRepository
 import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.AuthMetricsRegistry
 import app.logdate.server.auth.GoogleIdTokenVerifier
+import app.logdate.server.auth.SecurityEventRepository
 import app.logdate.server.auth.SessionManager
 import app.logdate.server.auth.TokenService
 import app.logdate.server.identity.AtprotoIdentityService
@@ -25,6 +26,7 @@ internal fun Route.registerAuthEntryRoutes(
     metrics: AuthMetricsRegistry,
     newAccountStorageMode: AccountStorageMode,
     rateLimiter: InMemoryAuthRateLimiter,
+    securityEventRepository: SecurityEventRepository? = null,
 ) {
     registerSignupRoutes(
         accountRepository,
@@ -37,6 +39,7 @@ internal fun Route.registerAuthEntryRoutes(
         metrics,
         newAccountStorageMode,
         rateLimiter,
+        securityEventRepository,
     )
 
     route("/signin") {
@@ -64,6 +67,7 @@ internal fun Route.registerAuthEntryRoutes(
             metrics,
             newAccountStorageMode,
             rateLimiter,
+            securityEventRepository,
         )
     }
 
@@ -97,6 +101,7 @@ private fun Route.registerSignupRoutes(
     metrics: AuthMetricsRegistry,
     newAccountStorageMode: AccountStorageMode,
     rateLimiter: InMemoryAuthRateLimiter,
+    securityEventRepository: SecurityEventRepository? = null,
 ) {
     route("/signup") {
         registerSignupUsernameRoute(accountRepository, metrics)
@@ -128,6 +133,7 @@ private fun Route.registerSignupRoutes(
             metrics,
             newAccountStorageMode,
             rateLimiter,
+            securityEventRepository,
         )
     }
 }

@@ -2,6 +2,7 @@
 
 package app.logdate.feature.postcards.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -56,6 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -65,12 +70,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
-import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.common.IconTooltip
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
@@ -127,7 +131,16 @@ internal fun EditorTopBar(
 ) {
     val ground by animateFloatAsState(if (isOverCanvas) GROUND_ALPHA else 0f, MaterialTheme.motionScheme.defaultEffectsSpec())
     val groundColor = MaterialTheme.colorScheme.surfaceContainer
-    BoxWithConstraints(modifier.drawBehind { drawRect(groundColor, alpha = ground) }) {
+    val insets = WindowInsets.safeDrawing
+    val ends =
+        Modifier.drawBehind {
+            // Reaches the window's edges, under the system bars and a cutout.
+            val left = insets.getLeft(this, layoutDirection).toFloat()
+            val top = insets.getTop(this).toFloat()
+            val right = insets.getRight(this, layoutDirection)
+            drawRect(groundColor, Offset(-left, -top), Size(size.width + left + right, size.height + top), alpha = ground)
+        }
+    BoxWithConstraints(modifier.then(ends)) {
         val isWide = maxWidth >= RoomForShareWord
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Spacing.sm),
@@ -170,13 +183,9 @@ internal fun EditorTopBar(
                     contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
                     modifier = Modifier.semantics { contentDescription = action },
                 ) {
-                    Text(
-                        shownLabel,
-                        style = style,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
+                    ContentSwap(shownLabel, Modifier.weight(1f, fill = false), Alignment.CenterEnd) {
+                        Text(it, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, Modifier.padding(start = Spacing.xs).size(18.dp))
                 }
             }
@@ -238,25 +247,30 @@ internal val CanvasFormat.label
  * Every slide as a small picture. Tapping one shows it. With [onAddSlide], the last item adds a slide.
  *
  * The pictures are as tall as the space given, up to [SlideStripHeights].
+ *
+ * @param count how many slides there are once [scene] is at rest
+ * @param isReshaping whether the slides are changing shape. The pictures then sit side by side as they grow, without
+ * gliding to their places as well.
  */
 @Composable
 internal fun SlideStrip(
-    document: PostcardDocument,
+    scene: CanvasScene,
+    count: Int,
     slide: Int,
     painter: CanvasPainter,
     images: CanvasImages,
     onSlide: (Int) -> Unit,
     onAddSlide: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    isReshaping: Boolean = false,
 ) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(slide) {
-        // Leaves the slide before it in view, so it is clear there is more to go back to.
-        listState.animateScrollToItem((slide - 1).coerceAtLeast(0))
-    }
-    val content = painter.contentArea(document)
-    val areas = document.slideAreas(content)
-    val shape = areas.thumbnailShape
+    // Leaves the slide before it in view, so it is clear there is more to go back to.
+    val first = (slide - 1).coerceAtLeast(0)
+    val listState = rememberLazyListState(first)
+    LaunchedEffect(first) { listState.animateScrollToItem(first) }
+    val shape = scene.thumbnailShape
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val placement = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>().takeUnless { isReshaping }
     LazyRow(
         modifier.fillMaxWidth().height(SlideStripHeights.endInclusive),
         state = listState,
@@ -264,19 +278,23 @@ internal fun SlideStrip(
         verticalAlignment = Alignment.CenterVertically,
         contentPadding = LocalCoveredSides.current + PaddingValues(horizontal = Spacing.lg),
     ) {
-        items(areas.size) { index ->
-            SlideThumbnail(document, areas, index, index == slide, painter, images, { onSlide(index) }) {
-                fillMaxHeight().aspectRatio(shape, matchHeightConstraintsFirst = true)
+        items(count, key = { it }) { index ->
+            SlideThumbnail(scene, index, count, index == slide, painter, images, { onSlide(index) }) {
+                animateItem(effects, placement, effects).fillMaxHeight().aspectRatio(shape, matchHeightConstraintsFirst = true)
             }
         }
         if (onAddSlide != null) {
             item(key = "add") {
                 FilledTonalIconButton(
                     onClick = onAddSlide,
-                    enabled = areas.size < CanvasFrame.MAX_SLIDES,
+                    enabled = count < CanvasFrame.MAX_SLIDES,
                     shapes = IconButtonDefaults.shapes(shape = MaterialTheme.shapes.medium),
                     // Shaped like the slide it adds, and never narrower than a finger.
-                    modifier = Modifier.fillMaxHeight().aspectRatio(shape.coerceAtLeast(0.75f), matchHeightConstraintsFirst = true),
+                    modifier =
+                        Modifier
+                            .animateItem(effects, placement, effects)
+                            .fillMaxHeight()
+                            .aspectRatio(shape.coerceAtLeast(0.75f), matchHeightConstraintsFirst = true),
                 ) {
                     Icon(Icons.Filled.Add, stringResource(Res.string.postcards_add_slide))
                 }
@@ -286,32 +304,34 @@ internal fun SlideStrip(
 }
 
 /** Width divided by height of every small slide. The most extreme ones are cut a little, so they stay easy to tap. */
-internal val List<CanvasArea>.thumbnailShape: Float get() = first().let { it.width / it.height }.coerceIn(0.4f, 2f)
+internal val CanvasScene.thumbnailShape: Float get() = slides.first().let { it.width / it.height }.coerceIn(0.4f, 2f)
 
 /** One slide as a small picture to tap, outlined while it is the one in view. [size] says how big it is. */
 @Composable
 internal fun SlideThumbnail(
-    document: PostcardDocument,
-    areas: List<CanvasArea>,
+    scene: CanvasScene,
     index: Int,
+    count: Int,
     isCurrent: Boolean,
     painter: CanvasPainter,
     images: CanvasImages,
     onClick: () -> Unit,
     size: Modifier.() -> Modifier,
 ) {
-    val name = stringResource(Res.string.postcards_slide_number, index + 1, areas.size)
-    val outline = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0f)
+    val name = stringResource(Res.string.postcards_slide_number, index + 1, count)
+    val accent = MaterialTheme.colorScheme.primary
+    val outline by animateColorAsState(if (isCurrent) accent else accent.copy(alpha = 0f), MaterialTheme.motionScheme.defaultEffectsSpec())
     Box(
         Modifier
             .size()
+            .staysAcrossScreens("Slide $index")
             .border(width = 2.dp, color = outline, shape = MaterialTheme.shapes.medium)
             .padding(3.dp)
             .clip(MaterialTheme.shapes.small)
             .focusableWithRing()
             .selectable(isCurrent, role = Role.Tab, onClick = onClick)
             .semantics { contentDescription = name }
-            .drawBehind { with(painter) { drawDocument(document, areas[index], images) } },
+            .drawBehind { scene.slide(index)?.let { drawScene(painter, scene, it, images) } },
     )
 }
 
@@ -324,15 +344,8 @@ internal fun EditorActionRow(
     Row(modifier.fillMaxWidth()) {
         actions.forEach { action ->
             val contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (action.isEnabled) 1f else DISABLED_ALPHA)
-            val container =
-                if (action.isSelected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.secondaryContainer
-                        .copy(
-                            alpha = 0f,
-                        )
-                }
+            val container = MaterialTheme.colorScheme.secondaryContainer
+            val chosen by animateFloatAsState(if (action.isSelected) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec())
             Column(
                 Modifier
                     .weight(1f)
@@ -348,7 +361,7 @@ internal fun EditorActionRow(
                 Box(
                     Modifier
                         .clip(CircleShape)
-                        .drawBehind { drawRect(container) }
+                        .drawBehind { drawRect(container, alpha = chosen) }
                         .padding(horizontal = Spacing.lg, vertical = 2.dp),
                 ) {
                     Icon(action.icon, contentDescription = null, Modifier.size(24.dp), tint = contentColor)
@@ -420,7 +433,7 @@ internal fun ScrollingRow(
 ) {
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.audio.transcription.TimedTranscript
 import app.logdate.client.media.audio.transcription.TimedUtterance
 import app.logdate.feature.editor.ui.audio.AudioBlockContent
@@ -178,7 +179,7 @@ class MarkdownAudioParityScreenshotsTest {
                 ),
             )
         val waveform = waveform(audioFile)
-        assertTrue(waveform.any { it > .1f }, "The fixture must contain a populated waveform")
+        assertTrue(waveform.any { it.level > .1f }, "The fixture must contain a populated waveform")
         val block =
             AudioBlockUiState(
                 captureState = AudioCaptureState.Ready(audioFile.toURI().toString(), durationMs),
@@ -332,7 +333,7 @@ class MarkdownAudioParityScreenshotsTest {
         assertTrue(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).takeScreenshot(output))
     }
 
-    private fun waveform(file: File): List<Float> {
+    private fun waveform(file: File): List<SoundSample> {
         val bytes = file.readBytes()
         val dataOffset =
             bytes.indices.first { offset ->
@@ -342,10 +343,12 @@ class MarkdownAudioParityScreenshotsTest {
         return List(120) { bucket ->
             val start = bucket * samples / 120
             val end = (bucket + 1) * samples / 120
-            (start until end).maxOf { sample ->
-                val offset = dataOffset + sample * 2
-                abs(((bytes[offset].toInt() and 255) or (bytes[offset + 1].toInt() shl 8)).toShort().toInt()) / 32768f
-            }
+            SoundSample(
+                (start until end).maxOf { sample ->
+                    val offset = dataOffset + sample * 2
+                    abs(((bytes[offset].toInt() and 255) or (bytes[offset + 1].toInt() shl 8)).toShort().toInt()) / 32768f
+                },
+            )
         }
     }
 }

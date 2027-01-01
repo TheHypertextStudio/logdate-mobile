@@ -52,7 +52,7 @@ class RepositoryCanvasMemoriesTest {
         }
 
     @Test
-    fun `a day has written words and transcribed voice notes and named places`() =
+    fun `a day has written words and transcribed audio notes and named places`() =
         runTest {
             val lake = NoteLocation(place = NotePlace(Uuid.random(), "Mirror Lake"))
             val voice = audio("2026-06-14T16:00:00Z")

@@ -13,7 +13,7 @@ import app.logdate.server.di.installServerKoin
 import app.logdate.server.diagnostics.installDiagnosticReportMaintenance
 import app.logdate.server.identity.handleIdentityBackfillCommand
 import app.logdate.server.identity.handleIdentityPublishingCommand
-import app.logdate.server.identity.installPlcPublicationRehearsal
+import app.logdate.server.identity.installPlcPublication
 import app.logdate.server.identity.installStoredKeyRewrap
 import app.logdate.server.logging.initializeSentry
 import app.logdate.server.logging.installRequestDiagnostics
@@ -109,10 +109,7 @@ fun Application.module(
         openApiRoutes(openApiSpec)
         serverMetaRoutes(isDatabaseAvailable, healthInternalToken, releaseVersion)
     }
-    val appPasswords = installPlcPublicationRehearsal(isDatabaseAvailable)
-    require(System.getenv("LOGDATE_PLC_PUBLICATION_REHEARSAL") != "true" || appPasswords != null) {
-        "Publication rehearsal requires a disposable local database, strict passkeys, a loopback directory, and no relays"
-    }
+    val appPasswords = installPlcPublication(isDatabaseAvailable)
     atprotoRoutes(appPasswords)
     blueskyApiRoutes()
     accountApiRoutes()

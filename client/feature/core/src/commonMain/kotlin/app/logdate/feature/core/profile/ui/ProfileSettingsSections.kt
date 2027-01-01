@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsSection
@@ -87,7 +89,7 @@ internal fun ProfilePersonalInformationSection(
         SettingsNavigationItem(
             title = stringResource(Res.string.birthday),
             description = formattedBirthday,
-            icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.DateRange, contentDescription = null) },
             onClick = onNavigateToBirthday,
         )
         var editingBio by rememberSaveable { mutableStateOf(false) }
@@ -105,13 +107,13 @@ internal fun ProfilePersonalInformationSection(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         IconButton(onClick = { editingBio = false }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_cancel))
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(UiRes.string.common_cancel))
                         }
                         IconButton(onClick = {
                             onSaveBio(bioDraft)
                             editingBio = false
                         }) {
-                            Icon(Icons.Default.Check, contentDescription = stringResource(UiRes.string.common_save))
+                            Icon(Icons.Rounded.Check, contentDescription = stringResource(UiRes.string.common_save))
                         }
                     }
                 }
@@ -120,7 +122,7 @@ internal fun ProfilePersonalInformationSection(
                     headlineContent = { Text(stringResource(Res.string.profile_bio_label)) },
                     supportingContent = { Text(profile.editableBio ?: stringResource(Res.string.profile_bio_not_set)) },
                     trailingContent = {
-                        Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.edit_bio))
+                        Icon(Icons.Rounded.Edit, contentDescription = stringResource(Res.string.edit_bio))
                     },
                     modifier = Modifier.clickableButton { editingBio = true },
                 )
@@ -135,20 +137,26 @@ internal fun ProfileCampfireSection(campfire: CampfirePresentation) {
         title = stringResource(Res.string.journaling_stats),
         modifier = Modifier.padding(horizontal = Spacing.lg),
     ) {
-        SettingsRow(
-            leadingContent = {
-                Campfire(
-                    phase = campfire.phase,
-                    size = campfire.size,
-                    waitingForToday = campfire.isWaitingForToday,
-                    modifier = Modifier.size(40.dp),
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.fillMaxWidth().padding(SettingsDefaults.CardPadding),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Campfire(
+                phase = campfire.phase,
+                size = campfire.size,
+                waitingForToday = campfire.isWaitingForToday,
+                modifier = Modifier.size(SettingsDefaults.IconBadgeSize),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(campfireHeadline(campfire), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(Res.string.campfire_profile_summary, campfire.runDays, campfire.totalDaysJournaled),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            },
-            headlineContent = { Text(campfireHeadline(campfire)) },
-            supportingContent = {
-                Text(stringResource(Res.string.campfire_profile_summary, campfire.runDays, campfire.totalDaysJournaled))
-            },
-        )
+            }
+        }
     }
 }
 
@@ -160,7 +168,7 @@ internal fun ProfileAccountInformationSection(profile: ProfileDisplayModel) {
     ) {
         Presence(value = profile.username) { username ->
             ProfileInfoItem(
-                icon = Icons.Default.Person,
+                icon = Icons.Rounded.Person,
                 label = stringResource(Res.string.username),
                 value = "@$username",
             )
@@ -168,7 +176,7 @@ internal fun ProfileAccountInformationSection(profile: ProfileDisplayModel) {
 
         Presence(value = profile.joinDate) { joinDate ->
             ProfileInfoItem(
-                icon = Icons.Default.CalendarMonth,
+                icon = Icons.Rounded.CalendarMonth,
                 label = stringResource(Res.string.profile_member_since),
                 value =
                     formatDateLocalized(
@@ -179,38 +187,16 @@ internal fun ProfileAccountInformationSection(profile: ProfileDisplayModel) {
             )
         }
 
-        SettingsRow(
-            leadingContent = {
-                Icon(
-                    imageVector = Icons.Default.AccountCircle,
-                    contentDescription = null,
-                    tint =
-                        if (profile.isAuthenticated) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                )
-            },
-            headlineContent = {
-                Text(stringResource(Res.string.authentication))
-            },
-            supportingContent = {
-                Text(
-                    text =
-                        if (profile.isAuthenticated) {
-                            stringResource(Res.string.profile_authenticated)
-                        } else {
-                            stringResource(Res.string.profile_not_authenticated)
-                        },
-                    color =
-                        if (profile.isAuthenticated) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                )
-            },
+        SettingsFactRow(
+            icon = Icons.Rounded.AccountCircle,
+            title = stringResource(Res.string.authentication),
+            text =
+                if (profile.isAuthenticated) {
+                    stringResource(Res.string.profile_authenticated)
+                } else {
+                    stringResource(Res.string.profile_not_authenticated)
+                },
+            modifier = Modifier.padding(SettingsDefaults.CardPadding),
         )
     }
 }
@@ -222,16 +208,10 @@ private fun ProfileInfoItem(
     value: String,
     modifier: Modifier = Modifier,
 ) {
-    SettingsRow(
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        headlineContent = { Text(label) },
-        supportingContent = { Text(value) },
-        modifier = modifier,
+    SettingsFactRow(
+        icon = icon,
+        title = label,
+        text = value,
+        modifier = modifier.padding(SettingsDefaults.CardPadding),
     )
 }

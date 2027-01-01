@@ -43,6 +43,14 @@ public interface PdsIdentityService {
      * Returns the DID document for [did], or `null` when not found.
      */
     public suspend fun didDocument(did: AtprotoDid): Result<DidDocument?>
+
+    /**
+     * Updates the handle assigned to [did].
+     */
+    public suspend fun updateHandle(
+        did: AtprotoDid,
+        request: UpdateHandleRequest,
+    ): Result<Unit> = Result.failure(UnsupportedOperationException("updateHandle is not implemented by this identity service"))
 }
 
 /**
@@ -103,6 +111,18 @@ public interface PdsRepoService {
      * Deletes a record.
      */
     public suspend fun deleteRecord(request: DeleteRecordRequest): Result<Boolean>
+
+    /**
+     * Deletes a record and returns the resulting commit metadata when available.
+     */
+    public suspend fun deleteRecordWithCommit(request: DeleteRecordRequest): Result<DeleteRecordResponse> =
+        deleteRecord(request).map { DeleteRecordResponse() }
+
+    /**
+     * Applies a batch of creates, updates, and deletes atomically.
+     */
+    public suspend fun applyWrites(request: ApplyWritesRequest): Result<ApplyWritesResponse> =
+        Result.failure(UnsupportedOperationException("applyWrites is not implemented by this repo service"))
 }
 
 /**
@@ -123,6 +143,18 @@ public interface PdsSyncService {
      * Returns the hosting status for [request].
      */
     public suspend fun getRepoStatus(request: GetRepoStatusRequest): Result<GetRepoStatusResponse?>
+
+    /**
+     * Lists blob CIDs referenced by records in [request]'s repository.
+     */
+    public suspend fun listBlobs(request: ListBlobsRequest): Result<ListBlobsResponse> =
+        Result.failure(UnsupportedOperationException("listBlobs is not implemented by this sync service"))
+
+    /**
+     * Returns the requested repository blocks encoded as a CAR archive.
+     */
+    public suspend fun getBlocks(request: GetBlocksRequest): Result<RepoExportResponse?> =
+        Result.failure(UnsupportedOperationException("getBlocks is not implemented by this sync service"))
 }
 
 /**

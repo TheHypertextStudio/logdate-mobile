@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.audio.transcription.TimedTranscript
 import app.logdate.client.media.audio.transcription.TimedUtterance
 import app.logdate.feature.editor.ui.blocks.MemoryBlockSurface
@@ -82,7 +83,7 @@ class CompletedAudioResponsiveTest(
             val player = onNodeWithContentDescription("Play").assertIsDisplayed().getUnclippedBoundsInRoot()
             val wave = onNodeWithTag("completed_audio_waveform", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
             val recording = onNodeWithTag("completed_recording", useUnmergedTree = true).getUnclippedBoundsInRoot()
-            onNodeWithText("00:12", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithText("0:12", useUnmergedTree = true).assertIsDisplayed()
             val timing = onNodeWithTag("audio_block_duration", useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertTrue(
                 timing.top >= transcript.bottom && timing.bottom <= wave.top,
@@ -153,7 +154,7 @@ class CompletedAudioResponsiveTest(
             assertTrue(transcript.bottom <= playerBefore.top, "Long text must not push playback above the transcript")
             onNodeWithText(longTranscript.utterances.last().text).performScrollTo().assertIsDisplayed()
             assertEquals(playerBefore, onNodeWithContentDescription("Play").assertIsDisplayed().getUnclippedBoundsInRoot())
-            onNodeWithText("00:12", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithText("0:12", useUnmergedTree = true).assertIsDisplayed()
         }
 
     @Test
@@ -272,4 +273,4 @@ private val shortTranscript =
             TimedUtterance("We took the long way home.", 6000, 12000),
         ),
     )
-private val waveform = List(120) { index -> .15f + (index % 9) * .09f }
+private val waveform = List(120) { index -> SoundSample(.15f + (index % 9) * .09f) }

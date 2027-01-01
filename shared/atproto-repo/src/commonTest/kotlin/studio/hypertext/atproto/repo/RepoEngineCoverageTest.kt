@@ -362,11 +362,14 @@ class RepoEngineCoverageTest {
         val exported = runSuspend { engine.export(repo).getOrThrow() }
         val unknownExport = runSuspend { engine.export(AtprotoDid.require("did:web:missing.logdate.app")).exceptionOrNull() }
 
-        assertTrue(generated.uri.toString().contains("/record-"))
-        assertEquals(listOf(betaWrite.cid, gammaWrite.cid), firstPage.records.mapNotNull { it.cid })
-        assertEquals(listOf(generated.cid), secondPage.records.mapNotNull { it.cid })
-        assertEquals(listOf(generated.cid, gammaWrite.cid), reversePage.records.mapNotNull { it.cid })
-        assertEquals(listOf(betaWrite.cid), reverseCursorPage.records.mapNotNull { it.cid })
+        assertTrue(
+            studio.hypertext.atproto.syntax.Tid
+                .isValid(generated.uri.recordKey.toString()),
+        )
+        assertEquals(listOf(generated.cid, betaWrite.cid), firstPage.records.mapNotNull { it.cid })
+        assertEquals(listOf(gammaWrite.cid), secondPage.records.mapNotNull { it.cid })
+        assertEquals(listOf(gammaWrite.cid, betaWrite.cid), reversePage.records.mapNotNull { it.cid })
+        assertEquals(listOf(betaWrite.cid, generated.cid), reverseCursorPage.records.mapNotNull { it.cid })
         val invalidPutSwap = assertIs<InvalidSwapException>(invalidPut.exceptionOrNull())
         assertEquals(betaWrite.cid, invalidPutSwap.expectedCid)
         assertEquals("cid-does-not-match", invalidPutSwap.providedCid)

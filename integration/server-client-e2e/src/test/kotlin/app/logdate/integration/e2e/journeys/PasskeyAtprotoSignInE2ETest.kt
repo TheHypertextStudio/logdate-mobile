@@ -9,6 +9,7 @@ import app.logdate.integration.e2e.fixtures.createPasskeyOnlyAccount
 import app.logdate.integration.e2e.fixtures.pkceChallenge
 import app.logdate.integration.e2e.harness.ServerClientE2EHarness
 import app.logdate.integration.e2e.harness.withServerClientHarness
+import app.logdate.server.auth.AccountRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.forms.submitForm
@@ -38,6 +39,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import org.koin.core.context.GlobalContext
 import java.net.URI
 import java.security.SecureRandom
 import java.util.Base64
@@ -69,6 +71,7 @@ class PasskeyAtprotoSignInE2ETest {
                     val account = apiClient.createPasskeyOnlyAccount("oauth_${Random.nextInt(1000, 9999)}")
                     val did = assertNotNull(account.response.data.account.did)
                     val handle = assertNotNull(account.response.data.account.handle)
+                    publishPublicIdentity(did)
                     val logDate = originOf(baseUrl)
 
                     HttpClient(OkHttp) { followRedirects = false }.use { http ->
@@ -86,9 +89,16 @@ class PasskeyAtprotoSignInE2ETest {
                         assertEquals(did, session.subject)
                         assertEquals("atproto transition:generic", session.scope)
 
-                        // Explicit sign-in does not make the identity discoverable to strangers.
-                        val description = http.get("$logDate/xrpc/com.atproto.repo.describeRepo?repo=${session.subject}").json()
-                        assertEquals("RepoNotFound", description["error"]?.jsonPrimitive?.content)
+                        // Opted-in accounts expose only public repository metadata, never private journal collections.
+                        val descriptionResponse = http.get("$logDate/xrpc/com.atproto.repo.describeRepo?repo=${session.subject}")
+                        assertEquals(HttpStatusCode.OK, descriptionResponse.status, descriptionResponse.bodyAsText())
+                        val description = descriptionResponse.json()
+                        assertEquals(did, description["did"]?.jsonPrimitive?.content)
+                        val collections = description["collections"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+                        assertTrue(
+                            collections.none { it.startsWith("studio.hypertext.logdate.") || it.startsWith("app.logdate.") },
+                            "private collections must never appear in describeRepo: $collections",
+                        )
 
                         // Uploads stay closed to apps until a collection open to apps refers to files.
                         val upload =
@@ -112,6 +122,7 @@ class PasskeyAtprotoSignInE2ETest {
                     val account = apiClient.createPasskeyOnlyAccount("oauth_${Random.nextInt(1000, 9999)}")
                     val token = account.response.data.tokens.accessToken
                     val did = assertNotNull(account.response.data.account.did)
+                    publishPublicIdentity(did)
                     val logDate = originOf(baseUrl)
                     seedJournal(token)
 
@@ -164,9 +175,14 @@ class PasskeyAtprotoSignInE2ETest {
                         val export = session.get(http, "$logDate/xrpc/com.atproto.sync.getRepo?did=${did.encodeURLParameter()}")
                         assertEquals(HttpStatusCode.Forbidden, export.status, export.bodyAsText())
 
-                        val description = http.get("$logDate/xrpc/com.atproto.repo.describeRepo?repo=$did").json()
-                        assertEquals("RepoNotFound", description["error"]?.jsonPrimitive?.content)
-                        assertFalse(description.containsKey("collections"))
+                        val descriptionResponse = http.get("$logDate/xrpc/com.atproto.repo.describeRepo?repo=$did")
+                        assertEquals(HttpStatusCode.OK, descriptionResponse.status, descriptionResponse.bodyAsText())
+                        val description = descriptionResponse.json()
+                        val collections = description["collections"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+                        assertTrue(
+                            collections.none { it.startsWith("studio.hypertext.logdate.") || it.startsWith("app.logdate.") },
+                            "private collections must never appear in describeRepo: $collections",
+                        )
                     }
                 }
             }
@@ -178,13 +194,14 @@ class PasskeyAtprotoSignInE2ETest {
             withServerClientHarness {
                 withThirdPartyApp { app ->
                     val account = apiClient.createPasskeyOnlyAccount("oauth_${Random.nextInt(1000, 9999)}")
+                    val did = assertNotNull(account.response.data.account.did)
+                    publishPublicIdentity(did)
                     val logDate = originOf(baseUrl)
 
                     HttpClient(OkHttp) { followRedirects = false }.use { http ->
                         val session = http.signInThroughBrowser(logDate, app, account, scope = "atproto")
                         assertEquals("atproto", session.scope)
 
-                        val did = assertNotNull(account.response.data.account.did)
                         val identity = session.get(http, "$logDate/xrpc/com.atproto.server.getSession")
                         assertEquals(HttpStatusCode.OK, identity.status, identity.bodyAsText())
                         val identityBody = identity.json()
@@ -208,6 +225,66 @@ class PasskeyAtprotoSignInE2ETest {
                 }
             }
         }
+
+    @Test
+    fun `an unpublished passkey-only account is blocked from signing in to third-party apps`() =
+        kotlinx.coroutines.test.runTest {
+            withServerClientHarness {
+                withThirdPartyApp { app ->
+                    val account = apiClient.createPasskeyOnlyAccount("oauth_${Random.nextInt(1000, 9999)}")
+                    val did = assertNotNull(account.response.data.account.did)
+                    val handle = assertNotNull(account.response.data.account.handle)
+                    val logDate = originOf(baseUrl)
+                    val dpop = DpopKey()
+                    val verifier = randomToken()
+
+                    HttpClient(OkHttp) { followRedirects = false }.use { http ->
+                        // Unpublished accounts stay non-discoverable to strangers.
+                        val description = http.get("$logDate/xrpc/com.atproto.repo.describeRepo?repo=$did").json()
+                        assertEquals("RepoNotFound", description["error"]?.jsonPrimitive?.content)
+
+                        val par =
+                            http.submitForm(
+                                "$logDate/oauth/par",
+                                parameters {
+                                    append("client_id", app.clientId)
+                                    append("redirect_uri", app.redirectUri)
+                                    append("response_type", "code")
+                                    append("scope", "atproto")
+                                    append("code_challenge", pkceChallenge(verifier))
+                                    append("code_challenge_method", "S256")
+                                    append("state", "unpublished-state")
+                                    append("login_hint", handle)
+                                },
+                            ) { header("DPoP", dpop.proof("POST", "$PUBLIC_ORIGIN/oauth/par")) }
+                        assertEquals(HttpStatusCode.Created, par.status, par.bodyAsText())
+                        val requestUri =
+                            par
+                                .json()
+                                .getValue("request_uri")
+                                .jsonPrimitive.content
+
+                        val page =
+                            http.get(
+                                "$logDate/oauth/authorize?client_id=${app.clientId.encodeURLParameter()}" +
+                                    "&request_uri=${requestUri.encodeURLParameter()}",
+                            ) { header(HttpHeaders.Accept, "text/html") }
+                        assertEquals(HttpStatusCode.Forbidden, page.status, page.bodyAsText())
+                        val html = page.bodyAsText()
+                        assertTrue("LogDate Account Settings" in html, html)
+                        assertTrue("did:plc" in html, html)
+                        assertFalse("Continue with passkey" in html, html)
+                    }
+                }
+            }
+        }
+
+    /** Models completed owner opt-in to public `did:plc` publication in this E2E fixture. */
+    private suspend fun publishPublicIdentity(did: String) {
+        val accounts = GlobalContext.get().get<AccountRepository>()
+        val stored = requireNotNull(accounts.findByDid(did)) { "Missing account for $did" }
+        check(accounts.recordPublicIdentity(stored.id, did))
+    }
 
     /** What the app holds after signing in: a DPoP key, its access token and the latest nonce. */
     private inner class AppSession(

@@ -5,7 +5,6 @@ package app.logdate.feature.postcards
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asSkiaBitmap
@@ -31,7 +30,6 @@ import app.logdate.feature.postcards.model.PhotoSpread
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.StrokeSize
 import app.logdate.feature.postcards.model.inkStroke
-import app.logdate.feature.postcards.ui.CanvasEditorContent
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.feature.postcards.ui.CanvasTool
@@ -128,7 +126,7 @@ class MediaBetweenSlidesTest {
         val chosen = photos.map { this.photos[it % this.photos.size] }.distinct()
         lateinit var finished: PostcardDocument
         devices.forEach { (device, width, height) ->
-            runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE) {
+            runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE, effectContext = withoutMotion) {
                 val editor =
                     CanvasEditorViewModel(
                         PostcardEditorTarget(Uuid.random(), CanvasStart.Photos(chosen.map { it.momentRef.toString() })),
@@ -140,8 +138,7 @@ class MediaBetweenSlidesTest {
                 setContent {
                     CompositionLocalProvider(LocalDensity provides Density(SCALE.toFloat())) {
                         LogDateTheme(dynamicColor = false) {
-                            val state by editor.state.collectAsState()
-                            CanvasEditorContent(state, editor, rememberCanvasPainter(), onClose = {}, onShare = {}, onOpenDay = null)
+                            WholeEditor(editor)
                         }
                     }
                 }
@@ -157,7 +154,7 @@ class MediaBetweenSlidesTest {
         val frame = finished.frame
         assertTrue(frame.imageCount > 1)
         val whole = CanvasArea(0f, 0f, frame.width * frame.imageCount, frame.height)
-        runDesktopComposeUiTest(width = whole.width.toInt() * SCALE, height = whole.height.toInt() * SCALE) {
+        runDesktopComposeUiTest(width = whole.width.toInt() * SCALE, height = whole.height.toInt() * SCALE, effectContext = withoutMotion) {
             setContent {
                 val painter = rememberCanvasPainter()
                 val images = rememberCanvasImages(finished, stickers.associate { it.id to it.artwork.uri })

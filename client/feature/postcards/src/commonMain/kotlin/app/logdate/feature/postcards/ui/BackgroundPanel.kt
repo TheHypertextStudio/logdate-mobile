@@ -73,10 +73,15 @@ internal class BackgroundActions(
     val drawing: DrawingActions,
 )
 
-/** Chooses what is behind everything: a plain color, a photo, or a drawing over either. */
+/**
+ * Chooses what is behind everything: a plain color, a photo, or a drawing over either.
+ *
+ * @param photoColors colors out of the photos on the canvas, found before the panel opens so nothing moves in it after
+ */
 @Composable
 internal fun BackgroundPanel(
     state: CanvasEditorState,
+    photoColors: List<String>,
     actions: BackgroundActions,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
@@ -99,7 +104,7 @@ internal fun BackgroundPanel(
         ContentSwap(kind) { shown ->
             when (shown) {
                 BackgroundKind.COLOR -> {
-                    PaperColors(state, actions)
+                    PaperColors(state, photoColors, actions)
                 }
 
                 BackgroundKind.PHOTO -> {
@@ -131,10 +136,10 @@ private val BackgroundKind.label
 @Composable
 private fun PaperColors(
     state: CanvasEditorState,
+    fromPhotos: List<String>,
     actions: BackgroundActions,
 ) {
     val selected = (state.document.background as? CanvasBackground.SolidColor)?.value
-    val fromPhotos = rememberPhotoColors(state.document)
     var isMixing by rememberSaveable { mutableStateOf(false) }
     val onColor: (String) -> Unit = { actions.onBackground(CanvasBackground.SolidColor(it)) }
     Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {

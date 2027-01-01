@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.media.audio.download.ModelDownloadStatus
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -74,7 +75,7 @@ fun AudioNotesSettingsContent(
             )
         }
         item {
-            Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(SettingsDefaults.ItemGap)) {
                 CapabilityRow(
                     AudioSettingsCapability.Transcription,
                     stringResource(Res.string.voice_notes_model_transcription_title),

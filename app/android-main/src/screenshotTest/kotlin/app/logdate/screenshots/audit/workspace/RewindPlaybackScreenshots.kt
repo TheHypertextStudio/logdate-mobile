@@ -83,7 +83,6 @@ fun ImmersiveRewindAudio() =
             42000L,
             Transcript.Available("A few thoughts from the walk home. I want to remember how peaceful this afternoon felt."),
             "Thursday, September 24".toUiText(),
-            listOf(0.2f, 0.5f, 0.8f, 0.4f, 0.6f, 0.9f, 0.3f, 0.7f),
         ),
     )
 

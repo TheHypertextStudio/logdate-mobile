@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -19,10 +22,11 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.shared.model.Event
 import app.logdate.shared.model.Person
-import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsSection
-import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
@@ -49,9 +53,6 @@ import logdate.client.ui.generated.resources.Res as UiRes
 
 private const val ENTRY_PREVIEW_LENGTH = 120
 
-/**
- * Stands in for the page while the person is loading or when they could not be loaded.
- */
 @Composable
 internal fun PersonStatus(
     isLoading: Boolean,
@@ -69,22 +70,13 @@ internal fun PersonStatus(
     )
 }
 
-/**
- * Who the person is: name, relationship, how they came to be in the list, other names and notes.
- */
 @Composable
 internal fun PersonIdentity(
     person: Person,
     modifier: Modifier = Modifier,
 ) {
-    MaterialContainer(modifier = modifier) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.md),
-            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
-        ) {
+    SettingsSummaryCard(modifier = modifier) {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
             Text(
                 text = person.name,
                 style = MaterialTheme.typography.headlineSmall,
@@ -118,10 +110,6 @@ internal fun PersonIdentity(
     }
 }
 
-/**
- * Every entry linked to the person, each with a short preview and its date. An entry opens when
- * [onOpenEntry] is supplied and is listed without an action otherwise.
- */
 @Composable
 internal fun PersonEntries(
     entries: List<JournalNote>,
@@ -134,13 +122,12 @@ internal fun PersonEntries(
     ) {
         ContentSwap(targetState = entries, contentKey = { it.isEmpty() }, label = "PersonEntries") { shown ->
             if (shown.isEmpty()) {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.person_detail_no_linked_entries),
-                    description = null,
-                    action = {},
+                SettingsFactRow(
+                    icon = Icons.Rounded.Info,
+                    text = stringResource(Res.string.person_detail_no_linked_entries),
+                    modifier = Modifier.padding(SettingsDefaults.CardPadding),
                 )
             } else {
-                // The section's own row gap, kept while the empty row and the entries swap.
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     shown.forEach { entry ->
                         PersonEntryRow(entry = entry, onOpenEntry = onOpenEntry)
@@ -156,8 +143,6 @@ private fun PersonEntryRow(
     entry: JournalNote,
     onOpenEntry: ((Uuid) -> Unit)?,
 ) {
-    // The entry's own words lead; a photo, video, recording or page of ink with no words leads
-    // with its date. The thumbnail shows the entry itself either way.
     val words = entry.noteWords()?.take(ENTRY_PREVIEW_LENGTH)
     val date = entry.creationTimestamp.toReadableDateShort()
     val title = words ?: date
@@ -165,12 +150,12 @@ private fun PersonEntryRow(
     val thumbnail: @Composable () -> Unit = { NoteThumbnail(entry, size = 40.dp, shape = RoundedCornerShape(8.dp)) }
     @StaticBranch(StaticBranchReason.OptionalSlot)
     if (onOpenEntry == null) {
-        SimpleSettingsItem(
-            title = title,
-            description = description,
-            leadingContent = thumbnail,
-            action = {},
-        )
+        SettingsSummaryCard {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         return
     }
     SettingsNavigationItem(
@@ -181,9 +166,6 @@ private fun PersonEntryRow(
     )
 }
 
-/**
- * Every event linked to the person. Callers show this only while Events is part of the release.
- */
 @Composable
 internal fun PersonEvents(
     events: List<Event>,
@@ -195,19 +177,18 @@ internal fun PersonEvents(
     ) {
         ContentSwap(targetState = events, contentKey = { it.isEmpty() }, label = "PersonEvents") { shown ->
             if (shown.isEmpty()) {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.person_detail_no_linked_events),
-                    description = null,
-                    action = {},
+                SettingsFactRow(
+                    icon = Icons.Rounded.Info,
+                    text = stringResource(Res.string.person_detail_no_linked_events),
+                    modifier = Modifier.padding(SettingsDefaults.CardPadding),
                 )
             } else {
-                // The section's own row gap, kept while the empty row and the events swap.
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     shown.forEach { event ->
-                        SimpleSettingsItem(
-                            title = event.title,
-                            description = null,
-                            action = {},
+                        SettingsFactRow(
+                            icon = Icons.Rounded.Event,
+                            text = event.title,
+                            modifier = Modifier.padding(SettingsDefaults.CardPadding),
                         )
                     }
                 }
@@ -216,9 +197,6 @@ internal fun PersonEvents(
     }
 }
 
-/**
- * Asks to remove the person from the list. The caller confirms before anything is removed.
- */
 @Composable
 internal fun RemovePersonButton(
     enabled: Boolean,

@@ -5,22 +5,18 @@ package app.logdate.feature.core.settings.ui.devices
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -75,9 +72,9 @@ internal fun DeviceConnectionDialog(
                     null
                 } else {
                     when (state) {
-                        is DeviceApprovalUiState.Done -> if (state.connected) Icons.Outlined.CheckCircle else Icons.Outlined.Close
-                        is DeviceApprovalUiState.Failed -> Icons.Outlined.ErrorOutline
-                        else -> Icons.Outlined.Devices
+                        is DeviceApprovalUiState.Done -> if (state.connected) Icons.Rounded.CheckCircle else Icons.Rounded.Close
+                        is DeviceApprovalUiState.Failed -> Icons.Rounded.ErrorOutline
+                        else -> Icons.Rounded.Devices
                     }
                 }
             ContentSwap(targetState = icon, contentAlignment = Alignment.Center) { shownIcon ->
@@ -184,11 +181,8 @@ private fun ConnectionDetails(state: DeviceApprovalUiState) {
         when (shownState) {
             is DeviceApprovalUiState.Confirm -> {
                 Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
-                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(Spacing.md),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        ) {
+                    SettingsSummaryCard(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             Text(stringResource(Res.string.connect_device_account, shownState.accountName))
                             Text(
                                 stringResource(Res.string.connect_device_code, shownState.code),

@@ -72,7 +72,7 @@ class CameraBlockUiStateTest {
                 mediaType = CapturedMediaType.VIDEO,
                 durationMs = 45000L,
             )
-        assertEquals("00:45", state.formattedDuration)
+        assertEquals("0:45", state.formattedDuration)
     }
 
     @Test
@@ -82,7 +82,7 @@ class CameraBlockUiStateTest {
                 mediaType = CapturedMediaType.VIDEO,
                 durationMs = 125000L,
             )
-        assertEquals("02:05", state.formattedDuration)
+        assertEquals("2:05", state.formattedDuration)
     }
 
     @Test

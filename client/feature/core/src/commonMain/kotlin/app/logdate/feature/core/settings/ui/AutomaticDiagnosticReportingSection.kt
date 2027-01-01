@@ -18,17 +18,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberSystemReduceMotion
+import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.diagnostic_reporting_consent_body
 import logdate.client.feature.core.generated.resources.diagnostic_reporting_consent_title
@@ -93,8 +93,8 @@ internal fun AutomaticDiagnosticReportingContent(
     val reduceMotion by rememberSystemReduceMotion()
     SettingsSection(title = stringResource(Res.string.diagnostic_reporting_title)) {
         Column(
-            Modifier.padding(16.dp).animateContentSize(tween(if (reduceMotion) 0 else 160)),
-            verticalArrangement = PresenceArrangement.spacedBy(8.dp),
+            Modifier.padding(SettingsDefaults.CardPadding).animateContentSize(tween(if (reduceMotion) 0 else 160)),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         ) {
             Presence(value = state.availability.takeIf { it !is ReportingAvailability.Available }) { pending ->
                 ContentSwap(targetState = pending, contentKey = { it::class }) { availability ->
@@ -124,13 +124,13 @@ internal fun AutomaticDiagnosticReportingContent(
                 }
             }
             Presence(value = state.settings) { settings ->
-                Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                     Presence(value = settings.destination) { destination ->
                         Text(stringResource(Res.string.diagnostic_reporting_destination, destination))
                     }
                     ContentSwap(targetState = settings.available || settings.enabled) { offered ->
                         if (offered) {
-                            Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                                 ToggleSettingsItem(
                                     title = stringResource(Res.string.diagnostic_reporting_title),
                                     description = stringResource(Res.string.diagnostic_reporting_description),
@@ -252,8 +252,8 @@ private fun ReportingFailure(
     enabled: Boolean,
     onRetry: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(message, Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text(message, Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         TextButton(
             onClick = onRetry,
             enabled = enabled,

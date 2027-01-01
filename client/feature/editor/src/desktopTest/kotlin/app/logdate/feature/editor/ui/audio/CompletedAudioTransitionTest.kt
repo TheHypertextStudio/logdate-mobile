@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.feature.editor.ui.LocalSharedTransitionScope
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.feature.editor.ui.editor.AudioCaptureState
@@ -40,7 +41,7 @@ class CompletedAudioTransitionTest {
                         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                             AudioBlockContent(
                                 block = block,
-                                waveformAmplitudes = List(60) { .5f },
+                                waveformAmplitudes = List(60) { SoundSample(.5f) },
                                 isExpanded = expanded.value,
                                 isPlaying = false,
                                 onPlayPauseClicked = {},

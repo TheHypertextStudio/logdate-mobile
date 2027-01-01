@@ -79,19 +79,22 @@ class SherpaOnnxAudioTaggingService(
             if (tagging != null) return@withLock true
             val modelPath = modelManager.getAudioTaggingModelPath() ?: return@withLock false
 
+            val spec = modelManager.taggingModelSpec()
+            val modelFile = spec.requiredFiles.firstOrNull { it.endsWith(".onnx") } ?: "model.onnx"
+            val labelsFile = spec.requiredFiles.firstOrNull { it.endsWith(".csv") } ?: "class_labels_indices.csv"
             Napier.d("CED audio tagging model path: $modelPath")
             val config =
                 AudioTaggingConfig(
                     model =
                         AudioTaggingModelConfig(
-                            ced = "$modelPath/${SherpaOnnxModelManager.TAGGING_MODEL_FILE_NAME}",
+                            ced = "$modelPath/$modelFile",
                             // CED is single-threaded internally; one worker thread keeps it
                             // from contending with the streaming recognizer if both run.
                             numThreads = 1,
                             debug = false,
                             provider = "cpu",
                         ),
-                    labels = "$modelPath/${SherpaOnnxModelManager.TAGGING_LABELS_FILE_NAME}",
+                    labels = "$modelPath/$labelsFile",
                     topK = TOP_K,
                 )
 

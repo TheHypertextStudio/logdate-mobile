@@ -2,6 +2,7 @@ package app.logdate.server.database
 
 import app.logdate.shared.model.AccountIdentityKind
 import app.logdate.shared.model.AccountStorageMode
+import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.datetime.timestamp
@@ -111,88 +112,13 @@ object AtprotoSessionsTable : Table("atproto_sessions") {
     }
 }
 
-object OAuthAuthorizationRequestsTable : Table("oauth_authorization_requests") {
-    val requestUri = varchar("request_uri", 255)
-    val clientId = text("client_id")
-    val clientName = varchar("client_name", 255)
-    val redirectUri = text("redirect_uri")
-    val scope = text("scope")
-    val state = text("state").nullable()
-    val loginHint = text("login_hint").nullable()
-    val codeChallenge = text("code_challenge")
-    val dpopKeyThumbprint = varchar("dpop_key_thumbprint", 255)
-    val clientAuthKeyId = text("client_auth_key_id").nullable()
-    val clientAuthKeyThumbprint = varchar("client_auth_key_thumbprint", 255).nullable()
-    val expiresAt = timestamp("expires_at")
-
-    override val primaryKey = PrimaryKey(requestUri)
-}
-
-object OAuthAuthorizationCodesTable : Table("oauth_authorization_codes") {
-    val code = varchar("code", 255)
-    val clientId = text("client_id")
-    val redirectUri = text("redirect_uri")
+/** Per-account bytes written by third-party OAuth apps for external-content cap enforcement. */
+object OAuthExternalContentUsageTable : Table("oauth_external_content_usage") {
     val subjectDid = varchar("subject_did", 255)
-    val subjectHandle = varchar("subject_handle", 255)
-    val scope = text("scope")
-    val codeChallenge = text("code_challenge")
-    val dpopKeyThumbprint = varchar("dpop_key_thumbprint", 255)
-    val clientAuthKeyId = text("client_auth_key_id").nullable()
-    val clientAuthKeyThumbprint = varchar("client_auth_key_thumbprint", 255).nullable()
-    val expiresAt = timestamp("expires_at")
-    val grantedAt = timestamp("granted_at")
-
-    override val primaryKey = PrimaryKey(code)
-}
-
-object OAuthSigningKeysTable : Table("oauth_signing_keys") {
-    val slot = varchar("slot", 32)
-    val keyId = varchar("key_id", 255)
-    val privateKeyEncrypted = text("private_key_encrypted")
-    val publicKeySpki = text("public_key_spki")
-    val createdAt = timestamp("created_at")
-    val retireAfter = timestamp("retire_after").nullable()
-
-    override val primaryKey = PrimaryKey(slot)
-}
-
-/** Single-use OAuth values (DPoP proof IDs, PKCE challenges), by SHA-256, until they could no longer be accepted. */
-object OAuthUsedValuesTable : Table("oauth_used_values") {
-    val valueHash = varchar("value_hash", 64)
-    val expiresAt = timestamp("expires_at")
-
-    override val primaryKey = PrimaryKey(valueHash)
-
-    init {
-        index("idx_oauth_used_values_expires_at", false, expiresAt)
-    }
-}
-
-/** When each account last had all of its OAuth grants revoked; grants approved at or before it are dead. */
-object OAuthSubjectRevocationsTable : Table("oauth_subject_revocations") {
-    val subjectDid = varchar("subject_did", 255)
-    val revokedAt = timestamp("revoked_at")
+    val bytesUsed = long("bytes_used").default(0L)
+    val updatedAt = timestamp("updated_at")
 
     override val primaryKey = PrimaryKey(subjectDid)
-}
-
-object OAuthRefreshTokensTable : Table("oauth_refresh_tokens") {
-    val token = varchar("token", 255)
-    val clientId = text("client_id")
-    val subjectDid = varchar("subject_did", 255)
-    val scope = text("scope")
-    val dpopKeyThumbprint = varchar("dpop_key_thumbprint", 255)
-    val clientAuthKeyId = text("client_auth_key_id").nullable()
-    val clientAuthKeyThumbprint = varchar("client_auth_key_thumbprint", 255).nullable()
-    val expiresAt = timestamp("expires_at")
-    val revokedAt = timestamp("revoked_at").nullable()
-    val grantedAt = timestamp("granted_at")
-
-    override val primaryKey = PrimaryKey(token)
-
-    init {
-        index("idx_oauth_refresh_tokens_subject", false, subjectDid)
-    }
 }
 
 @OptIn(ExperimentalUuidApi::class)
@@ -483,4 +409,60 @@ object LogDateAtprotoBlobsTable : Table("logdate_atproto_blobs") {
         index("idx_logdate_atproto_blobs_user", false, userId)
         index("idx_logdate_atproto_blobs_user_created_at", false, userId, createdAt)
     }
+}
+
+object SecurityEventDedupTable : Table("security_event_dedup") {
+    val providerId = varchar("provider_id", 64)
+    val jti = varchar("jti", 255)
+    val eventTypes = text("event_types")
+    val receivedAt = timestamp("received_at")
+    val expiresAt = timestamp("expires_at")
+
+    override val primaryKey = PrimaryKey(providerId, jti)
+
+    init {
+        index("idx_security_event_dedup_expires_at", false, expiresAt)
+    }
+}
+
+object IdentityProviderSecurityStateTable : Table("identity_provider_security_state") {
+    val providerId = varchar("provider_id", 64)
+    val providerSubject = varchar("provider_subject", 255)
+    val signinDisabled = bool("signin_disabled").default(false)
+    val disabledReason = varchar("disabled_reason", 128).nullable()
+    val disabledAt = timestamp("disabled_at").nullable()
+    val updatedAt = timestamp("updated_at")
+
+    override val primaryKey = PrimaryKey(providerId, providerSubject)
+}
+
+object AccountSessionRevocationsTable : Table("account_session_revocations") {
+    val accountId = javaUUID("account_id").references(AccountsTable.id, onDelete = ReferenceOption.CASCADE)
+    val revokedBefore = timestamp("revoked_before")
+    val updatedAt = timestamp("updated_at")
+
+    override val primaryKey = PrimaryKey(accountId)
+}
+
+@OptIn(ExperimentalUuidApi::class)
+object AccountBetaGrantsTable : Table("account_beta_grants") {
+    val accountId = javaUUID("account_id").references(AccountsTable.id)
+    val featureKey = varchar("feature_key", 64)
+    val grantedAt = timestamp("granted_at")
+    val grantedBy = varchar("granted_by", 128).nullable()
+    val expiresAt = timestamp("expires_at").nullable()
+    val revokedAt = timestamp("revoked_at").nullable()
+
+    override val primaryKey = PrimaryKey(accountId, featureKey)
+}
+
+@OptIn(ExperimentalUuidApi::class)
+object AtprotoMigrationStateTable : Table("atproto_migration_state") {
+    val accountId = javaUUID("account_id").references(AccountsTable.id)
+    val activated = bool("activated").default(true)
+    val deactivatedAt = timestamp("deactivated_at").nullable()
+    val deleteAfter = timestamp("delete_after").nullable()
+    val updatedAt = timestamp("updated_at")
+
+    override val primaryKey = PrimaryKey(accountId)
 }

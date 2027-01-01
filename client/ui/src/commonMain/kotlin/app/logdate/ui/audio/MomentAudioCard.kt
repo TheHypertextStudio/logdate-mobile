@@ -16,14 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import app.logdate.client.awareness.daylight.DaylightPeriod
-import app.logdate.ui.audio.color.PaletteGenerator
 import app.logdate.ui.audio.expansion.AudioExpansionController
 import app.logdate.ui.audio.expansion.AudioExpansionState
-import app.logdate.ui.audio.expansion.CollapsedAudioCard
-import app.logdate.ui.audio.expansion.SpatialExpandedAudioBlock
+import app.logdate.ui.audio.expansion.AudioNoteCard
 import app.logdate.ui.media.MediaDeviceSelector
-import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.MomentAudioUiState
@@ -43,7 +40,6 @@ import kotlin.time.Clock
 @Composable
 fun MomentAudioCard(
     audio: MomentAudioUiState,
-    timeOfDay: DaylightPeriod?,
     modifier: Modifier = Modifier,
 ) {
     val playbackState = LocalAudioPlaybackState.current
@@ -62,13 +58,6 @@ fun MomentAudioCard(
     val outputSheetVisible = remember(audio.uri) { mutableStateOf(false) }
     val handoff = LocalPlaybackHandoff.current
 
-    // The recording's own daylight period decides its colour, so a run of voice notes reads as
-    // the times of day they were made rather than one flat accent.
-    val palette =
-        remember(timeOfDay) {
-            PaletteGenerator().generate(timeOfDay ?: DaylightPeriod.MIDDAY)
-        }
-
     // Amplitudes come from the processor rather than WaveformStorage directly: storage is a
     // cache with no backfill, so a recording the user has not opened elsewhere has none. The
     // processor loads or extracts and then caches, and emits the cached set first so the card
@@ -85,6 +74,7 @@ fun MomentAudioCard(
                 ?.trim()
                 ?.takeIf(String::isNotEmpty)
     val excerpt = remember(transcript) { transcript?.let(::buildTranscriptExcerpt)?.text }
+    val soundTitle = rememberSoundTitle(audio.noteId)
     val isTranscribing = audio.noteId?.let(transcriptionState.isTranscriptionInProgress) ?: false
     val transcriptStatus = audio.noteId?.let(transcriptionState.getTranscriptionStatus)
     val retryTranscription: (() -> Unit)? = audio.noteId?.let { noteId -> { transcriptionState.requestTranscription(noteId) } }
@@ -92,10 +82,10 @@ fun MomentAudioCard(
     // What the mini player and lock screen show. The transcript's opening sentence identifies a
     // recording far better than the generic title this used to carry.
     val displayInfo =
-        remember(excerpt, audio.durationMs) {
+        remember(excerpt, soundTitle, audio.durationMs) {
             AudioPlaybackDisplayInfo(
-                title = excerpt,
-                subtitle = formatAudioDuration(audio.durationMs),
+                title = excerpt ?: soundTitle,
+                subtitle = formatPlaybackTime(audio.durationMs),
             )
         }
 
@@ -131,49 +121,22 @@ fun MomentAudioCard(
 
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) {
         val cardModifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().testTag("moment-audio-card")
-        ContentSwap(
-            targetState = controller.currentState,
-            contentKey = { it == AudioExpansionState.SPATIAL_EXPANDED },
-            label = "MomentAudioCardExpansion",
-        ) { expansion ->
-            when (expansion) {
-                AudioExpansionState.SPATIAL_EXPANDED -> {
-                    SpatialExpandedAudioBlock(
-                        amplitudes = audioContext?.amplitudes.orEmpty(),
-                        progress = progress,
-                        isPlaying = isPlaying,
-                        palette = palette,
-                        durationMs = audio.durationMs,
-                        createdAt = recordedAt,
-                        segments = audioContext?.segments.orEmpty(),
-                        transcript = transcript,
-                        isTranscribing = isTranscribing,
-                        transcriptionStatus = transcriptStatus,
-                        onRetryTranscription = retryTranscription,
-                        onPlayPause = togglePlayback,
-                        onSeek = { position -> if (isCurrent) playbackState.seekTo(position) },
-                        playbackActions = playbackActions,
-                        modifier = cardModifier,
-                    )
-                }
-
-                else -> {
-                    CollapsedAudioCard(
-                        amplitudes = audioContext?.amplitudes.orEmpty(),
-                        progress = progress,
-                        isPlaying = isPlaying,
-                        palette = palette,
-                        durationMs = audio.durationMs,
-                        transcriptExcerpt = excerpt,
-                        isTranscribing = isTranscribing,
-                        transcriptionStatus = transcriptStatus,
-                        onRetryTranscription = retryTranscription,
-                        onPlayPause = togglePlayback,
-                        playbackActions = playbackActions,
-                        modifier = cardModifier,
-                    )
-                }
-            }
-        }
+        AudioNoteCard(
+            amplitudes = audioContext?.amplitudes.orEmpty(),
+            progress = progress,
+            isPlaying = isPlaying,
+            durationMs = audio.durationMs,
+            expanded = controller.currentState == AudioExpansionState.SPATIAL_EXPANDED,
+            excerpt = excerpt,
+            transcript = transcript,
+            soundTitle = soundTitle,
+            isTranscribing = isTranscribing,
+            transcriptionStatus = transcriptStatus,
+            onRetryTranscription = retryTranscription,
+            onPlayPause = togglePlayback,
+            onSeek = { position -> if (isCurrent) playbackState.seekTo(position) },
+            playbackActions = playbackActions,
+            modifier = cardModifier,
+        )
     }
 }

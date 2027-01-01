@@ -3,6 +3,7 @@ package studio.hypertext.atproto.pds
 import kotlinx.serialization.Serializable
 import studio.hypertext.atproto.identity.AtprotoDid
 import studio.hypertext.atproto.identity.DidDocument
+import studio.hypertext.atproto.syntax.Handle
 import studio.hypertext.atproto.syntax.Nsid
 
 /**
@@ -67,4 +68,12 @@ public data class DescribeRepoResponse(
     val didDoc: DidDocument,
     val collections: List<Nsid>,
     val handleIsCorrect: Boolean,
+)
+
+/**
+ * Request payload for `com.atproto.identity.updateHandle`.
+ */
+@Serializable
+public data class UpdateHandleRequest(
+    val handle: Handle,
 )

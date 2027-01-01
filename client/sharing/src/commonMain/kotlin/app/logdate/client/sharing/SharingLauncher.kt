@@ -3,6 +3,41 @@ package app.logdate.client.sharing
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 
+/**
+ * Secondary action surfaced inside the platform share sheet alongside the main share target.
+ *
+ * On Android 14+, these map to native `ChooserAction` entries so targets like Copy, Print, or
+ * pivoting between transcript text and audio stay inside the system sharesheet.
+ */
+sealed interface ShareAction {
+    val label: String
+
+    data class CopyText(
+        override val label: String,
+        val text: String,
+    ) : ShareAction
+
+    data class ShareText(
+        override val label: String,
+        val text: String,
+        val title: String? = null,
+        val chooserTitle: String? = null,
+    ) : ShareAction
+
+    data class ShareMedia(
+        override val label: String,
+        val mediaUris: List<String>,
+        val title: String? = null,
+        val chooserTitle: String? = null,
+    ) : ShareAction
+
+    data class PrintText(
+        override val label: String,
+        val text: String,
+        val title: String? = null,
+    ) : ShareAction
+}
+
 interface SharingLauncher {
     /** Whether [shareContent] can hand photos, videos and recordings to other apps on this device. */
     val canShareMedia: Boolean get() = true
@@ -15,6 +50,7 @@ interface SharingLauncher {
         mediaUris: List<String> = emptyList(),
         title: String? = null,
         chooserTitle: String? = null,
+        actions: List<ShareAction> = emptyList(),
     )
 
     /**

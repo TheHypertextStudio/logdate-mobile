@@ -71,6 +71,8 @@ import app.logdate.client.media.storage.MediaClaimFence
 import app.logdate.client.media.storage.MediaOwnerCensus
 import app.logdate.client.media.storage.MediaReclamationJournal
 import app.logdate.client.media.storage.MediaRescuer
+import app.logdate.client.networking.BlueskyMigrationApiClient
+import app.logdate.client.networking.BlueskyMigrationApiClientContract
 import app.logdate.client.networking.DefaultAccountKeyEnvelopeApi
 import app.logdate.client.networking.EmailVerificationApiClient
 import app.logdate.client.networking.EmailVerificationApiClientContract
@@ -414,6 +416,7 @@ actual val dataModule: Module =
         single<PasskeyApiClientContract> { PasskeyApiClient(httpClient, get(), get()) }
         single<EmailVerificationApiClientContract> { EmailVerificationApiClient(httpClient, get()) }
         single<IdentityApiClientContract> { IdentityApiClient(httpClient, get(), get()) }
+        single<BlueskyMigrationApiClientContract> { BlueskyMigrationApiClient(httpClient, get(), get()) }
         single<QuotaApiClientContract> { QuotaApiClient(httpClient, get(), get()) }
 
         // Quota

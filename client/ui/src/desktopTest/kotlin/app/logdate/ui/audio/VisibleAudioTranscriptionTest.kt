@@ -19,7 +19,7 @@ class VisibleAudioTranscriptionTest {
         runDesktopComposeUiTest(width = 1280, height = 800) {
             setContent {
                 LogDateTheme(dynamicColor = false) {
-                    MomentAudioCard(MomentAudioUiState("file:///wide.wav", 5000), timeOfDay = null)
+                    MomentAudioCard(MomentAudioUiState("file:///wide.wav", 5000))
                 }
             }
             val rootWidth = onRoot().fetchSemanticsNode().boundsInRoot.width
@@ -36,7 +36,7 @@ class VisibleAudioTranscriptionTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     TranscriptionProvider(TranscriptionState(requestTranscription = { requests += it })) {
-                        MomentAudioCard(audio.value, timeOfDay = null)
+                        MomentAudioCard(audio.value)
                     }
                 }
             }
@@ -56,7 +56,7 @@ class VisibleAudioTranscriptionTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     TranscriptionProvider(TranscriptionState(requestTranscription = { requests += it })) {
-                        MomentAudioCard(MomentAudioUiState("file:///unsaved.wav", 5000), timeOfDay = null)
+                        MomentAudioCard(MomentAudioUiState("file:///unsaved.wav", 5000))
                     }
                 }
             }

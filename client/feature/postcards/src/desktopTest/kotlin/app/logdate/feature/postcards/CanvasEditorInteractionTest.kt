@@ -1,16 +1,19 @@
 package app.logdate.feature.postcards
 
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
@@ -35,11 +39,9 @@ import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasSize
 import app.logdate.feature.postcards.model.PhotoPaper
-import app.logdate.feature.postcards.ui.CanvasEditorContent
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
-import app.logdate.feature.postcards.ui.rememberCanvasPainter
 import app.logdate.ui.platform.DefaultLogDateHaptics
 import app.logdate.ui.platform.HapticImpactStrength
 import app.logdate.ui.platform.HapticNotificationType
@@ -77,6 +79,32 @@ class CanvasEditorInteractionTest {
             waitForIdle()
             onNodeWithContentDescription("Change format and size").assertExists()
             assertEquals(1, editor.state.value.slide)
+        }
+
+    @Test
+    fun `pinching on the share screen joins the slides and spreading takes them apart`() =
+        editorTest(CanvasStart.Photos(photos.map { it.momentRef.toString() })) {
+            onNodeWithContentDescription("Share").performClick()
+            waitForIdle()
+
+            onAllNodes(isRoot()).onFirst().performTouchInput {
+                pinch(
+                    centerLeft,
+                    centerLeft + Offset(80f, 0f),
+                    centerRight,
+                    centerRight - Offset(80f, 0f),
+                )
+            }
+            waitForIdle()
+            onNodeWithContentDescription("Slides together").assertIsOn()
+            assertEquals(1, haptics.ticks)
+
+            onAllNodes(
+                isRoot(),
+            ).onFirst().performTouchInput { pinch(center - Offset(40f, 0f), centerLeft, center + Offset(40f, 0f), centerRight) }
+            waitForIdle()
+            onNodeWithContentDescription("Slides together").assertIsOff()
+            assertEquals(2, haptics.ticks)
         }
 
     @Test
@@ -300,8 +328,7 @@ class CanvasEditorInteractionTest {
         setContent {
             CompositionLocalProvider(LocalLogDateHaptics provides DefaultLogDateHaptics(haptics)) {
                 LogDateTheme(dynamicColor = false) {
-                    val state by editor.state.collectAsState()
-                    CanvasEditorContent(state, editor, rememberCanvasPainter(), onClose = {}, onShare = {}, onOpenDay = null)
+                    WholeEditor(editor)
                 }
             }
         }

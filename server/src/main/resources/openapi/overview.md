@@ -181,7 +181,9 @@ There are four ways to obtain an access token:
 
 Send the access token as `Authorization: Bearer <accessToken>` on every endpoint marked with a lock icon (the XRPC repository methods also accept the OAuth form described next). Logging out (`/auth/logout`) revokes the refresh token; a revoked token answers `401 REFRESH_TOKEN_REVOKED` forever after.
 
-Third-party AT Protocol clients use the **OAuth** section instead, and send DPoP-bound tokens as `Authorization: DPoP <token>` together with a `DPoP` proof header.
+Third-party AT Protocol clients use the **OAuth** section instead, and send DPoP-bound tokens as `Authorization: DPoP <token>` together with a `DPoP` proof header. `com.atproto.server.getSession` accepts both legacy `Bearer` session tokens and DPoP-bound OAuth tokens (omitting email fields for OAuth).
+
+The `/api/v1/*` REST API stays first-class alongside AT Protocol endpoints. External PDS federation, firehose relay streaming (`ATPROTO_FIREHOSE_ENABLED`), and production PLC publication (`ATPROTO_PLC_PUBLISH_ENABLED`, refused at startup) remain off by default and gated behind environment flags and account-level beta access. Consent-based publication rehearsal (`/api/v1/identity/publication`) and rehearsal app passwords (`/api/v1/identity/app-passwords`) run only when `LOGDATE_PLC_PUBLICATION_REHEARSAL=true`. Outside rehearsal mode, the server supports `atproto-proxy` service forwarding for `app.bsky.*`, `chat.bsky.*`, and `com.atproto.moderation.createReport` alongside local Bluesky preferences (`app.bsky.actor.getPreferences` and `putPreferences`) and short-lived service-auth credentials (`com.atproto.server.getServiceAuth`).
 
 ## Errors
 

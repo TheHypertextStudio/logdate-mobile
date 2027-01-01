@@ -81,8 +81,8 @@ public data class IdentityAdoptionManifest(
                 put("accountId", binding.accountId.toString())
                 put("backendOrigin", identityAdoptionOrigin(binding.backendOrigin))
                 put("deviceId", binding.deviceId)
-                put("sourceSpace", binding.source.uri)
-                put("targetSpace", binding.target.uri)
+                put("sourceSpace", binding.source.legacyUri)
+                put("targetSpace", binding.target.legacyUri)
                 put("sourceEpoch", binding.sourceEpoch)
                 put("sourceSequence", binding.sourceSequence)
                 put(

@@ -75,6 +75,11 @@ class XrpcWriteOriginTest {
                 seen = currentCoroutineContext()[AccountWriteOrigin]?.expectation
                 Result.failure(IllegalStateException("refused test write"))
             }
+            coEvery { service.deleteRecordWithCommit(any()) } coAnswers {
+                calls++
+                seen = currentCoroutineContext()[AccountWriteOrigin]?.expectation
+                Result.failure(IllegalStateException("refused test write"))
+            }
             application {
                 install(ContentNegotiation) { json(Json) }
                 routing {

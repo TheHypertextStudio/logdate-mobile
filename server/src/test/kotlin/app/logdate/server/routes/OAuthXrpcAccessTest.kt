@@ -287,6 +287,177 @@ class OAuthXrpcAccessTest {
             assertFalse(payload.containsKey("collections"))
         }
 
+    @Test
+    fun `personal space account with public identity grants granular third-party scopes while blocking private LogDate collections`() =
+        testApplication {
+            val env = configureAuthV1TestApp()
+            val account =
+                runBlocking {
+                    val saved =
+                        env.accountRepository.save(
+                            Account(
+                                id = Uuid.random(),
+                                username = "maya",
+                                displayName = "Maya",
+                                email = "maya@example.com",
+                                createdAt = Clock.System.now(),
+                            ),
+                        )
+                    val identified = env.atprotoIdentityService.ensureIdentity(saved)
+                    check(
+                        env.accountRepository.updateStorageModeIfUnchanged(
+                            accountId = identified.id,
+                            expected = identified.storageMode,
+                            new = app.logdate.shared.model.AccountStorageMode.PERSONAL_SPACE_V1,
+                        ),
+                    )
+                    check(env.accountRepository.recordPublicIdentity(identified.id, requireNotNull(identified.did)))
+                    requireNotNull(env.accountRepository.findById(identified.id))
+                }
+            val bearer = env.tokenService.generateAccessToken(account.id.toString())
+            val fixture = Fixture(this, env, account, bearer)
+            val did = requireNotNull(account.did)
+            val createScope = "atproto repo:app.bsky.feed.post?action=create&action=update blob:image/*"
+
+            val createdPost =
+                fixture.oauthPost(
+                    "/xrpc/com.atproto.repo.createRecord",
+                    createScope,
+                    """{"repo":"$did","collection":"app.bsky.feed.post","rkey":"post-1","record":{"${'$'}type":"app.bsky.feed.post","text":"hello"}}""",
+                )
+            assertEquals(HttpStatusCode.OK, createdPost.status, createdPost.bodyAsText())
+            val createdPostJson = json.parseToJsonElement(createdPost.bodyAsText()).jsonObject
+            val firstCommitCid =
+                createdPostJson
+                    .getValue("commit")
+                    .jsonObject
+                    .getValue("cid")
+                    .jsonPrimitive.content
+
+            val deleteForbidden =
+                fixture.oauthPost(
+                    "/xrpc/com.atproto.repo.deleteRecord",
+                    createScope,
+                    """{"repo":"$did","collection":"app.bsky.feed.post","rkey":"post-1"}""",
+                )
+            assertEquals(HttpStatusCode.Forbidden, deleteForbidden.status)
+            assertTrue("InsufficientScope" in deleteForbidden.bodyAsText())
+
+            val privateWrite =
+                fixture.oauthPost(
+                    "/xrpc/com.atproto.repo.createRecord",
+                    "atproto transition:generic repo:* include:app.logdate.authFull",
+                    """{"repo":"$did","collection":"app.logdate.journal.entry","record":{"${'$'}type":"app.logdate.journal.entry","text":"nope"}}""",
+                )
+            assertEquals(HttpStatusCode.Forbidden, privateWrite.status)
+
+            val imageUpload = fixture.oauthPost("/xrpc/com.atproto.repo.uploadBlob", createScope, "img", ContentType.Image.JPEG)
+            assertEquals(HttpStatusCode.OK, imageUpload.status, imageUpload.bodyAsText())
+            val textUpload = fixture.oauthPost("/xrpc/com.atproto.repo.uploadBlob", createScope, "txt", ContentType.Text.Plain)
+            assertEquals(HttpStatusCode.Forbidden, textUpload.status)
+            assertTrue("InsufficientScope" in textUpload.bodyAsText())
+
+            val described = client.get("/xrpc/com.atproto.repo.describeRepo?repo=$did")
+            assertEquals(HttpStatusCode.OK, described.status, described.bodyAsText())
+            val collections =
+                json
+                    .parseToJsonElement(described.bodyAsText())
+                    .jsonObject
+                    .getValue("collections")
+                    .jsonArray
+                    .map { it.jsonPrimitive.content }
+            assertEquals(listOf("app.bsky.feed.post"), collections)
+
+            val badApply =
+                fixture.oauthPost(
+                    "/xrpc/com.atproto.repo.applyWrites",
+                    createScope,
+                    """
+                    {
+                      "repo": "$did",
+                      "swapCommit": "bafyreifaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "writes": [
+                        {"${'$'}type":"com.atproto.repo.applyWrites#create","collection":"app.bsky.feed.post","rkey":"post-2","value":{"${'$'}type":"app.bsky.feed.post","text":"two"}}
+                      ]
+                    }
+                    """.trimIndent(),
+                )
+            assertEquals(HttpStatusCode.BadRequest, badApply.status)
+            assertTrue("InvalidSwap" in badApply.bodyAsText())
+
+            val goodApply =
+                fixture.oauthPost(
+                    "/xrpc/com.atproto.repo.applyWrites",
+                    "atproto repo:app.bsky.feed.post",
+                    """
+                    {
+                      "repo": "$did",
+                      "swapCommit": "$firstCommitCid",
+                      "writes": [
+                        {"${'$'}type":"com.atproto.repo.applyWrites#create","collection":"app.bsky.feed.post","rkey":"post-2","value":{"${'$'}type":"app.bsky.feed.post","text":"two"}},
+                        {"${'$'}type":"com.atproto.repo.applyWrites#update","collection":"app.bsky.feed.post","rkey":"post-1","value":{"${'$'}type":"app.bsky.feed.post","text":"updated"}}
+                      ]
+                    }
+                    """.trimIndent(),
+                )
+            assertEquals(HttpStatusCode.OK, goodApply.status, goodApply.bodyAsText())
+            val updatedPostCid =
+                json
+                    .parseToJsonElement(goodApply.bodyAsText())
+                    .jsonObject
+                    .getValue("results")
+                    .jsonArray[1]
+                    .jsonObject
+                    .getValue("cid")
+                    .jsonPrimitive.content
+
+            val deleted =
+                fixture.oauthPost(
+                    "/xrpc/com.atproto.repo.deleteRecord",
+                    "atproto repo:app.bsky.feed.post?action=delete",
+                    """{"repo":"$did","collection":"app.bsky.feed.post","rkey":"post-2"}""",
+                )
+            assertEquals(HttpStatusCode.OK, deleted.status, deleted.bodyAsText())
+            assertTrue(
+                json
+                    .parseToJsonElement(deleted.bodyAsText())
+                    .jsonObject
+                    .containsKey("commit"),
+                deleted.bodyAsText(),
+            )
+
+            val listBlobs = fixture.bearerGet("/xrpc/com.atproto.sync.listBlobs?did=$did")
+            assertEquals(HttpStatusCode.OK, listBlobs.status, listBlobs.bodyAsText())
+            val oauthListBlobs = fixture.oauthGet("/xrpc/com.atproto.sync.listBlobs?did=$did", GENERIC)
+            assertEquals(HttpStatusCode.Forbidden, oauthListBlobs.status)
+
+            val getBlocks = fixture.bearerGet("/xrpc/com.atproto.sync.getBlocks?did=$did&cids=$updatedPostCid")
+            assertEquals(HttpStatusCode.OK, getBlocks.status, getBlocks.bodyAsText())
+            val oauthGetBlocks = fixture.oauthGet("/xrpc/com.atproto.sync.getBlocks?did=$did&cids=$updatedPostCid", GENERIC)
+            assertEquals(HttpStatusCode.Forbidden, oauthGetBlocks.status)
+
+            val updateOauth =
+                fixture.oauthPost("/xrpc/com.atproto.identity.updateHandle", GENERIC, """{"handle":"maya-alt.logdate.app"}""")
+            assertEquals(HttpStatusCode.Forbidden, updateOauth.status)
+            val updateBad =
+                fixture.bearerPost(
+                    "/xrpc/com.atproto.identity.updateHandle",
+                    """{"handle":"not a handle"}""",
+                    ContentType.Application.Json,
+                )
+            assertEquals(HttpStatusCode.BadRequest, updateBad.status)
+            val updateOk =
+                fixture.bearerPost(
+                    "/xrpc/com.atproto.identity.updateHandle",
+                    """{"handle":"maya-new.logdate.app"}""",
+                    ContentType.Application.Json,
+                )
+            assertEquals(HttpStatusCode.OK, updateOk.status, updateOk.bodyAsText())
+            val resolved = client.get("/xrpc/com.atproto.identity.resolveHandle?handle=maya-new.logdate.app")
+            assertEquals(HttpStatusCode.OK, resolved.status, resolved.bodyAsText())
+            assertTrue(did in resolved.bodyAsText())
+        }
+
     private class Fixture(
         val test: ApplicationTestBuilder,
         val env: AuthV1TestEnvironment,

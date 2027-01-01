@@ -1,12 +1,11 @@
 package app.logdate.feature.speech.recognition
 
+import app.logdate.client.media.audio.models.SpeechModelArchitecture
+import app.logdate.client.media.audio.models.SpeechModelSpec
 import com.k2fsa.sherpa.onnx.EndpointConfig
 import com.k2fsa.sherpa.onnx.EndpointRule
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
-import com.k2fsa.sherpa.onnx.OnlinePunctuation
-import com.k2fsa.sherpa.onnx.OnlinePunctuationConfig
-import com.k2fsa.sherpa.onnx.OnlinePunctuationModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OnlineStream
@@ -17,22 +16,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Manages the lifecycle of Sherpa-ONNX recognizer and punctuation models.
- *
- * This class owns recognizer and punctuation initialization using an injected
- * [SherpaOnnxModelManager]. It exposes thin delegates over [OnlineRecognizer]
- * so callers don't need to hold direct references to the native objects.
+ * Manages the lifecycle of the streaming Sherpa-ONNX recognizer dispatched on
+ * [SpeechModelSpec.architecture].
  */
 class SherpaOnnxRecognizerProvider(
     private val modelManager: SherpaOnnxModelManager,
     private val modelLoadDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private var recognizer: OnlineRecognizer? = null
-    private var punctuation: OnlinePunctuation? = null
     private val initMutex = Mutex()
     private val lifecycleLock = ReentrantLock()
     private var lifecycleGeneration = 0L
@@ -48,70 +44,16 @@ class SherpaOnnxRecognizerProvider(
                 withContext(modelLoadDispatcher) {
                     modelManager.getModelPath()
                 } ?: throw IllegalStateException("Sherpa-ONNX STT model not available")
+            val spec = modelManager.streamingModelSpec()
+            val config = buildRecognizerConfig(spec, File(sttModelPath))
 
-            Napier.d("STT model path: $sttModelPath")
-
-            val config =
-                OnlineRecognizerConfig(
-                    featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
-                    modelConfig =
-                        OnlineModelConfig(
-                            transducer =
-                                OnlineTransducerModelConfig(
-                                    encoder = "$sttModelPath/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
-                                    decoder = "$sttModelPath/decoder-epoch-99-avg-1-chunk-16-left-128.onnx",
-                                    joiner = "$sttModelPath/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
-                                ),
-                            tokens = "$sttModelPath/tokens.txt",
-                            numThreads = 2,
-                            provider = "cpu",
-                        ),
-                    // VAD handles primary silence-based segmentation; these rules act as
-                    // a safety fallback so the recognizer still finalizes utterances if
-                    // a speech segment from the VAD runs unusually long without a clear
-                    // semantic boundary.
-                    endpointConfig =
-                        EndpointConfig(
-                            rule1 = EndpointRule(false, 1.5f, 0.0f),
-                            rule2 = EndpointRule(true, 0.8f, 0.0f),
-                            rule3 = EndpointRule(false, 0.0f, 30.0f),
-                        ),
-                    enableEndpoint = true,
-                    decodingMethod = "greedy_search",
-                )
+            Napier.d("STT model '${spec.id}' path: $sttModelPath")
 
             val createdRecognizer =
                 withContext(modelLoadDispatcher) {
                     OnlineRecognizer(assetManager = null, config = config)
                 }
-            Napier.d("Sherpa-ONNX recognizer loaded from $sttModelPath")
-
-            val punctModelPath =
-                withContext(modelLoadDispatcher) {
-                    modelManager.getPunctuationModelPath()
-                }
-            val createdPunctuation =
-                if (punctModelPath != null) {
-                    Napier.d("Punctuation model path: $punctModelPath")
-                    val punctConfig =
-                        OnlinePunctuationConfig(
-                            model =
-                                OnlinePunctuationModelConfig(
-                                    cnnBilstm = "$punctModelPath/model.onnx",
-                                    bpeVocab = "$punctModelPath/bpe.vocab",
-                                    numThreads = 1,
-                                    provider = "cpu",
-                                ),
-                        )
-                    withContext(modelLoadDispatcher) {
-                        OnlinePunctuation(assetManager = null, config = punctConfig)
-                    }.also {
-                        Napier.d("Sherpa-ONNX punctuation model loaded from $punctModelPath")
-                    }
-                } else {
-                    Napier.w("Punctuation model not available; transcription will lack punctuation")
-                    null
-                }
+            Napier.d("Sherpa-ONNX online recognizer loaded for model '${spec.id}'")
 
             val discarded =
                 lifecycleLock.withLock {
@@ -119,15 +61,56 @@ class SherpaOnnxRecognizerProvider(
                         true
                     } else {
                         recognizer = createdRecognizer
-                        punctuation = createdPunctuation
                         false
                     }
                 }
             if (discarded) {
                 releaseSafely("recognizer") { createdRecognizer.release() }
-                createdPunctuation?.let { releaseSafely("punctuation") { it.release() } }
             }
         }
+
+    internal fun buildRecognizerConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OnlineRecognizerConfig {
+        val modelConfig =
+            when (val architecture = spec.architecture) {
+                SpeechModelArchitecture.OnlineTransducer -> {
+                    val files =
+                        modelManager.resolveTransducerFiles(modelDir)
+                            ?: throw IllegalStateException("Online transducer files missing at ${modelDir.absolutePath}")
+                    OnlineModelConfig(
+                        transducer =
+                            OnlineTransducerModelConfig(
+                                encoder = files.encoder,
+                                decoder = files.decoder,
+                                joiner = files.joiner,
+                            ),
+                        tokens = files.tokens,
+                        numThreads = 2,
+                        provider = "cpu",
+                    )
+                }
+
+                else -> {
+                    throw IllegalArgumentException(
+                        "Unsupported online speech model architecture '$architecture' for model '${spec.id}'",
+                    )
+                }
+            }
+        return OnlineRecognizerConfig(
+            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
+            modelConfig = modelConfig,
+            endpointConfig =
+                EndpointConfig(
+                    rule1 = EndpointRule(false, 1.4f, 0.0f),
+                    rule2 = EndpointRule(true, 0.6f, 0.0f),
+                    rule3 = EndpointRule(false, 0.0f, 20.0f),
+                ),
+            enableEndpoint = true,
+            decodingMethod = "greedy_search",
+        )
+    }
 
     private fun requireRecognizer(): OnlineRecognizer =
         recognizer ?: throw IllegalStateException("Recognizer not initialized; call ensureInitialized() first")
@@ -144,26 +127,12 @@ class SherpaOnnxRecognizerProvider(
 
     fun reset(stream: OnlineStream) = lifecycleLock.withLock { requireRecognizer().reset(stream) }
 
-    fun addPunctuation(text: String): String =
-        lifecycleLock.withLock {
-            try {
-                val lowered = text.lowercase()
-                punctuation?.addPunctuation(lowered) ?: lowered
-            } catch (e: Exception) {
-                Napier.e("Punctuation model error, returning raw text", e)
-                text
-            }
-        }
-
     internal fun release() {
         lifecycleLock.withLock {
             lifecycleGeneration++
             val oldRecognizer = recognizer
-            val oldPunctuation = punctuation
             recognizer = null
-            punctuation = null
             oldRecognizer?.let { releaseSafely("recognizer") { it.release() } }
-            oldPunctuation?.let { releaseSafely("punctuation") { it.release() } }
         }
     }
 

@@ -23,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -34,8 +38,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.logdate.client.media.audio.AudioPlaybackMetadata
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.audio.transcription.TimedTranscript
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
+import app.logdate.client.sharing.NoOpSharingLauncher
+import app.logdate.client.sharing.SharingLauncher
 import app.logdate.feature.editor.ui.LocalSharedTransitionScope
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.ui.common.MarkdownText
@@ -72,10 +80,13 @@ fun AudioBlockContent(
     onOutputDeviceSelected: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     showDeleteAction: Boolean = true,
-    waveformAmplitudes: List<Float> = emptyList(),
+    waveformAmplitudes: List<SoundSample> = emptyList(),
     availableHeight: Dp = Dp.Infinity,
     cornerRadius: Dp = 32.dp,
     trailingActionInset: Dp = 0.dp,
+    playbackMetadata: AudioPlaybackMetadata? = null,
+    sharingLauncher: SharingLauncher = NoOpSharingLauncher,
+    onShareTranscriptClicked: (() -> Unit)? = null,
 ) {
     val sharedScope = LocalSharedTransitionScope.current
     val content: @Composable SharedTransitionScope.() -> Unit = {
@@ -113,6 +124,9 @@ fun AudioBlockContent(
                         transcriptHeightLimit = transcriptHeightLimit,
                         trailingActionInset = trailingActionInset,
                         transcriptRadius = cornerRadius,
+                        playbackMetadata = playbackMetadata,
+                        sharingLauncher = sharingLauncher,
+                        onShareTranscriptClicked = onShareTranscriptClicked,
                     )
                 } else {
                     CollapsedAudioContent(
@@ -146,7 +160,7 @@ private fun CollapsedAudioContent(
     isPlaying: Boolean,
     timedTranscript: TimedTranscript?,
     onPlayPauseClicked: () -> Unit,
-    waveformAmplitudes: List<Float>,
+    waveformAmplitudes: List<SoundSample>,
     playbackModifier: Modifier,
     waveformModifier: Modifier,
     trailingActionInset: Dp,
@@ -204,7 +218,7 @@ private fun ExpandedAudioContent(
     onSeekTimestampClicked: (Long) -> Unit,
     outputSelection: MediaDeviceSelectionUiState?,
     onOutputDeviceSelected: (String) -> Unit,
-    waveformAmplitudes: List<Float>,
+    waveformAmplitudes: List<SoundSample>,
     showDeleteAction: Boolean,
     playbackModifier: Modifier,
     waveformModifier: Modifier,
@@ -212,9 +226,33 @@ private fun ExpandedAudioContent(
     transcriptHeightLimit: Dp,
     trailingActionInset: Dp,
     transcriptRadius: Dp,
+    playbackMetadata: AudioPlaybackMetadata?,
+    sharingLauncher: SharingLauncher,
+    onShareTranscriptClicked: (() -> Unit)?,
 ) {
+    var showShareSheet by remember(block.id) { mutableStateOf(false) }
     val utterances = timedTranscript?.utterances.orEmpty().filter { it.text.isNotBlank() }
-    val hasTranscript = utterances.isNotEmpty() || block.transcription.isNotBlank()
+    val shareTitle = playbackMetadata?.title ?: block.caption.takeIf { it.isNotBlank() }
+    val shareDate = playbackMetadata?.subtitle
+    val shareableTranscript =
+        remember(utterances, timedTranscript, block.transcription, block.uri, shareTitle, shareDate) {
+            if (utterances.isNotEmpty() && timedTranscript != null) {
+                ShareableTranscript.fromTimedTranscript(
+                    transcript = timedTranscript,
+                    title = shareTitle,
+                    date = shareDate,
+                    audioUri = block.uri,
+                )
+            } else {
+                ShareableTranscript.fromPlainText(
+                    text = block.transcription,
+                    title = shareTitle,
+                    date = shareDate,
+                    audioUri = block.uri,
+                )
+            }
+        }
+    val hasTranscript = shareableTranscript.hasContent
     val hasOutputChoice =
         outputSelection
             ?.devices
@@ -233,13 +271,17 @@ private fun ExpandedAudioContent(
             0.dp
         }
     val chromeHeight = (if (showDeleteAction) 48.dp else 0.dp) + (if (hasOutputChoice) 64.dp else 0.dp)
-    val minimumTransportHeight =
-        with(density) {
-            (
-                MaterialTheme.typography.labelSmall.lineHeight
-                    .takeIf { it.isSp } ?: 16.sp
-            ).toDp()
-        } + 4.dp + IconButtonDefaults.mediumContainerSize().height
+    val timingRowHeight =
+        maxOf(
+            with(density) {
+                (
+                    MaterialTheme.typography.labelSmall.lineHeight
+                        .takeIf { it.isSp } ?: 16.sp
+                ).toDp()
+            },
+            if (hasTranscript) 48.dp else 0.dp,
+        )
+    val minimumTransportHeight = timingRowHeight + 4.dp + IconButtonDefaults.mediumContainerSize().height
     val mustScroll = heightLimit < transcriptReserve + chromeHeight + minimumTransportHeight + 24.dp
     Column(
         modifier =
@@ -340,7 +382,23 @@ private fun ExpandedAudioContent(
                 playbackModifier,
                 waveformModifier,
                 trailingActionInset = if (hasTranscript) 0.dp else trailingActionInset,
+                showShareTranscriptAction = hasTranscript,
+                onShareTranscriptClicked = {
+                    if (onShareTranscriptClicked != null) {
+                        onShareTranscriptClicked()
+                    } else {
+                        showShareSheet = true
+                    }
+                },
             )
         }
+    }
+
+    if (showShareSheet && hasTranscript) {
+        TranscriptShareSheet(
+            transcript = shareableTranscript,
+            sharingLauncher = sharingLauncher,
+            onDismiss = { showShareSheet = false },
+        )
     }
 }

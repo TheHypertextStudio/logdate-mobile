@@ -1,6 +1,8 @@
 package app.logdate.feature.editor.ui.audio
 
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.audio.download.ModelDownloadStatus
+import app.logdate.client.media.audio.transcription.LiveTranscriptFrame
 import app.logdate.client.media.audio.transcription.TimedTranscript
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import org.jetbrains.compose.resources.StringResource
@@ -20,7 +22,9 @@ data class AudioUiState(
      * queue a second session.
      */
     val isStartingRecording: Boolean = false,
-    val isPaused: Boolean = false, // New state for pause/resume functionality
+    val isPaused: Boolean = false,
+    /** Seconds until a quiet recording saves itself, or null while it is not about to. */
+    val quietStopInSeconds: Int? = null,
     val recordedAudioUri: String? = null,
     /**
      * Block id of a recording that ended without producing a file. The block editor uses it to
@@ -43,7 +47,7 @@ data class AudioUiState(
      * editor; only the one matching this id should reflect the recording's live state.
      */
     val recordingTargetNoteId: Uuid? = null,
-    val audioLevels: List<Float> = emptyList(),
+    val audioLevels: List<SoundSample> = emptyList(),
     val duration: Duration = ZERO,
     // Playback state
     val isPlaying: Boolean = false,
@@ -90,6 +94,7 @@ data class AudioUiState(
             val timedTranscript: TimedTranscript? = null,
             val isFinal: Boolean = false,
             val isRefining: Boolean = false,
+            val liveFrame: LiveTranscriptFrame? = null,
         ) : TranscriptionState()
 
         /**
@@ -107,6 +112,9 @@ data class AudioUiState(
                 is TranscriptionState.Success -> state.text
                 else -> null
             }
+
+    val liveTranscriptFrame: LiveTranscriptFrame?
+        get() = (transcriptionState as? TranscriptionState.Success)?.liveFrame
 
     val timedTranscript: TimedTranscript?
         get() =

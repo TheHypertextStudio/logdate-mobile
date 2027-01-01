@@ -76,7 +76,7 @@
     <string name="sync_status_item_text_fallback">Entry</string>
     <string name="sync_status_item_photo_fallback">Photo</string>
     <string name="sync_status_item_video_fallback">Video</string>
-    <string name="sync_status_item_audio_fallback">Voice note</string>
+    <string name="sync_status_item_audio_fallback">Audio note</string>
     <string name="sync_status_journal_fallback">Journal</string>
     <string name="sync_status_draft_fallback">Draft</string>
     <string name="sync_status_showing_three_of_items">Showing 3 of %1$d</string>

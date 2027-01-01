@@ -229,6 +229,7 @@ class LibraryPickViewModelTest {
             mediaUris: List<String>,
             title: String?,
             chooserTitle: String?,
+            actions: List<app.logdate.client.sharing.ShareAction>,
         ) {
             failure?.let { throw it }
             shared += mediaUris

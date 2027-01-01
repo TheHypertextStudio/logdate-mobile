@@ -1,5 +1,6 @@
 package app.logdate.feature.postcards.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +19,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -110,6 +113,7 @@ private fun Thicknesses(
             val name = stringResource(size.label)
             val isSelected = size == selected
             val palette = MaterialTheme.colorScheme
+            val chosen by animateFloatAsState(if (isSelected) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
             Box(
                 Modifier
                     .size(48.dp)
@@ -121,12 +125,12 @@ private fun Thicknesses(
                 Box(
                     Modifier
                         .size(36.dp)
-                        .background(palette.secondaryContainer.copy(alpha = if (isSelected) 1f else 0f), CircleShape),
+                        .background(palette.secondaryContainer.copy(alpha = chosen), CircleShape),
                 )
                 Box(
                     Modifier
                         .size(size.dot)
-                        .background(if (isSelected) palette.onSecondaryContainer else palette.onSurfaceVariant, CircleShape),
+                        .background(lerp(palette.onSurfaceVariant, palette.onSecondaryContainer, chosen), CircleShape),
                 )
             }
         }

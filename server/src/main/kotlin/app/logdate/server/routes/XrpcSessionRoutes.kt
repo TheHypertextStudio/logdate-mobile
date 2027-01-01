@@ -1,5 +1,6 @@
 package app.logdate.server.routes
 
+import app.logdate.server.atproto.AtprotoInboundMigrationService
 import app.logdate.server.logging.IdentityNotices
 import app.logdate.server.ratelimit.RateLimitPolicy
 import app.logdate.server.routes.docs.XrpcDocs
@@ -17,12 +18,15 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import kotlinx.serialization.Serializable
 import studio.hypertext.atproto.identity.AtprotoDid
+import studio.hypertext.atproto.pds.CreateAccountRequest
 import studio.hypertext.atproto.pds.EmptyPdsResponse
 import studio.hypertext.atproto.pds.PdsErrorResponse
 import studio.hypertext.atproto.pds.SessionInfoResponse
+import studio.hypertext.atproto.syntax.Handle
 
 internal fun Route.xrpcSessionRoutes(context: XrpcRouteContext) {
     registerXrpcResolveHandle(context)
+    registerXrpcUpdateHandle(context)
     registerXrpcCreateAccount(context)
     registerXrpcCreateSession(context)
     registerXrpcGetSession(context)
@@ -76,14 +80,102 @@ private fun Route.registerXrpcResolveHandle(context: XrpcRouteContext) {
     }
 }
 
+private fun Route.registerXrpcUpdateHandle(context: XrpcRouteContext) {
+    with(context) {
+        post("/com.atproto.identity.updateHandle", XrpcDocs.updateHandle) {
+            val principal = call.authenticateXrpc() ?: return@post
+            if (principal.oauth != null) return@post call.respondClosedToOAuthApps()
+            val accounts =
+                accountRepository ?: return@post call.respond(
+                    HttpStatusCode.NotImplemented,
+                    PdsErrorResponse("Unsupported", "Account repository is not configured"),
+                )
+            val input =
+                try {
+                    call.receive<UpdateHandleInput>()
+                } catch (_: ContentTransformationException) {
+                    call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid handle payload"))
+                    return@post
+                }
+            val parsedHandle = Handle.parse(input.handle.trim()).getOrNull()
+            if (parsedHandle == null) {
+                call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid handle syntax"))
+                return@post
+            }
+            val canonicalHandle = parsedHandle.value.lowercase()
+            val currentAccount = principal.account
+            if (currentAccount.handle?.lowercase() == canonicalHandle) {
+                call.respond(HttpStatusCode.OK, EmptyPdsResponse())
+                return@post
+            }
+            val existing = accounts.findByHandle(canonicalHandle)
+            if (existing != null && existing.id != currentAccount.id) {
+                call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Handle is already taken"))
+                return@post
+            }
+            val updated =
+                accounts.updateIdentityIfUnchanged(
+                    expected = currentAccount,
+                    updated = currentAccount.copy(handle = canonicalHandle),
+                )
+            if (updated == null) {
+                call.respond(HttpStatusCode.Conflict, PdsErrorResponse("InvalidRequest", "Account identity changed concurrently"))
+                return@post
+            }
+            call.respond(HttpStatusCode.OK, EmptyPdsResponse())
+        }
+    }
+}
+
 private fun Route.registerXrpcCreateAccount(context: XrpcRouteContext) {
     with(context) {
-        // Only the app-password exchange may accept a generated credential.
+        // Password-only signup is always rejected; only service-auth inbound migration is accepted when enabled.
         post("/com.atproto.server.createAccount", { hidden = true }) {
-            call.respond(
-                HttpStatusCode.BadRequest,
-                PdsErrorResponse("InvalidRequest", "Accounts cannot be created with a password. Create your account in the LogDate app."),
-            )
+            val migration = inboundMigration?.takeIf { it.isEnabled }
+            val bearerToken =
+                call.request
+                    .header(HttpHeaders.Authorization)
+                    ?.takeIf { it.startsWith("Bearer ") }
+                    ?.removePrefix("Bearer ")
+                    ?.trim()
+                    ?.takeIf(String::isNotEmpty)
+            if (migration == null || bearerToken == null) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    PdsErrorResponse(
+                        "InvalidRequest",
+                        "Accounts cannot be created with a password. Create your account in the LogDate app.",
+                    ),
+                )
+                return@post
+            }
+            val request =
+                try {
+                    call.receive<CreateAccountRequest>()
+                } catch (_: ContentTransformationException) {
+                    call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid createAccount payload."))
+                    return@post
+                }
+            if (request.did.isNullOrBlank()) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    PdsErrorResponse(
+                        "InvalidRequest",
+                        "Accounts cannot be created with a password. Create your account in the LogDate app.",
+                    ),
+                )
+                return@post
+            }
+            call.response.headers.append(HttpHeaders.CacheControl, "no-store")
+            when (val result = migration.createDeactivatedAccount(request, bearerToken)) {
+                is AtprotoInboundMigrationService.Result.Created -> {
+                    call.respond(HttpStatusCode.OK, result.session)
+                }
+
+                is AtprotoInboundMigrationService.Result.Rejected -> {
+                    call.respond(HttpStatusCode.fromValue(result.statusCode), PdsErrorResponse(result.error, result.message))
+                }
+            }
         }
     }
 }

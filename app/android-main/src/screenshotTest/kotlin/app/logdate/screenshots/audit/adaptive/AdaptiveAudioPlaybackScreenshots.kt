@@ -20,7 +20,6 @@ import app.logdate.ui.audio.AudioPlaybackDisplayInfo
 import app.logdate.ui.audio.AudioPlaybackState
 import app.logdate.ui.audio.LocalAudioPlaybackState
 import app.logdate.ui.audio.MiniAudioPlayer
-import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.timeline.AudioNoteUiState
 import com.android.tools.screenshot.PreviewTest
 import kotlin.time.Duration.Companion.minutes
@@ -81,9 +80,8 @@ private val playbackState =
         duration = 2.minutes,
         displayInfo =
             AudioPlaybackDisplayInfo(
-                title = "Voice note",
+                title = "Audio note",
                 subtitle = "2:00",
-                accentColor = 0xFFE8A044,
             ),
         outputSelection = controllableOutputSelection,
     )
@@ -103,7 +101,6 @@ private val inlinePlaybackState =
             AudioPlaybackDisplayInfo(
                 title = "Audio memory",
                 subtitle = "1:48",
-                accentColor = 0xFFE8A044,
             ),
     )
 
@@ -127,14 +124,6 @@ fun A13_ImmersiveAudioWithRouteSelector() {
             amplitudes = ScreenshotTestData.mockAmplitudes,
             progress = 0.42f,
             isPlaying = true,
-            palette =
-                AudioPalette(
-                    waveformGradientStart = 0xFFE8A044,
-                    waveformGradientEnd = 0xFFD4603A,
-                    playedFillColor = 0xFFE8A044,
-                    accentColor = 0xFFE8A044,
-                    immersiveBackground = 0xFF1A0F05,
-                ),
             daylightPeriod = app.logdate.client.awareness.daylight.DaylightPeriod.GOLDEN_HOUR,
             durationMs = 120_000L,
             createdAt = ScreenshotTestData.baseInstant,
@@ -153,14 +142,6 @@ fun A14_ImmersiveAudioSystemControlledRoute() {
             amplitudes = ScreenshotTestData.mockAmplitudes,
             progress = 0.42f,
             isPlaying = true,
-            palette =
-                AudioPalette(
-                    waveformGradientStart = 0xFFE8A044,
-                    waveformGradientEnd = 0xFFD4603A,
-                    playedFillColor = 0xFFE8A044,
-                    accentColor = 0xFFE8A044,
-                    immersiveBackground = 0xFF1A0F05,
-                ),
             daylightPeriod = app.logdate.client.awareness.daylight.DaylightPeriod.GOLDEN_HOUR,
             durationMs = 120_000L,
             createdAt = ScreenshotTestData.baseInstant,

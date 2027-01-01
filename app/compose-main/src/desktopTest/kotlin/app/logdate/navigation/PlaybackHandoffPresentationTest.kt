@@ -23,7 +23,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import app.logdate.client.awareness.daylight.DaylightPeriod
 import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.client.media.storage.MediaCollection
@@ -78,8 +77,7 @@ class PlaybackHandoffPresentationTest {
             )
         val storage = DesktopWaveformStorage(File("/tmp/logdate-firstclass-continuity-waveforms"))
         val amplitudes = runBlocking { extractor.extractAmplitudes(uri) }
-        assertTrue(amplitudes.isNotEmpty() && amplitudes.any { it > 0f }, "Actual audio must produce a populated waveform")
-        runBlocking { storage.save(uri, amplitudes) }
+        assertTrue(amplitudes.isNotEmpty() && amplitudes.any { it.level > 0f }, "Actual audio must produce a populated waveform")
         val context = AudioContextProcessor(extractor, storage)
         listOf(
             Triple("compact", 320, 568),
@@ -129,7 +127,6 @@ class PlaybackHandoffPresentationTest {
                                             noteId = noteId,
                                             recordedAt = Instant.parse("2026-05-04T17:35:00Z"),
                                         ),
-                                    timeOfDay = DaylightPeriod.MIDDAY,
                                 )
                             }
                         }

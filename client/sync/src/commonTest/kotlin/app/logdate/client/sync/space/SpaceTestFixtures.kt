@@ -80,10 +80,17 @@ internal class FakeDataHome {
         collection: String,
         rkey: String,
         record: JsonObject,
+        version: Long = SealedRecordCodec.CURRENT_VERSION,
     ): StoredRecord {
-        val sealed = SealedRecordCodec.seal(testKeys(), TEST_SPACE, TEST_DID, SealedPayload(collection, record, rkey))
+        val sealed = SealedRecordCodec.seal(testKeys(), TEST_SPACE, TEST_DID, SealedPayload(collection, record, rkey), version = version)
         return write(sealed.rkey, sealed.record, RecordSwap.Unconditional)
     }
+
+    /** Writes a pre-built sealed envelope directly, for testing envelopes this build cannot produce. */
+    fun putSealedFromAnotherDevice(
+        rkey: String,
+        record: Sealed,
+    ): StoredRecord = write(rkey, record, RecordSwap.Unconditional)
 
     suspend fun deleteFromAnotherDevice(
         collection: String,

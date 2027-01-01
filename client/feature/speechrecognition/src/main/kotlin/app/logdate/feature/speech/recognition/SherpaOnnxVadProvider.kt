@@ -51,10 +51,10 @@ class SherpaOnnxVadProvider(
                         SileroVadModelConfig(
                             model = modelPath,
                             threshold = 0.5f,
-                            minSilenceDuration = 0.5f,
+                            minSilenceDuration = 0.45f,
                             minSpeechDuration = 0.25f,
                             windowSize = WINDOW_SIZE,
-                            maxSpeechDuration = 30.0f,
+                            maxSpeechDuration = 20.0f,
                         ),
                     sampleRate = SAMPLE_RATE,
                     numThreads = 1,
@@ -149,6 +149,8 @@ class SherpaOnnxVadProvider(
             v.flush()
         }
     }
+
+    fun isSpeechDetected(): Boolean = lifecycleLock.withLock { requireVad().isSpeechDetected() }
 
     fun isEmpty(): Boolean = lifecycleLock.withLock { requireVad().empty() }
 

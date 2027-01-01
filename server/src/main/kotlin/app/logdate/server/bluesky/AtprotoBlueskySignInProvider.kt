@@ -10,10 +10,13 @@ import studio.hypertext.atproto.syntax.Handle
 
 internal class AtprotoBlueskySignInProvider(
     private val client: AtprotoOAuthClient,
+    externalPdsEnabled: Boolean = false,
 ) : BlueskySignInProvider {
-    init {
-        require(client.config.scope == "atproto") { "Bluesky sign-in must declare only the atproto scope" }
-    }
+    private val configuredScope: String =
+        client.config.scope.trim().let { raw ->
+            require(raw.isNotEmpty()) { "Bluesky sign-in must include the atproto scope" }
+            BlueskyOAuthConfig.resolveScopes(raw, externalPdsEnabled)
+        }
 
     override suspend fun authorize(
         handle: Handle,
@@ -22,13 +25,13 @@ internal class AtprotoBlueskySignInProvider(
         client
             .authorize(
                 handle.normalized,
-                OAuthAuthorizeOptions(scope = "atproto", appState = attemptId),
+                OAuthAuthorizeOptions(scope = configuredScope, appState = attemptId),
             ).url
 
     override suspend fun authorizeDid(
         did: AtprotoDid,
         attemptId: String,
-    ): String = client.authorize(did.toString(), OAuthAuthorizeOptions(scope = "atproto", appState = attemptId)).url
+    ): String = client.authorize(did.toString(), OAuthAuthorizeOptions(scope = configuredScope, appState = attemptId)).url
 
     override suspend fun callback(
         parameters: Map<String, String>,

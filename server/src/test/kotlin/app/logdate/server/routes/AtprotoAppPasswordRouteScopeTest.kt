@@ -17,4 +17,20 @@ class AtprotoAppPasswordRouteScopeTest {
         assertFalse(principal.mayUseServiceMethod("com.atproto.server.createAppPassword"))
         assertFalse(principal.mayUseServiceMethod("chat.bsky.convo.listConvos"))
     }
+
+    @Test
+    fun `oauth principal enforces granular rpc and chat scopes for service auth`() {
+        val account = mockk<Account>()
+        val oauth =
+            OAuthGrant(
+                clientId = "https://client.example/oauth-client-metadata.json",
+                scopes = setOf("atproto", "rpc:app.bsky.feed.getTimeline?aud=did:web:api.bsky.app#bsky_appview", "transition:chat.bsky"),
+            )
+        val principal = XrpcPrincipal(account, oauth = oauth, appPassword = false)
+        assertTrue(principal.mayUseServiceMethod("app.bsky.feed.getTimeline", "did:web:api.bsky.app#bsky_appview"))
+        assertFalse(principal.mayUseServiceMethod("app.bsky.feed.getTimeline", "did:web:other.example#appview"))
+        assertFalse(principal.mayUseServiceMethod("app.bsky.actor.getProfile", "did:web:api.bsky.app#bsky_appview"))
+        assertTrue(principal.mayUseServiceMethod("chat.bsky.convo.listConvos", "did:web:api.bsky.chat#bsky_chat"))
+        assertFalse(principal.mayUseServiceMethod("app.logdate.journal.list", "did:web:api.bsky.app#bsky_appview"))
+    }
 }

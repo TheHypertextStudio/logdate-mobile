@@ -4,7 +4,7 @@
     "payload": "DAG-CBOR of { collection, rkey, record }",
     "padding": "see padding.json",
     "cipher": "AES-256-GCM under the content key and the nonce; the 16-byte tag is appended to the ciphertext",
-    "additionalData": "\"app.logdate.crypto.sealed|1|{space}|{author}|{sealedRkey}\""
+    "additionalData": "v1: \"app.logdate.crypto.sealed|1|at://{did}/space/{type}/{skey}|{author}|{sealedRkey}\"; v2: \"app.logdate.crypto.sealed|2|at:space/{did}/{type}/{skey}|{author}|{sealedRkey}\""
   },
   "envelopes": [
     {
@@ -98,6 +98,105 @@
       "ciphertext": {
         "length": 131088,
         "sha256": "257bd4540cf442f6c74c758748bc259c4700828bed95f37c93631c8c5e416354"
+      }
+    },
+    {
+      "name": "small-record-v2",
+      "description": "A small record in the smallest bucket using ATProto Spaces v2 URI and envelope version 2.",
+      "version": 2,
+      "identityKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "author": "did:plc:owner",
+      "space": "at:space/did:plc:owner/app.logdate.space.personal/self",
+      "nonce": "c0c1c2c3c4c5c6c7c8c9cacb",
+      "payload": {"collection":"app.logdate.journal.entry","rkey":"3k2a","record":{"$type":"app.logdate.journal.entry","text":"Pancakes at the lake"}},
+      "expand": [],
+      "keyId": "rjbotc7k4vxiy",
+      "sealedRkey": "n4mi5n4etheqzgucpsng6icwjf",
+      "dagCbor": {
+        "length": 116,
+        "sha256": "cdf715e7b4ca1da237f95a97f44428783d4868aa8e48856c5ea9e8fe51bb7d5f",
+        "hex": "a364726b657964336b3261667265636f7264a264746578747450616e63616b657320617420746865206c616b6565247479706578196170702e6c6f67646174652e6a6f75726e616c2e656e7472796a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e747279"
+      },
+      "paddedLength": 512,
+      "additionalData": "app.logdate.crypto.sealed|2|at:space/did:plc:owner/app.logdate.space.personal/self|did:plc:owner|n4mi5n4etheqzgucpsng6icwjf",
+      "ciphertext": {
+        "length": 528,
+        "sha256": "3a35cc5348298c11eef1673670495d0b0af6cab0d0935187a3b061a11861f5c5",
+        "hex": "7c678813c1201194f2eddb4201ddc726658f8bd8d2740b96642f730e560bff1c3dd6a919bb16733eaf49a3cdd9352bc0ca735f7760b21dcffd9d8490859a644af714c9365bd30c3355c5867d1d454e02fb6295cfca4d78bd41a70bdd7dd10d1190d8ea540343a32c908f3f4c38e6cf8ba60a2e9ea3f46f785efde997aea028376fed4d0bb160394bc2958b0526ca8c461d0184740a66b3e19fe01748c40c50246c2307aebf273015092ac9679076c18a7882e38eb1a80186b30abe78f8d9f22c29198f3ca66bb34dd93fea57de8bc5cb88a8e11713d8a1a15ce3df11e3ae6bdc03102e37f684a53d75bd6c34acda0649d6e53da1beaf39c38c1b24b0d371af29e082b8af1928c49ddeb96094312efba8d106291c270f2a5a8ff18f1d0cdb9c90700986a0596179b2aa1e016480754f641777725063c8c8936ed497be5acac8bd83106700f50a83a861d62ca12eb33e2f53941568472ef08d9cf9b5d4d13325968bc39a71f66efbb4daf957a19872fc472344bd80da548bcc12a6d24e1b6cba640f0ddfca2fc9536f17ade26c5b2935008ee98633f613876d765a55453c530d804800d223eba62eba144a0dc402cfe784c26166fb813dd71e57d381dc38e577ca260b7600a28fc16b0f760d56882159527170d239fd8fdadd1f4109af079249343c2e42467d97584b00e424bd3de830295cec0a2e869b21e8808147ef9361f667d039ac16deb4fdba078b65339029286d"
+      },
+      "envelope": {"$type":"app.logdate.crypto.sealed","version":2,"keyId":"rjbotc7k4vxiy","nonce":{"$bytes":"wMHCw8TFxsfIycrL"},"ciphertext":{"$bytes":"fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKSht"}},
+      "refusedEnvelopes": [
+        {
+          "name": "opened for another author",
+          "author": "did:plc:else"
+        },
+        {
+          "name": "opened with another identity key",
+          "identityKey": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+        },
+        {
+          "name": "opened in another space",
+          "space": "at:space/did:plc:owner/app.logdate.space.personal/other"
+        },
+        {
+          "name": "stored under another sealed key",
+          "sealedRkey": "n4mi5n4etheqzgucpsng6icwja"
+        },
+        {
+          "name": "downgraded to envelope version 1",
+          "envelope": {"version":1}
+        },
+        {
+          "name": "unsupported envelope version 3",
+          "envelope": {"version":3}
+        },
+        {
+          "name": "sealed with another key",
+          "envelope": {"keyId":"aaaaaaaaaaaaa"}
+        },
+        {
+          "name": "nonce of 11 bytes",
+          "envelope": {"nonce":{"$bytes":"wMHCw8TFxsfIyco="}}
+        },
+        {
+          "name": "flipped nonce bit",
+          "envelope": {"nonce":{"$bytes":"wcHCw8TFxsfIycrL"}}
+        },
+        {
+          "name": "flipped ciphertext bit",
+          "envelope": {"ciphertext":{"$bytes":"fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVAJDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKSht"}}
+        },
+        {
+          "name": "flipped authentication tag bit",
+          "envelope": {"ciphertext":{"$bytes":"fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKShs"}}
+        },
+        {
+          "name": "ciphertext that is not a sealed size",
+          "envelope": {"ciphertext":{"$bytes":"fGeIE8EgEZTy7dtCAd3HJmWPi9jSdAuWZC9zDlYL/xw91qkZuxZzPq9Jo83ZNSvAynNfd2CyHc/9nYSQhZpkSvcUyTZb0wwzVcWGfR1FTgL7YpXPyk14vUGnC9190Q0RkNjqVANDoyyQjz9MOObPi6YKLp6j9G94Xv3pl66gKDdv7U0LsWA5S8KViwUmyoxGHQGEdApms+Gf4BdIxAxQJGwjB66/JzAVCSrJZ5B2wYp4guOOsagBhrMKvnj42fIsKRmPPKZrs03ZP+pX3ovFy4io4RcT2KGhXOPfEeOua9wDEC439oSlPXW9bDSs2gZJ1uU9ob6vOcOMGySw03GvKeCCuK8ZKMSd3rlglDEu+6jRBikcJw8qWo/xjx0M25yQcAmGoFlhebKqHgFkgHVPZBd3clBjyMiTbtSXvlrKyL2DEGcA9QqDqGHWLKEusz4vU5QVaEcu8I2c+bXU0TMllovDmnH2bvu02vlXoZhy/EcjRL2A2lSLzBKm0k4bbLpkDw3fyi/JU28XreJsWyk1AI7phjP2E4dtdlpVRTxTDYBIANIj66YuuhRKDcQCz+eEwmFm+4E91x5X04HcOOV3yiYLdgCij8FrD3YNVoghWVJxcNI5/Y/a3R9BCa8Hkkk0PC5CRn2XWEsA5CS9PegwKVzsCi6GmyHogIFH75Nh9mfQOawW3rT9ugeLZTOQKSg="}}
+        }
+      ]
+    },
+    {
+      "name": "every-kind-of-value-v2",
+      "description": "A record with positive, negative and 64-bit integers, an array, nested objects, bytes and a CID link, padded past 64 KiB, using ATProto Spaces v2 URI and envelope version 2.",
+      "version": 2,
+      "identityKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "author": "did:plc:owner",
+      "space": "at:space/did:plc:owner/app.logdate.space.personal/self",
+      "nonce": "d0d1d2d3d4d5d6d7d8d9dadb",
+      "payload": {"collection":"app.logdate.journal.entry","rkey":"3k2b","record":{"$type":"app.logdate.journal.entry","mood":-3,"steps":12345,"createdMs":5000000000123,"tags":["lake","breakfast",7],"place":{"name":"The lake","visits":{"count":2,"lastYear":2025}},"thumbnail":{"$bytes":"AQIDBAUGBwgJ"},"photo":{"$link":"bafyreidpai6xycffexlsyxnuh653jnsg4ewa2czatzn6wos7nioh6zd2nm"},"text":""}},
+      "expand": [{"path":"/record/text","repeat":"Pancakes at the lake. ","times":3200}],
+      "keyId": "rjbotc7k4vxiy",
+      "sealedRkey": "ap6hv32266rmajaeifsuukhv5t",
+      "dagCbor": {
+        "length": 70671,
+        "sha256": "404f99ab07ccd006d347edf955d8e71001d8648ca15cd3cf16ee3f6c157a459a"
+      },
+      "paddedLength": 131072,
+      "additionalData": "app.logdate.crypto.sealed|2|at:space/did:plc:owner/app.logdate.space.personal/self|did:plc:owner|ap6hv32266rmajaeifsuukhv5t",
+      "ciphertext": {
+        "length": 131088,
+        "sha256": "37735ead809c34185199c786d4ad95c104c3092c4f3a1cf12d0f925b43a2c47d"
       }
     }
   ]

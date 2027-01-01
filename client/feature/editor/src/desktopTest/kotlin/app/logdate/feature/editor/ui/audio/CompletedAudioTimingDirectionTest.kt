@@ -36,7 +36,7 @@ class CompletedAudioTimingDirectionTest {
                     }
                 }
             }
-            val elapsed = onNodeWithText("00:06 /", useUnmergedTree = true)
+            val elapsed = onNodeWithText("0:06 /", useUnmergedTree = true)
             val total = onNodeWithTag("audio_block_duration", useUnmergedTree = true)
             assertTrue(
                 elapsed.getUnclippedBoundsInRoot().right <= total.getUnclippedBoundsInRoot().left,
@@ -45,7 +45,7 @@ class CompletedAudioTimingDirectionTest {
             val layouts = mutableListOf<TextLayoutResult>()
             elapsed.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             val layout = layouts.single()
-            assertTrue(layout.getBoundingBox(0).left < layout.getBoundingBox(6).left, "The slash follows elapsed digits")
+            assertTrue(layout.getBoundingBox(0).left < layout.getBoundingBox(5).left, "The slash follows elapsed digits")
             onNodeWithTag("completed_audio_waveform", useUnmergedTree = true).assert(
                 SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "6 seconds of 12 seconds"),
             )

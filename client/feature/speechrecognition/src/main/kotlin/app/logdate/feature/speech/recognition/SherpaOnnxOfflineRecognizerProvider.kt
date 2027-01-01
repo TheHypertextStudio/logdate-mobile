@@ -1,10 +1,15 @@
 package app.logdate.feature.speech.recognition
 
+import app.logdate.client.media.audio.models.SpeechModelArchitecture
+import app.logdate.client.media.audio.models.SpeechModelSpec
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineMoonshineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizerResult
+import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineDispatcher
@@ -12,23 +17,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Manages the lifecycle of the offline Whisper small.en recognizer used for the
- * refinement pass of two-pass transcription.
- *
- * Whisper produces dramatically better accuracy and native punctuation compared
- * to the streaming Zipformer, but it operates on full audio segments rather than
- * a live stream. This provider is used after a recording is captured (or while
- * a captured recording is being polished progressively) to rewrite the streaming
- * output with higher-quality text.
- *
- * The model is **not bundled** with the app — it is downloaded on demand and
- * placed at the path returned by [SherpaOnnxModelManager.getWhisperModelPath].
- * If the model is not available, [isAvailable] returns false and the caller
- * should fall back to streaming-only transcription.
+ * Manages the offline Sherpa-ONNX recognizer dispatched on
+ * [SpeechModelSpec.architecture].
  */
 class SherpaOnnxOfflineRecognizerProvider(
     private val modelManager: SherpaOnnxModelManager,
@@ -39,17 +34,9 @@ class SherpaOnnxOfflineRecognizerProvider(
     private val lifecycleLock = ReentrantLock()
     private var lifecycleGeneration = 0L
 
-    /** Whether the Whisper model files are present on device. */
     val isAvailable: Boolean
-        get() = modelManager.isWhisperModelReady()
+        get() = modelManager.isRefinementModelReady()
 
-    /**
-     * Eagerly loads the Whisper recognizer into memory. Safe to call multiple times.
-     * Returns false if the model is not available on device.
-     *
-     * Call this once the recording is underway or finishing so the model is hot by the
-     * time refinement runs without competing with recording startup.
-     */
     suspend fun ensureInitialized(): Boolean =
         initMutex.withLock {
             val generation =
@@ -57,31 +44,11 @@ class SherpaOnnxOfflineRecognizerProvider(
                     if (recognizer != null) null else lifecycleGeneration
                 } ?: return@withLock true
 
-            val modelPath = modelManager.getWhisperModelPath() ?: return@withLock false
+            val modelPath = modelManager.getRefinementModelPath() ?: return@withLock false
+            val spec = modelManager.refinementModelSpec()
+            val config = buildRecognizerConfig(spec, File(modelPath))
 
-            Napier.d("Whisper model path: $modelPath")
-
-            val config =
-                OfflineRecognizerConfig(
-                    featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
-                    modelConfig =
-                        OfflineModelConfig(
-                            whisper =
-                                OfflineWhisperModelConfig(
-                                    encoder = "$modelPath/${SherpaOnnxModelManager.WHISPER_ENCODER_NAME}",
-                                    decoder = "$modelPath/${SherpaOnnxModelManager.WHISPER_DECODER_NAME}",
-                                    language = "en",
-                                    task = "transcribe",
-                                ),
-                            tokens = "$modelPath/${SherpaOnnxModelManager.WHISPER_TOKENS_NAME}",
-                            // Whisper benefits from more threads since each utterance is decoded
-                            // independently. 4 threads keeps refinement responsive on modern
-                            // mid-range Android devices without starving the streaming pass.
-                            numThreads = 4,
-                            provider = "cpu",
-                        ),
-                    decodingMethod = "greedy_search",
-                )
+            Napier.d("Offline model '${spec.id}' path: $modelPath")
 
             val created =
                 withContext(modelLoadDispatcher) {
@@ -100,21 +67,114 @@ class SherpaOnnxOfflineRecognizerProvider(
                 try {
                     created.release()
                 } catch (e: Exception) {
-                    Napier.e("Error releasing discarded Whisper recognizer", e)
+                    Napier.e("Error releasing discarded offline recognizer", e)
                 }
                 return@withLock false
             }
-            Napier.d("Whisper offline recognizer loaded")
+            Napier.d("Offline recognizer loaded for model '${spec.id}'")
             true
         }
 
-    /**
-     * Transcribes a single audio chunk. The chunk should be at most ~30 seconds
-     * long — Whisper's context window. Longer audio must be pre-segmented (the
-     * VAD pipeline does this naturally per utterance).
-     *
-     * Returns null if the recognizer is not initialized.
-     */
+    internal fun buildRecognizerConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OfflineRecognizerConfig {
+        val modelConfig =
+            when (val architecture = spec.architecture) {
+                SpeechModelArchitecture.NemoTransducer -> {
+                    buildNemoTransducerConfig(modelDir)
+                }
+
+                SpeechModelArchitecture.Whisper -> {
+                    buildWhisperConfig(spec, modelDir)
+                }
+
+                SpeechModelArchitecture.SenseVoice -> {
+                    buildSenseVoiceConfig(spec, modelDir)
+                }
+
+                SpeechModelArchitecture.Moonshine -> {
+                    buildMoonshineConfig(spec, modelDir)
+                }
+
+                else -> {
+                    throw IllegalArgumentException(
+                        "Unsupported offline speech model architecture '$architecture' for model '${spec.id}'",
+                    )
+                }
+            }
+        return OfflineRecognizerConfig(
+            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
+            modelConfig = modelConfig,
+            decodingMethod = "greedy_search",
+        )
+    }
+
+    private fun buildNemoTransducerConfig(modelDir: File): OfflineModelConfig {
+        val files =
+            modelManager.resolveTransducerFiles(modelDir)
+                ?: throw IllegalStateException("Transducer files missing at ${modelDir.absolutePath}")
+        return OfflineModelConfig(
+            transducer =
+                OfflineTransducerModelConfig(
+                    encoder = files.encoder,
+                    decoder = files.decoder,
+                    joiner = files.joiner,
+                ),
+            tokens = files.tokens,
+            modelType = "nemo_transducer",
+            numThreads = 4,
+            provider = "cpu",
+        )
+    }
+
+    private fun buildWhisperConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OfflineModelConfig =
+        OfflineModelConfig(
+            whisper =
+                OfflineWhisperModelConfig(
+                    encoder = requireOnnx(modelDir, spec, "encoder"),
+                    decoder = requireOnnx(modelDir, spec, "decoder"),
+                ),
+            tokens = requireTokens(modelDir, spec),
+            numThreads = 4,
+            provider = "cpu",
+        )
+
+    private fun buildSenseVoiceConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OfflineModelConfig =
+        OfflineModelConfig(
+            senseVoice =
+                OfflineSenseVoiceModelConfig(
+                    model = requireOnnx(modelDir, spec, "model"),
+                    useInverseTextNormalization = true,
+                ),
+            tokens = requireTokens(modelDir, spec),
+            numThreads = 4,
+            provider = "cpu",
+        )
+
+    private fun buildMoonshineConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OfflineModelConfig =
+        OfflineModelConfig(
+            moonshine =
+                OfflineMoonshineModelConfig(
+                    preprocessor = requireOnnx(modelDir, spec, "preprocess"),
+                    encoder = requireOnnx(modelDir, spec, "encode"),
+                    uncachedDecoder = requireOnnx(modelDir, spec, "uncached_decode"),
+                    cachedDecoder = requireOnnx(modelDir, spec, "cached_decode"),
+                ),
+            tokens = requireTokens(modelDir, spec),
+            numThreads = 4,
+            provider = "cpu",
+        )
+
     suspend fun transcribe(samples: FloatArray): OfflineRecognizerResult? {
         if (samples.isEmpty()) return null
         return withContext(Dispatchers.Default) {
@@ -140,18 +200,29 @@ class SherpaOnnxOfflineRecognizerProvider(
             try {
                 old?.release()
             } catch (e: Exception) {
-                Napier.e("Error releasing Whisper recognizer", e)
+                Napier.e("Error releasing offline recognizer", e)
             }
         }
     }
 
+    private fun requireOnnx(
+        dir: File,
+        spec: SpeechModelSpec,
+        token: String,
+    ): String =
+        requireNotNull(SherpaOnnxModelManager.findOnnxFile(dir, token, spec.requiredFiles)) {
+            "Missing '$token' ONNX file in ${dir.absolutePath}"
+        }
+
+    private fun requireTokens(
+        dir: File,
+        spec: SpeechModelSpec,
+    ): String =
+        requireNotNull(SherpaOnnxModelManager.findTokensFile(dir, spec.requiredFiles)) {
+            "Missing tokens.txt file in ${dir.absolutePath}"
+        }
+
     companion object {
         const val SAMPLE_RATE = 16000
-
-        /**
-         * Maximum samples Whisper can process in a single chunk.
-         * Whisper has a hard 30-second context window at 16kHz.
-         */
-        const val MAX_CHUNK_SAMPLES = 30 * SAMPLE_RATE
     }
 }

@@ -20,23 +20,6 @@ enum class RecordingState {
     PROCESSING,
 }
 
-/**
- * Represents the possible playback states of an audio block
- */
-enum class PlaybackState {
-    /** Not playing */
-    STOPPED,
-
-    /** Currently playing */
-    PLAYING,
-
-    /** Playback paused */
-    PAUSED,
-
-    /** Playback buffering/loading */
-    LOADING,
-}
-
 // Extension functions for AudioBlockUiState from EntryBlockUiState.kt
 
 /**

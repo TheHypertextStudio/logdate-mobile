@@ -11,6 +11,7 @@ import app.logdate.server.auth.AccountSessionUnavailableException
 import app.logdate.server.auth.AuthMetricsRegistry
 import app.logdate.server.auth.TokenService
 import app.logdate.server.auth.ensureLogDateSessionIdentity
+import app.logdate.server.beta.AccountBetaAccessService
 import app.logdate.server.identity.AtprotoIdentityService
 import app.logdate.server.passkeys.WebAuthnPasskeyService
 import app.logdate.server.routes.docs.AccountDocs
@@ -34,6 +35,7 @@ internal fun Route.registerCurrentAccountRoute(
     tokenService: TokenService,
     metrics: AuthMetricsRegistry,
     accessTokenVerifier: AccessTokenVerifier,
+    betaAccessService: AccountBetaAccessService? = null,
 ) {
     get("/me", AccountDocs.getCurrentAccount) {
         try {
@@ -49,6 +51,7 @@ internal fun Route.registerCurrentAccountRoute(
                     atprotoIdentityService = atprotoIdentityService,
                     tokenService = tokenService,
                     deviceSessionId = claims.sessionId,
+                    betaAccessService = betaAccessService,
                 )
             call.respond(HttpStatusCode.OK, response)
         } catch (e: Exception) {

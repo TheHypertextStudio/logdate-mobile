@@ -1,5 +1,10 @@
 package app.logdate.ui.audio.extraction
 
+import app.logdate.client.media.audio.HeardPitch
+import app.logdate.client.media.audio.PitchTracker
+import app.logdate.client.media.audio.SoundSample
+import app.logdate.client.media.audio.soundLifts
+import app.logdate.client.media.audio.together
 import app.logdate.client.media.storage.MediaFileResolver
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +24,7 @@ class DesktopAmplitudeExtractor(
     override suspend fun extractAmplitudes(
         uri: String,
         targetSampleCount: Int,
-    ): List<Float> {
+    ): List<SoundSample> {
         return withContext(Dispatchers.IO) {
             val file = resolveFile(uri) ?: return@withContext emptyList()
             if (!file.exists()) {
@@ -42,7 +47,8 @@ class DesktopAmplitudeExtractor(
                         val bytes = stream.readBytes()
                         val samples = extractMonoSamples(bytes, format)
                         val downsampled = downsampleToTarget(samples, targetSampleCount)
-                        normalizeAmplitudes(downsampled)
+                        val levels = normalizeAmplitudes(downsampled)
+                        levels.zip(lifts(samples, format.sampleRate.toInt(), levels.size), ::SoundSample)
                     }
                 }
             } catch (e: Exception) {
@@ -91,7 +97,7 @@ class DesktopAmplitudeExtractor(
                 channelSum += sample
             }
             val average = (channelSum / channels).toFloat()
-            samples.add(abs(average))
+            samples.add(average)
             offset += frameSize
         }
         return samples
@@ -124,7 +130,7 @@ class DesktopAmplitudeExtractor(
     ): List<Float> {
         if (samples.isEmpty()) return emptyList()
         val chunkSize = samples.size / targetCount
-        if (chunkSize <= 0) return samples
+        if (chunkSize <= 0) return samples.map(::abs)
 
         return (0 until targetCount).map { index ->
             val start = index * chunkSize
@@ -135,6 +141,22 @@ class DesktopAmplitudeExtractor(
         }
     }
 
+    /** How the sound rises and falls over [count] equal parts of the recording. */
+    private fun lifts(
+        samples: List<Float>,
+        sampleRate: Int,
+        count: Int,
+    ): List<Float> {
+        val heard = List(count) { mutableListOf<HeardPitch>() }
+        var part = 0
+        val tracker = PitchTracker(sampleRate) { pitch -> pitch?.let { heard[part] += it } }
+        samples.forEachIndexed { index, sample ->
+            part = (index.toLong() * count / samples.size).toInt()
+            tracker.add(sample / FULL_SCALE)
+        }
+        return soundLifts(heard.map { it.together() })
+    }
+
     private fun normalizeAmplitudes(amplitudes: List<Float>): List<Float> {
         if (amplitudes.isEmpty()) return emptyList()
         val max = amplitudes.maxOrNull() ?: 1f
@@ -142,3 +164,5 @@ class DesktopAmplitudeExtractor(
         return amplitudes.map { (it / max).coerceIn(0f, 1f) }
     }
 }
+
+private const val FULL_SCALE = 32_768f

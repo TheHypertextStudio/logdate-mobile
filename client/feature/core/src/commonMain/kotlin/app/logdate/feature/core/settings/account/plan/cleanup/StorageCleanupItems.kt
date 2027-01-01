@@ -53,7 +53,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.domain.storage.StoredItem
 import app.logdate.client.domain.storage.StoredKind
 import app.logdate.feature.core.settings.ui.formatByteSize
-import app.logdate.ui.audio.formatAudioDuration
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -127,7 +128,7 @@ internal fun PictureTile(
             ) { elsewhere ->
                 if (elsewhere) {
                     // A corner has no room for the words; the tile's description says them.
-                    Icon(Icons.Rounded.Cloud, contentDescription = null, tint = Color.White, modifier = label.size(LABEL_ICON))
+                    Icon(Icons.Rounded.Cloud, contentDescription = null, tint = Color.White, modifier = label.size(Spacing.lg))
                 } else {
                     Text(
                         text = sizeAndLength(item),
@@ -159,7 +160,7 @@ private fun SelectionMark(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .size(MARK_SIZE)
+                .size(SettingsDefaults.IconSize)
                 .clip(CircleShape)
                 .background(fill)
                 .then(if (selected) Modifier else Modifier.border(RING_WIDTH, Color.White.copy(alpha = RING_ALPHA), CircleShape)),
@@ -169,7 +170,7 @@ private fun SelectionMark(
             enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(),
             exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(),
         ) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(MARK_ICON))
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(Spacing.lg))
         }
     }
 }
@@ -196,7 +197,7 @@ internal fun ItemRow(
     val details =
         listOfNotNull(
             date.takeIf { item.text != null },
-            item.durationMs?.let { formatAudioDuration(it) },
+            item.durationMs?.let { formatPlaybackTime(it) },
             stringResource(Res.string.storage_cleanup_size_unknown).takeIf { item.sizeBytes == null },
         )
     val supporting =
@@ -259,7 +260,10 @@ private fun KindMark(
         MaterialTheme.motionScheme.fastEffectsSpec(),
     )
     val swap = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(KIND_MARK_SIZE).clip(kind.shape()).background(fill)) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(SettingsDefaults.IconBadgeSize).clip(kind.shape()).background(fill),
+    ) {
         AnimatedContent(
             targetState = selected,
             transitionSpec = { (scaleIn(swap) + fadeIn()) togetherWith (scaleOut(swap) + fadeOut()) },
@@ -268,7 +272,7 @@ private fun KindMark(
                 imageVector = if (chosen) Icons.Rounded.Check else kind.icon(),
                 contentDescription = null,
                 tint = if (chosen) colors.onPrimary else colors.onSurfaceVariant,
-                modifier = Modifier.size(KIND_MARK_ICON),
+                modifier = Modifier.size(SettingsDefaults.IconBadgeGlyphSize),
             )
         }
     }
@@ -296,7 +300,7 @@ private fun sizeText(item: StoredItem): String =
 private fun sizeAndLength(item: StoredItem): String {
     val size = sizeText(item)
     if (item.sizeBytes == null) return size
-    val length = item.durationMs?.let { formatAudioDuration(it) } ?: return size
+    val length = item.durationMs?.let { formatPlaybackTime(it) } ?: return size
     return stringResource(Res.string.storage_cleanup_detail, size, length)
 }
 
@@ -314,16 +318,11 @@ internal const val CLEANUP_QUIET_INK = 0.7f
 
 // Room for a title of two lines, so rows side by side are the same height.
 private val ROW_MIN_HEIGHT = 96.dp
-private val RESTING_CORNER = 12.dp
+private val RESTING_CORNER = Spacing.md
 private val SELECTED_CORNER = 20.dp
 private val PLACEHOLDER_ICON = 28.dp
-private val MARK_SIZE = 24.dp
-private val MARK_ICON = 16.dp
 private val RING_WIDTH = 2.dp
 private val LABEL_PADDING = 2.dp
-private val LABEL_ICON = 16.dp
-private val KIND_MARK_SIZE = 40.dp
-private val KIND_MARK_ICON = 20.dp
 private const val LABEL_SCRIM = 0.6f
 private const val RING_SCRIM = 0.2f
 private const val RING_ALPHA = 0.9f

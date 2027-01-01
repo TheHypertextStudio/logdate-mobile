@@ -5,6 +5,8 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import app.logdate.client.media.audio.PitchTracker
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.androidMediaFileResolver
 import io.github.aakira.napier.Napier
@@ -15,15 +17,20 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 private const val PROGRESS_EMIT_INTERVAL = 32
+private const val DEQUEUE_TIMEOUT_US = 10_000L
+private const val PITCHES_PER_BUCKET = 6
+private const val FULL_SCALE = 32_768.0
 
 /**
  * Android implementation of AmplitudeExtractor using MediaExtractor and MediaCodec.
  *
  * Decodes audio files and computes RMS amplitude for each chunk, then
- * downsamples to the target sample count for waveform visualization.
+ * downsamples to the target sample count for waveform visualization. The voice's pitch is read in the
+ * same pass.
  */
 class AndroidAmplitudeExtractor(
     private val context: Context,
@@ -32,12 +39,12 @@ class AndroidAmplitudeExtractor(
     override suspend fun extractAmplitudes(
         uri: String,
         targetSampleCount: Int,
-    ): List<Float> = runDecode(uri, targetSampleCount, onProgress = null) ?: emptyList()
+    ): List<SoundSample> = runDecode(uri, targetSampleCount, onProgress = null) ?: emptyList()
 
     override fun extractAmplitudesProgressively(
         uri: String,
         targetSampleCount: Int,
-    ): Flow<List<Float>> =
+    ): Flow<List<SoundSample>> =
         flow {
             val finalResult =
                 runDecode(uri, targetSampleCount) { snapshot ->
@@ -55,8 +62,8 @@ class AndroidAmplitudeExtractor(
     private suspend fun runDecode(
         uri: String,
         targetSampleCount: Int,
-        onProgress: (suspend (List<Float>) -> Unit)?,
-    ): List<Float>? {
+        onProgress: (suspend (List<SoundSample>) -> Unit)?,
+    ): List<SoundSample>? {
         if (targetSampleCount <= 0) return emptyList()
         val extractor = MediaExtractor()
         var decoder: MediaCodec? = null
@@ -143,85 +150,105 @@ class AndroidAmplitudeExtractor(
         decoder: MediaCodec,
         durationUs: Long,
         targetSampleCount: Int,
-        onProgress: (suspend (List<Float>) -> Unit)?,
-    ): List<Float> {
+        onProgress: (suspend (List<SoundSample>) -> Unit)?,
+    ): List<SoundSample> {
         val bufferInfo = MediaCodec.BufferInfo()
+        val waveform = DecodedWaveform(durationUs, targetSampleCount)
         var sawInputEOS = false
         var sawOutputEOS = false
-
-        // Accumulate RMS per bucket — fixed size, no per-sample boxing
-        val buckets = WaveformAmplitudeBuckets(targetSampleCount)
-        var framesProcessed = 0L
         var buffersSinceEmit = 0
 
         while (!sawOutputEOS) {
             currentCoroutineContext().ensureActive()
-            if (!sawInputEOS) {
-                val inputBufferIndex = decoder.dequeueInputBuffer(10000)
-                if (inputBufferIndex >= 0) {
-                    val inputBuffer = decoder.getInputBuffer(inputBufferIndex)!!
-                    val sampleSize = extractor.readSampleData(inputBuffer, 0)
-                    if (sampleSize < 0) {
-                        decoder.queueInputBuffer(
-                            inputBufferIndex,
-                            0,
-                            0,
-                            0,
-                            MediaCodec.BUFFER_FLAG_END_OF_STREAM,
-                        )
-                        sawInputEOS = true
-                    } else {
-                        decoder.queueInputBuffer(
-                            inputBufferIndex,
-                            0,
-                            sampleSize,
-                            extractor.sampleTime,
-                            0,
-                        )
-                        extractor.advance()
-                    }
+            if (!sawInputEOS) sawInputEOS = feedDecoder(extractor, decoder)
+
+            val outputBufferIndex = decoder.dequeueOutputBuffer(bufferInfo, DEQUEUE_TIMEOUT_US)
+            if (outputBufferIndex < 0) continue
+            sawOutputEOS = bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+            val outputBuffer = decoder.getOutputBuffer(outputBufferIndex)
+            if (outputBuffer != null && bufferInfo.size > 0) {
+                waveform.add(outputBuffer, bufferInfo, decoder.outputFormat)
+                buffersSinceEmit++
+                if (onProgress != null && durationUs > 0 && buffersSinceEmit >= PROGRESS_EMIT_INTERVAL) {
+                    buffersSinceEmit = 0
+                    onProgress(waveform.buckets.snapshot())
                 }
             }
-
-            val outputBufferIndex = decoder.dequeueOutputBuffer(bufferInfo, 10000)
-            if (outputBufferIndex >= 0) {
-                if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
-                    sawOutputEOS = true
-                }
-                val outputBuffer = decoder.getOutputBuffer(outputBufferIndex)
-                if (outputBuffer != null && bufferInfo.size > 0) {
-                    val bucketIndex =
-                        if (durationUs > 0 && bufferInfo.presentationTimeUs >= 0) {
-                            ((bufferInfo.presentationTimeUs.toDouble() / durationUs) * targetSampleCount)
-                                .toInt()
-                                .coerceIn(0, targetSampleCount - 1)
-                        } else {
-                            (framesProcessed % targetSampleCount).toInt()
-                        }
-
-                    outputBuffer.order(ByteOrder.nativeOrder())
-                    outputBuffer.position(bufferInfo.offset)
-                    outputBuffer.limit(bufferInfo.offset + bufferInfo.size)
-                    val shortBuffer = outputBuffer.asShortBuffer()
-                    val frameCount = bufferInfo.size / 2
-                    var bufferSumSquares = 0.0
-                    for (i in 0 until frameCount) {
-                        val sample = shortBuffer.get().toDouble()
-                        bufferSumSquares += sample * sample
-                    }
-                    buckets.add(bucketIndex, bufferSumSquares, frameCount)
-                    framesProcessed++
-                    buffersSinceEmit++
-
-                    if (onProgress != null && durationUs > 0 && buffersSinceEmit >= PROGRESS_EMIT_INTERVAL) {
-                        buffersSinceEmit = 0
-                        onProgress(buckets.snapshot())
-                    }
-                }
-                decoder.releaseOutputBuffer(outputBufferIndex, false)
-            }
+            decoder.releaseOutputBuffer(outputBufferIndex, false)
         }
 
-        return buckets.snapshot(final = true)
+        return waveform.buckets.snapshot(final = true)
+    }
+
+    /** Hands the decoder the next piece of the file. Returns true once the file has ended. */
+    private fun feedDecoder(
+        extractor: MediaExtractor,
+        decoder: MediaCodec,
+    ): Boolean {
+        val index = decoder.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
+        if (index < 0) return false
+        val size = extractor.readSampleData(decoder.getInputBuffer(index)!!, 0)
+        if (size < 0) {
+            decoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+            return true
+        }
+        decoder.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
+        extractor.advance()
+        return false
+    }
+
+    /**
+     * Loudness and pitch gathered from decoded audio. It keeps one bucket for each bead, never the samples.
+     */
+    private class DecodedWaveform(
+        private val durationUs: Long,
+        private val targetSampleCount: Int,
+    ) {
+        val buckets = WaveformAmplitudeBuckets(targetSampleCount)
+        private var buffersRead = 0L
+        private var currentBucket = 0
+        private var channels = 1
+        private var pitch: PitchTracker? = null
+
+        fun add(
+            decoded: ByteBuffer,
+            info: MediaCodec.BufferInfo,
+            format: MediaFormat,
+        ) {
+            currentBucket = bucketAt(info.presentationTimeUs)
+            val pitchTracker = pitch ?: trackPitch(format).also { pitch = it }
+
+            decoded.order(ByteOrder.nativeOrder())
+            decoded.position(info.offset)
+            decoded.limit(info.offset + info.size)
+            val samples = decoded.asShortBuffer()
+            val sampleCount = info.size / 2
+            var sumSquares = 0.0
+            for (i in 0 until sampleCount) {
+                val sample = samples.get().toDouble()
+                sumSquares += sample * sample
+                // One channel is enough to hear the pitch.
+                if (i % channels == 0) pitchTracker.add((sample / FULL_SCALE).toFloat())
+            }
+            buckets.add(currentBucket, sumSquares, sampleCount)
+            buffersRead++
+        }
+
+        private fun bucketAt(timeUs: Long): Int =
+            if (durationUs > 0 && timeUs >= 0) {
+                ((timeUs.toDouble() / durationUs) * targetSampleCount).toInt().coerceIn(0, targetSampleCount - 1)
+            } else {
+                (buffersRead % targetSampleCount).toInt()
+            }
+
+        private fun trackPitch(format: MediaFormat): PitchTracker {
+            channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
+            // Six pitches for each bucket are plenty, so a long recording takes no longer to read.
+            val everyMs = (durationUs / 1_000 / targetSampleCount / PITCHES_PER_BUCKET).toInt()
+            return PitchTracker(
+                sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
+                everyMs = maxOf(everyMs, PitchTracker.SHORTEST_STEP_MS),
+            ) { heard -> heard?.let { buckets.addPitch(currentBucket, it) } }
+        }
     }
 }

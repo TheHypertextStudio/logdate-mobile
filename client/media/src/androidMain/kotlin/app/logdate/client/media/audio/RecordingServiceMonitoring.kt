@@ -29,23 +29,9 @@ internal fun AudioRecordingService.monitorRecording(captureFile: File) {
                     mutableRecordingState.update { it.copy(audioLevel = level ?: 0f) }
                     val elapsedMs = android.os.SystemClock.elapsedRealtime()
                     val capturedMs = capturedAudioDuration(progress, elapsedMs)
-                    if (options.quietSave &&
-                        synchronized(recorderLock) {
-                            quietSaveDetector.observe(
-                                level.takeIf { capturedMs != null },
-                                elapsedMs,
-                                mutableRecordingState.value.routedInputDeviceId,
-                                capturedAudioMs = capturedMs ?: 0L,
-                            )
-                        }
-                    ) {
-                        synchronized(recorderLock) {
-                            if (sessionGeneration != generation || !mutableRecordingState.value.isRecording || isPaused) return@launch
-                            mutableRecordingState.update { it.copy(quietSaveTriggered = true) }
-                            stopRecordingLocked()
-                        }
-                        break
-                    }
+                    val quietLongEnough =
+                        options.quietSave && observeQuiet(level.takeIf { capturedMs != null }, elapsedMs, capturedMs ?: 0L)
+                    if (quietLongEnough && stopInQuiet(generation)) break
                 }
                 delay(LEVEL_POLL_INTERVAL_MS)
             }
@@ -64,6 +50,59 @@ internal fun AudioRecordingService.monitorRecording(captureFile: File) {
             mutableRecordingState.update { it.copy(durationSeconds = elapsedTimeSeconds) }
         }
     }
+}
+
+/** Returns true once it has been quiet for long enough to stop, and counts down to it before that. */
+private fun AudioRecordingService.observeQuiet(
+    level: Float?,
+    elapsedMs: Long,
+    capturedMs: Long,
+): Boolean =
+    synchronized(recorderLock) {
+        if (keepsRecordingInQuiet || isPaused) return@synchronized false
+        val quietLongEnough =
+            quietSaveDetector.observe(level, elapsedMs, mutableRecordingState.value.routedInputDeviceId, capturedAudioMs = capturedMs)
+        publishQuietStop(quietSaveDetector.secondsUntilStop())
+        quietLongEnough
+    }
+
+/** Saves the recording. Returns false when someone chose to keep recording, or paused, just before. */
+private fun AudioRecordingService.stopInQuiet(generation: Int): Boolean =
+    synchronized(recorderLock) {
+        val isCurrent = sessionGeneration == generation && mutableRecordingState.value.isRecording
+        if (isCurrent && (isPaused || keepsRecordingInQuiet)) return@synchronized false
+        if (isCurrent) {
+            mutableRecordingState.update { it.copy(quietSaveTriggered = true) }
+            stopRecordingLocked()
+        }
+        true
+    }
+
+/**
+ * Keeps this recording going through any amount of quiet. Someone who records a place that is quiet
+ * wants the quiet.
+ */
+internal fun AudioRecordingService.keepRecordingInQuiet(): Boolean =
+    synchronized(recorderLock) {
+        if (!mutableRecordingState.value.isRecording) return@synchronized false
+        keepsRecordingInQuiet = true
+        quietSaveDetector.reset()
+        publishQuietStop(null)
+        true
+    }
+
+/** The notification counts down by itself, so it changes only when the countdown starts or ends. */
+private fun AudioRecordingService.publishQuietStop(seconds: Int?) {
+    val before = mutableRecordingState.value.quietStopInSeconds
+    if (before == seconds) return
+    mutableRecordingState.update { it.copy(quietStopInSeconds = seconds) }
+    if ((before == null) == (seconds == null) || isPaused) return
+    notificationHandler.updateRecordingNotification(
+        isRecording = true,
+        startTimeMillis = recordingStartTime,
+        recordedMillis = recordedMillis(),
+        quietStopInSeconds = seconds,
+    )
 }
 
 private fun AudioRecordingService.readAudioLevel(): Float? =

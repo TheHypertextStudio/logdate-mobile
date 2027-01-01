@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.FilledTextField
@@ -75,7 +74,7 @@ internal fun ProfileHeader(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Default.AccountCircle,
+                imageVector = Icons.Rounded.AccountCircle,
                 contentDescription = stringResource(Res.string.profile_photo),
                 modifier = Modifier.size(80.dp),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -109,10 +108,10 @@ internal fun ProfileHeader(
                             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                         ) {
                             IconButton(onClick = onCancelEditing) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_cancel))
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(UiRes.string.common_cancel))
                             }
                             IconButton(onClick = { onSaveDisplayName(editedName) }) {
-                                Icon(Icons.Default.Check, contentDescription = stringResource(UiRes.string.common_save))
+                                Icon(Icons.Rounded.Check, contentDescription = stringResource(UiRes.string.common_save))
                             }
                         }
                     }
@@ -130,10 +129,7 @@ internal fun ProfileHeader(
                                 } else {
                                     profile.displayName
                                 },
-                            style =
-                                MaterialTheme.typography.headlineLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
+                            style = MaterialTheme.typography.headlineLarge,
                             color =
                                 if (profile.displayName.isEmpty() && !profile.isAuthenticated) {
                                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -150,7 +146,7 @@ internal fun ProfileHeader(
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Edit,
+                                imageVector = Icons.Rounded.Edit,
                                 contentDescription = stringResource(Res.string.edit_display_name),
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.primary,

@@ -19,6 +19,7 @@ dependencies {
     testImplementation(kotlin("compiler-embeddable"))
     testImplementation(kotlin("test"))
     implementation(libs.commons.compress)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.dokka.gradlePlugin)
     implementation(libs.binaryCompatibilityValidator.gradlePlugin)
     // The root build puts these on every module's classpath, at the versions the catalog names.
@@ -76,6 +77,18 @@ gradlePlugin {
         register("speechModel") {
             id = "app.logdate.speech-model"
             implementationClass = "app.logdate.SpeechModelPlugin"
+        }
+        register("speechModelCatalog") {
+            id = "app.logdate.speech-model-catalog"
+            implementationClass = "app.logdate.SpeechModelCatalogPlugin"
+        }
+        register("speechBundleVerification") {
+            id = "app.logdate.speech-bundle-verification"
+            implementationClass = "app.logdate.SpeechBundleVerificationPlugin"
+        }
+        register("androidMainTasks") {
+            id = "app.logdate.android-main-tasks"
+            implementationClass = "app.logdate.AndroidMainTasksPlugin"
         }
         register("dynamicFeature") {
             id = "app.logdate.dynamic-feature"

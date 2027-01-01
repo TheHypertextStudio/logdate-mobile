@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -22,11 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.LabeledCheckbox
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
+import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.account_data_clear_dialog_title
 import logdate.client.feature.core.generated.resources.action_reset_app
@@ -59,7 +59,7 @@ fun ResetAppConfirmationDialog(
         title = stringResource(Res.string.reset_entire_app_dialog_title),
         message = stringResource(Res.string.reset_entire_app_dialog_message),
         confirmButtonText = stringResource(Res.string.action_reset_app),
-        icon = Icons.Default.WarningAmber,
+        icon = Icons.Rounded.WarningAmber,
         acknowledgementLabel = stringResource(Res.string.reset_entire_app_acknowledgement),
     )
 }
@@ -79,7 +79,7 @@ fun ClearDataConfirmationDialog(
         title = stringResource(Res.string.account_data_clear_dialog_title),
         message = stringResource(Res.string.clear_data_warning_message),
         confirmButtonText = stringResource(Res.string.yes_clear_all_data),
-        icon = Icons.Default.WarningAmber,
+        icon = Icons.Rounded.WarningAmber,
         acknowledgementLabel = stringResource(Res.string.clear_data_acknowledgement),
     )
 }
@@ -102,7 +102,7 @@ fun DangerConfirmationDialog(
     title: String,
     message: String,
     confirmButtonText: String,
-    icon: ImageVector = Icons.Default.WarningAmber,
+    icon: ImageVector = Icons.Rounded.WarningAmber,
     acknowledgementLabel: String? = null,
 ) {
     val acknowledgementText = acknowledgementLabel?.takeUnless { it.isBlank() }
@@ -130,11 +130,7 @@ fun DangerConfirmationDialog(
                 Text(text = message)
                 Presence(value = acknowledgementText) { acknowledgement ->
                     Column {
-                        Spacer(
-                            modifier =
-                                androidx.compose.ui.Modifier
-                                    .height(12.dp),
-                        )
+                        Spacer(modifier = Modifier.height(Spacing.md))
                         LabeledCheckbox(checked = isAcknowledged, onCheckedChange = { isAcknowledged = it }) {
                             Text(acknowledgement)
                         }

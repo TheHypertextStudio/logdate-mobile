@@ -29,6 +29,18 @@ public interface RepoEngine : RepoRecordStore {
     ): Result<RepoExport>
 
     /**
+     * Applies a batch of creates, updates, and deletes atomically.
+     *
+     * When [swapCommit] is non-null, the entire batch fails with [InvalidSwapException] if the
+     * repository's current commit CID does not match it.
+     */
+    public suspend fun applyWrites(
+        repo: AtprotoDid,
+        writes: List<RepoWriteOp>,
+        swapCommit: String? = null,
+    ): Result<RepoApplyWritesResult> = Result.failure(UnsupportedOperationException("applyWrites is not implemented by this repo engine"))
+
+    /**
      * Imports [export] and installs it as the current repo state.
      */
     public suspend fun import(export: RepoExport): Result<RepoHead>

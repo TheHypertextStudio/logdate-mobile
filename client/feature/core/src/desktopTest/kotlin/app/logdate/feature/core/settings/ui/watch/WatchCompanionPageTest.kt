@@ -134,7 +134,7 @@ class WatchCompanionPageTest {
                 }
             }
             onNodeWithText("LogDate on your wrist").assertExists()
-            onNodeWithText("Record voice notes, mark moments, and replay memories on a Wear OS watch", substring = true).assertExists()
+            onNodeWithText("Record audio notes, mark moments, and replay memories on a Wear OS watch", substring = true).assertExists()
             onNodeWithText("Set up watch").assertExists()
             onNodeWithText("Set up watch").assertIsEnabled()
             val art = onNodeWithTag("watch_setup_art").fetchSemanticsNode().boundsInRoot

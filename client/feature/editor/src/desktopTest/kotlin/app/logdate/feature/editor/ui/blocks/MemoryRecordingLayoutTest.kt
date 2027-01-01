@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.audio.asSound
 import app.logdate.feature.editor.ui.audio.ActiveRecordingDisplay
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import org.jetbrains.skia.Image
@@ -54,7 +55,7 @@ class MemoryRecordingLayoutTest {
                         item {
                             MemoryBlockSurface(block, true, {}, {}, {}) {
                                 ActiveRecordingDisplay(
-                                    audioLevels = listOf(0.2f, 0.4f),
+                                    audioLevels = listOf(0.2f, 0.4f).asSound(),
                                     recordingDuration = 5.seconds,
                                     onRestart = {},
                                     onPause = {},

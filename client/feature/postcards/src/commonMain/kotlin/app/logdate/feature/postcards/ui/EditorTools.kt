@@ -30,13 +30,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.IconTooltip
-import app.logdate.ui.motion.ContentSwap
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_arrange
 import logdate.client.feature.postcards.generated.resources.postcards_caption
@@ -83,34 +81,6 @@ internal class SelectionActions(
     /** Leaves the element as it is and brings the tools back. */
     val onDone: () -> Unit,
 )
-
-/**
- * The main toolbar. It holds the tools, and while something is selected what can be done with that instead, so
- * neither ever takes more room from the canvas.
- *
- * @param tools the tools, from [toolActions]
- * @param selectionActions what each action does to an element
- */
-@Composable
-internal fun CanvasToolbar(
-    selected: CanvasElement?,
-    tools: List<EditorAction>,
-    selectionActions: (CanvasElement) -> SelectionActions,
-    modifier: Modifier = Modifier,
-    isVertical: Boolean = false,
-) {
-    ContentSwap(selected, modifier, contentAlignment = Alignment.Center, contentKey = {
-        it?.let { element ->
-            element::class
-        }
-    }) { element ->
-        EditorToolbar(
-            actions = element?.let { selectionActions(it).toolbarActions(it) } ?: tools,
-            isVertical = isVertical,
-            isForSelection = element != null,
-        )
-    }
-}
 
 /**
  * The tools for what is being made.
@@ -171,7 +141,7 @@ internal fun toolActions(
 
 /** The most used actions first, since the last ones go in a menu where there is little room. */
 @Composable
-private fun SelectionActions.toolbarActions(element: CanvasElement): List<EditorAction> {
+internal fun SelectionActions.toolbarActions(element: CanvasElement): List<EditorAction> {
     val toFront = EditorAction(Icons.Outlined.FlipToFront, stringResource(Res.string.postcards_to_front), onClick = onToFront)
     val remove = EditorAction(Icons.Outlined.Delete, stringResource(UiRes.string.common_remove), onClick = onRemove)
     val done = EditorAction(Icons.Outlined.Close, stringResource(UiRes.string.common_done), onClick = onDone)
@@ -212,8 +182,10 @@ private fun SelectionActions.toolbarActions(element: CanvasElement): List<Editor
 @Composable
 internal fun EditorSideBar(
     actions: TopBarActions,
+    change: SurfaceChange,
     modifier: Modifier = Modifier,
 ) = EditorToolbar(
+    change = change,
     actions =
         listOf(
             EditorAction(

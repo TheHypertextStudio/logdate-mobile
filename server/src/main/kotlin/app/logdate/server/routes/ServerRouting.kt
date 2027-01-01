@@ -20,6 +20,7 @@ import app.logdate.server.auth.RefreshTokenRevocationRepository
 import app.logdate.server.auth.SessionManager
 import app.logdate.server.auth.TokenService
 import app.logdate.server.auth.storageModes
+import app.logdate.server.beta.AccountBetaAccessService
 import app.logdate.server.billing.CloudBillingService
 import app.logdate.server.billing.StripeWebhookHandler
 import app.logdate.server.billing.cloudBillingRoutes
@@ -52,13 +53,12 @@ import app.logdate.server.logdate.SpaceObjectUploads
 import app.logdate.server.migration.LegacyMediaCopier
 import app.logdate.server.migration.SpaceMigrationHolds
 import app.logdate.server.migration.SpaceMigrationService
+import app.logdate.server.oauth.ExternalContentQuota
 import app.logdate.server.oauth.OAuthAccessTokenService
 import app.logdate.server.oauth.OAuthAuthorizationService
 import app.logdate.server.oauth.OAuthConfig
 import app.logdate.server.oauth.OAuthDpopVerifier
-import app.logdate.server.oauth.OAuthKeyService
 import app.logdate.server.oauth.OAuthNonceService
-import app.logdate.server.oauth.OAuthPasskeySignInService
 import app.logdate.server.passkeys.PasskeyRepository
 import app.logdate.server.passkeys.RestoreCredentialService
 import app.logdate.server.passkeys.WebAuthnConfig
@@ -108,8 +108,6 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
     val atprotoSessionTokenService by inject<AtprotoSessionTokenService>()
     val signingKeyService by inject<SigningKeyService>()
     val oauthConfig by inject<OAuthConfig>()
-    val oauthKeyService by inject<OAuthKeyService>()
-    val oauthAuthorizationService by inject<OAuthAuthorizationService>()
     val oauthAccessTokenService by inject<OAuthAccessTokenService>()
     val oauthDpopVerifier by inject<OAuthDpopVerifier>()
     val oauthNonceService by inject<OAuthNonceService>()
@@ -117,20 +115,13 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
     val oauthPasskeySignIn = oauthPasskeySignInIfEnabled()
     val serviceAuth = AtprotoServiceAuth(accountRepository, signingKeyService)
     val preferencesStore by inject<BlueskyPreferencesStore>()
+    val externalContentQuota by inject<ExternalContentQuota>()
+    val inboundMigration = buildInboundMigrationIfEnabled()
 
     routing {
         identityRoutes(atprotoIdentityService)
         assetLinksRoutes(assetLinksConfig)
-        oauthRoutes(
-            config = oauthConfig,
-            keyService = oauthKeyService,
-            discoveryService = pdsDiscoveryService,
-            authorizationService = oauthAuthorizationService,
-            accountRepository = accountRepository,
-            tokenService = tokenService,
-            identityService = atprotoIdentityService,
-            passkeySignIn = oauthPasskeySignIn,
-        )
+        mountAtprotoOAuthRoutes(this@atprotoRoutes, oauthPasskeySignIn)
         xrpcRoutes(
             identityService = atprotoIdentityService,
             discoveryService = pdsDiscoveryService,
@@ -150,7 +141,10 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
             serviceProxy = if (appPasswords == null) atprotoServiceProxy(serviceAuth) else null,
             preferencesStore = preferencesStore,
             appPasswordLogin = passwordLogin,
+            externalContentQuota = externalContentQuota,
+            inboundMigration = inboundMigration,
         )
+        route("/xrpc") { mountAtprotoMigrationRoutes(this@atprotoRoutes, oauthConfig.normalizedResource) }
     }
     publicRepos?.let { firehoseRoutes(it) }
     personalSpaceRoutes()
@@ -167,27 +161,8 @@ private fun appPasswordLogin(
 }
 
 /**
- * Built eagerly so a misconfigured issuer stops the server at startup instead of serving a page
- * whose passkey button can never work.
+ * What strangers may read, or `null` while the repository event stream is turned off.
  */
-private fun Application.oauthPasskeySignInIfEnabled(): OAuthPasskeySignInService? {
-    val oauthConfig by inject<OAuthConfig>()
-    val oauthAuthorizationService by inject<OAuthAuthorizationService>()
-    val webAuthnService by inject<WebAuthnPasskeyService>()
-    val accountRepository by inject<AccountRepository>()
-    val atprotoIdentityService by inject<AtprotoIdentityService>()
-    return oauthConfig.takeIf(OAuthConfig::passkeySignInEnabled)?.let { config ->
-        OAuthPasskeySignInService(
-            config = config,
-            authorizationService = oauthAuthorizationService,
-            webAuthnService = webAuthnService,
-            accountRepository = accountRepository,
-            identityService = atprotoIdentityService,
-        )
-    }
-}
-
-/** What strangers may read, or `null` while the repository event stream is turned off. */
 private fun Application.publicReposIfEnabled(): PublicRepoAccess? {
     val firehoseConfig by inject<AtprotoFirehoseConfig>()
     return if (firehoseConfig.enabled) inject<PublicRepoAccess>().value else null
@@ -223,6 +198,25 @@ private fun Application.personalSpaceRoutes() {
             migrationHolds = migrationHolds,
             objectUploads = spaceUploads,
         )
+        comAtprotoSpaceRoutes(
+            enabled = descriptorConfig.personalSpaceEnabled,
+            store = spaceStore,
+            blobStorage = blobStorage,
+            auth = LogDateAccountAuth(accessTokenVerifier, accountRepository, atprotoIdentityService),
+            oauth =
+                ComAtprotoSpaceOAuth(
+                    accountRepository,
+                    atprotoIdentityService,
+                    getKoin().get(),
+                    getKoin().get(),
+                    getKoin().get(),
+                    getKoin().get<OAuthConfig>().normalizedResource,
+                ),
+            entitlementEnforcer = entitlementEnforcer,
+            transfers = transfers,
+            migrationHolds = migrationHolds,
+            objectUploads = spaceUploads,
+        )
     }
 }
 
@@ -242,9 +236,7 @@ internal fun Application.accountApiRoutes() {
     val authMetrics by inject<AuthMetricsRegistry>()
     val accountDeletionService by inject<AccountDeletionService>()
     val entitlementService by inject<EntitlementService>()
-    val planCatalogService by inject<PlanCatalogService>()
     val emailVerificationService by inject<EmailVerificationService>()
-    val deviceEnrollmentRepository by inject<DeviceEnrollmentRepository>()
     val accountDevices by inject<AccountDeviceRepository>()
     val accountKeyEnvelopes by inject<AccountKeyEnvelopeRepository>()
     val passkeys by inject<PasskeyRepository>()
@@ -256,11 +248,11 @@ internal fun Application.accountApiRoutes() {
     routing {
         route("/api/v1") {
             serverInfoRoutes(serverDescriptor())
-            deviceEnrollmentRoutes(tokenService, deviceEnrollmentRepository, accountRepository)
+            deviceEnrollmentRoutes(tokenService, getKoin().get(), accountRepository)
             deviceRoutes(deviceLinkService, accessTokenVerifier)
             accountDeviceRoutes(tokenService, accountDevices)
             accountKeyEnvelopeRoutes(tokenService, passkeys, accountKeyEnvelopes, descriptorConfig.encryptedAccountKeysEnabled)
-            planRoutes(planCatalogService)
+            planRoutes(getKoin().get())
             cloudBillingRoutes(tokenService, getKoin().getOrNull<CloudBillingService>())
             stripeWebhookRoutes(getKoin().getOrNull<StripeWebhookHandler>())
             authV1Routes(
@@ -282,10 +274,20 @@ internal fun Application.accountApiRoutes() {
                 oauthGrantRevoker = oauthGrantRevoker,
                 newAccountStorageMode = descriptorConfig.newAccountStorageMode,
                 credentialMutationLock = getKoin().get(),
+                securityEventRepository = getKoin().get(),
+                betaAccessService = getKoin().getOrNull<AccountBetaAccessService>(),
             )
         }
     }
     identityApiRegistration()
+    securityEventsApiRegistration()
+}
+
+private fun Application.securityEventsApiRegistration() {
+    val securityEventService by inject<app.logdate.server.auth.SecurityEventService>()
+    routing {
+        securityEventRoutes(securityEventService)
+    }
 }
 
 /** `/api/v1` identity surface: handle, recovery key, and server signing key changes. */
@@ -295,6 +297,9 @@ private fun Application.identityApiRegistration() {
     val atprotoIdentityService by inject<AtprotoIdentityService>()
     val signingKeyService by inject<SigningKeyService>()
     val webAuthnService by inject<WebAuthnPasskeyService>()
+    val oauthAuthorizationService by inject<OAuthAuthorizationService>()
+    val betaAccess = getKoin().getOrNull<AccountBetaAccessService>()
+    val blueskyMigration = buildBlueskyMigrationIfEnabled()
 
     routing {
         route("/api/v1") {
@@ -304,6 +309,13 @@ private fun Application.identityApiRegistration() {
                 atprotoIdentityService = atprotoIdentityService,
                 signingKeyService = signingKeyService,
                 passkeyStepUp = WebAuthnPasskeyStepUp(webAuthnService),
+                oauthAuthorizationService = oauthAuthorizationService,
+            )
+            blueskyMigrationRoutes(
+                accounts = accountRepository,
+                tokens = tokenService,
+                migrationService = blueskyMigration,
+                betaAccess = betaAccess,
             )
         }
     }
@@ -458,11 +470,13 @@ internal fun Application.blueskyAccountApiRoutes() {
             }
             getKoin().getOrNull<AtprotoConnectionService>()?.let { connection ->
                 atprotoConnectionRoutes(
-                    accounts,
-                    tokens,
-                    connection,
-                    getKoin().get<AuthMetricsRegistry>(),
-                    getKoin().get<AtprotoReconnectService>(),
+                    accounts = accounts,
+                    tokens = tokens,
+                    service = connection,
+                    metrics = getKoin().get<AuthMetricsRegistry>(),
+                    reconnect = getKoin().get<AtprotoReconnectService>(),
+                    betaAccess = getKoin().getOrNull<AccountBetaAccessService>(),
+                    externalPdsEnabled = runtime.externalPdsEnabled,
                 )
             }
         }

@@ -54,7 +54,7 @@ class ConnectedAssistantRenderTest {
                 AssistantConnectContent(request, journals, access, false, false, {}, {}, {})
             }, steps = {
                 save("connect-${viewport.name}-top")
-                scrollTo("Start a voice note or entry", "connect-${viewport.name}-do")
+                scrollTo("Start an audio note or entry", "connect-${viewport.name}-do")
                 scrollTo("Can’t write or change your entries", "connect-${viewport.name}-facts")
             })
         }

@@ -2,193 +2,217 @@ package app.logdate.client.media.audio.sherpa
 
 import app.logdate.client.media.audio.download.ModelDownloadController
 import app.logdate.client.media.audio.download.ModelDownloadStatus
-import app.logdate.client.media.audio.transcription.FileSpeechTranscriber
-import app.logdate.client.media.audio.transcription.FileTranscriptionProgress
-import app.logdate.client.media.audio.transcription.SpokenSegment
-import app.logdate.client.media.audio.transcription.TimedTranscript
+import app.logdate.client.media.audio.sherpa.internal.DualPassLiveCoordinator
+import app.logdate.client.media.audio.transcription.TranscriptAccumulator
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import app.logdate.client.media.audio.transcription.TranscriptionResult
 import app.logdate.client.media.audio.transcription.TranscriptionService
+import app.logdate.client.media.audio.transcription.TranscriptionSessionTerminalizer
 import app.logdate.client.media.audio.transcription.TranscriptionStartResult
-import app.logdate.client.media.audio.transcription.feedFileTranscriptionAudio
-import io.github.aakira.napier.Napier
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Desktop transcription service backed by Sherpa-ONNX JVM. Unlike Android,
- * desktop runs *post-recording* refinement only — no live streaming pass.
- * Desktop users typically dictate longer-form things and can wait the few
- * extra seconds for a polished result, so the implementation is much
- * smaller than the streaming Zipformer + Whisper two-pass on mobile.
- *
- * Flow:
- *   1. The user records normally via `DesktopAudioRecordingManager` (writes WAV).
- *   2. After stop, `transcribeAudioFile` reads the WAV about a second at a time,
- *      segments it through the VAD, and runs each segment through Whisper.
- *   3. Refined results stream out of [getTranscriptionFlow] one segment at
- *      a time, so the UI can show the transcript filling in.
- *
- * Live transcription methods are no-ops because there's no streaming pass
- * on desktop yet — the service reports `supportsLiveTranscription = false`.
+ * Desktop transcription service backed by Sherpa-ONNX JVM, delegating its
+ * internal two-track live loop to [DualPassLiveCoordinator].
  */
 internal class DesktopSherpaTranscriptionService(
     private val modelManager: DesktopSherpaModelManager = DesktopSherpaModelManager(),
     private val vadProvider: DesktopSherpaVadProvider = DesktopSherpaVadProvider(modelManager),
+    private val onlineRecognizer: DesktopSherpaOnlineRecognizerProvider =
+        DesktopSherpaOnlineRecognizerProvider(modelManager),
     private val offlineRecognizer: DesktopSherpaOfflineRecognizerProvider =
         DesktopSherpaOfflineRecognizerProvider(modelManager),
     private val wavDecoder: DesktopWavDecoder = DesktopWavDecoder(),
 ) : TranscriptionService {
-    private val unsupportedLiveResult = TranscriptionResult.Error(TranscriptionFailure.NotSupported)
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val fileTranscriptionMutex = Mutex()
+    private val accumulator = TranscriptAccumulator()
 
     private val _transcriptionFlow = MutableSharedFlow<TranscriptionResult>(replay = 1)
+    private val terminalizer = TranscriptionSessionTerminalizer(_transcriptionFlow::emit)
+    private val liveCoordinator =
+        DualPassLiveCoordinator(
+            streamBackend = DesktopSherpaStreamBackend(onlineRecognizer),
+            vadBackend = DesktopSherpaVadBackend(vadProvider),
+            accumulator = accumulator,
+            terminalizer = terminalizer,
+            refiner = DesktopRollingClauseRefiner(offlineRecognizer),
+        )
+
+    private var liveStream: DesktopSherpaStreamHandle? = null
+    private var liveActive = false
+    private var livePcmChannel: Channel<FloatArray>? = null
+    private var liveDecoderJob: Job? = null
 
     private val modelDownload =
         ModelDownloadController(
-            request = modelManager.whisperDownloadRequest(),
+            request = modelManager.refinementDownloadRequest(),
             scope = scope,
-            isReady = { modelManager.checkWhisperModelReady() },
-            download = { modelManager.downloadWhisperModel() },
+            isReady = { modelManager.checkRefinementModelReady() },
+            download = { modelManager.downloadRefinementModel() },
         )
 
     override val offlineModelDownloadStatus: StateFlow<ModelDownloadStatus> = modelDownload.status
+    override val supportsLiveTranscription: Boolean = true
+    override val supportsFileTranscription: Boolean = true
 
     override fun getTranscriptionFlow(): SharedFlow<TranscriptionResult> = _transcriptionFlow.asSharedFlow()
 
     override suspend fun warmUp() {
-        offlineRecognizer.ensureInitialized()
+        modelManager.cleanupRetiredModels()
         vadProvider.ensureInitialized()
+        onlineRecognizer.ensureInitialized()
+        offlineRecognizer.ensureInitialized()
     }
 
     override fun checkOfflineModelAvailability() = modelDownload.checkAvailability()
 
     override fun startOfflineModelDownload() = modelDownload.startDownload()
 
-    // Desktop has no live streaming pass yet — the recording manager writes
-    // a WAV file straight to disk and we transcribe after stop. The Android
-    // streaming Zipformer would also work in principle, but skipping it
-    // keeps the desktop dependency footprint small and lets refinement run
-    // entirely against post-recording audio.
-    override val supportsLiveTranscription: Boolean = false
+    override suspend fun startLiveTranscription(): TranscriptionStartResult {
+        if (liveActive) return TranscriptionStartResult.AlreadyRunning
+        modelManager.cleanupRetiredModels()
+        if (!vadProvider.ensureInitialized() || !onlineRecognizer.ensureInitialized()) {
+            return TranscriptionStartResult.Failed(TranscriptionFailure.NotAvailable).also {
+                _transcriptionFlow.emit(TranscriptionResult.Error(TranscriptionFailure.NotAvailable))
+            }
+        }
+        scope.launch { offlineRecognizer.ensureInitialized() }
 
-    override val supportsFileTranscription: Boolean = true
+        accumulator.reset()
+        liveCoordinator.clearRefinementBuffer()
+        liveCoordinator.resetTiming()
+        val acknowledgement = terminalizer.begin()
+        if (acknowledgement != TranscriptionStartResult.Started) return acknowledgement
 
-    override suspend fun startLiveTranscription(): TranscriptionStartResult =
-        TranscriptionStartResult.Failed(TranscriptionFailure.NotSupported)
+        val stream = DesktopSherpaStreamHandle(onlineRecognizer.createStream())
+        liveStream = stream
+        liveActive = true
+        liveCoordinator.startRefinementWorker(scope)
 
-    override suspend fun stopLiveTranscription(): TranscriptionResult = unsupportedLiveResult
+        val pcmChan = Channel<FloatArray>(capacity = DESKTOP_PCM_CHANNEL_CAPACITY)
+        livePcmChannel = pcmChan
+        liveDecoderJob =
+            scope.launch(Dispatchers.Default) {
+                for (chunk in pcmChan) {
+                    liveCoordinator.processSamples(stream, chunk)
+                }
+            }
+        return TranscriptionStartResult.Started
+    }
 
-    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult = transcribe(audioUri, progress = null)
+    /** Non-blocking entry point called from the desktop capture thread with 16 kHz mono floats. */
+    fun acceptLivePcm(samples16kMono: FloatArray) {
+        if (!liveActive || samples16kMono.isEmpty()) return
+        livePcmChannel?.trySend(samples16kMono)
+    }
 
-    override suspend fun transcribeAudioFile(
-        audioUri: String,
-        progress: FileTranscriptionProgress,
-    ): TranscriptionResult = transcribe(audioUri, progress)
+    override suspend fun stopLiveTranscription(): TranscriptionResult {
+        if (!liveActive) return _transcriptionFlow.replayCache.lastOrNull() ?: TranscriptionResult.Cancelled
+        liveActive = false
+        livePcmChannel?.close()
+        liveDecoderJob?.join()
+        livePcmChannel = null
+        liveDecoderJob = null
 
-    private suspend fun transcribe(
-        audioUri: String,
-        progress: FileTranscriptionProgress?,
-    ): TranscriptionResult =
+        liveStream?.let { stream ->
+            liveCoordinator.flushOnStop(stream)
+            stream.release()
+        }
+        liveStream = null
+
+        val drained = withTimeoutOrNull(DESKTOP_REFINEMENT_DRAIN_TIMEOUT_MS) { liveCoordinator.drainRefinementWorker() } != null
+        if (!drained) liveCoordinator.cancelRefinementWorker()
+        vadProvider.reset()
+        accumulator.settleAllPending()
+
+        val text = accumulator.build()
+        val result =
+            if (text.isBlank()) {
+                TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
+            } else {
+                TranscriptionResult.Success(
+                    text = text,
+                    timedTranscript = accumulator.buildTimedTranscript(),
+                    isFinal = true,
+                    isRefining = false,
+                    liveFrame = accumulator.buildLiveFrame(),
+                )
+            }
+        when (result) {
+            is TranscriptionResult.Success -> terminalizer.complete(result)
+            is TranscriptionResult.Error -> terminalizer.fail(result.reason)
+            else -> terminalizer.cancel()
+        }
+        liveCoordinator.advanceStreamTiming()
+        return result
+    }
+
+    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
         fileTranscriptionMutex.withLock {
-            try {
-                if (!offlineRecognizer.ensureInitialized() || !vadProvider.ensureInitialized()) {
-                    return@withLock TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
-                }
-                val transcript = recognizeSpeech(audioUri, ShownProgress(progress))
-                if (transcript.utterances.isEmpty()) {
-                    return@withLock TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
-                }
-                TranscriptionResult
-                    .Success(text = transcript.plainText, timedTranscript = transcript, isFinal = true)
-                    .also { _transcriptionFlow.emit(it) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: UnreadableAudioException) {
-                Napier.e("Could not read the recording", e)
-                TranscriptionResult.Error(TranscriptionFailure.AudioError)
-            } catch (e: Exception) {
-                Napier.e("Desktop file transcription failed", e)
-                TranscriptionResult.Error(TranscriptionFailure.Unknown)
+            transcribeDesktopAudioFile(audioUri, offlineRecognizer, vadProvider, wavDecoder) { result ->
+                _transcriptionFlow.emit(result)
             }
         }
 
-    /** Reads the recording a little at a time, and recognizes each run of speech as soon as it ends. */
-    private suspend fun recognizeSpeech(
-        audioUri: String,
-        progress: FileTranscriptionProgress,
-    ): TimedTranscript {
-        val transcriber =
-            FileSpeechTranscriber(
-                progress = progress,
-                nextSegment = ::nextSegment,
-                recognize = { samples -> offlineRecognizer.transcribe(samples)?.text?.trim() },
-            )
-        try {
-            val audio = wavDecoder.streamMono16kHz(audioUri).catch { throw UnreadableAudioException(it) }
-            val hasSamples =
-                feedFileTranscriptionAudio(audio) { samples ->
-                    vadProvider.acceptWaveform(samples)
-                    transcriber.recognizeFound()
-                }
-            if (!hasSamples) throw UnreadableAudioException(null)
-            vadProvider.flush()
-            transcriber.recognizeFound()
-        } finally {
-            vadProvider.reset()
+    override suspend fun cancelTranscription() {
+        liveActive = false
+        livePcmChannel?.close()
+        liveDecoderJob?.cancel()
+        livePcmChannel = null
+        liveDecoderJob = null
+        liveCoordinator.cancelRefinementWorker()
+        liveCoordinator.clearRefinementBuffer()
+        liveStream?.release()
+        liveStream = null
+        vadProvider.reset()
+        terminalizer.cancel()
+    }
+
+    override fun getSupportedLanguages(): List<String> =
+        if (modelManager.isRefinementModelReady()) {
+            modelManager.refinementModelSpec().languages.ifEmpty { listOf("en-US") }
+        } else {
+            listOf("en-US")
         }
-        return transcriber.transcript
-    }
-
-    private fun nextSegment(): SpokenSegment? {
-        if (vadProvider.isEmpty()) return null
-        val segment = vadProvider.front()
-        return SpokenSegment(segment.start, segment.samples.copyOf()).also { vadProvider.pop() }
-    }
-
-    /** Shows the words as they are recognized, and passes them on to be saved. */
-    private inner class ShownProgress(
-        private val saved: FileTranscriptionProgress?,
-    ) : FileTranscriptionProgress {
-        override val resumeFrom: TimedTranscript? get() = saved?.resumeFrom
-
-        override suspend fun report(transcript: TimedTranscript) {
-            _transcriptionFlow.emit(
-                TranscriptionResult.Success(text = transcript.plainText, timedTranscript = transcript, isRefining = true),
-            )
-            saved?.report(transcript)
-        }
-    }
-
-    private class UnreadableAudioException(
-        cause: Throwable?,
-    ) : Exception(cause)
-
-    override suspend fun cancelTranscription() = Unit
-
-    override fun getSupportedLanguages(): List<String> = listOf("en-US")
 
     override fun setLanguage(languageCode: String) {
-        Napier.d("Desktop Sherpa transcription language set request: $languageCode (only en-US supported)")
+        io.github.aakira.napier.Napier
+            .d("Desktop Sherpa transcription language set request: $languageCode")
     }
 
-    override suspend fun resetTranscription() = Unit
+    override suspend fun resetTranscription() {
+        accumulator.reset()
+        liveCoordinator.resetTiming()
+    }
 
     override fun release() {
+        liveActive = false
+        livePcmChannel?.close()
+        liveCoordinator.cancelRefinementWorker()
+        liveCoordinator.clearRefinementBuffer()
+        liveStream?.release()
+        liveStream = null
         scope.cancel()
+        onlineRecognizer.release()
         offlineRecognizer.release()
         vadProvider.release()
+    }
+
+    companion object {
+        const val SAMPLE_RATE = DESKTOP_SAMPLE_RATE
     }
 }

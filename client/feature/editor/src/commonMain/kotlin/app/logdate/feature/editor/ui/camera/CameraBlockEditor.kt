@@ -28,10 +28,10 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.common.MediaFrame
 import app.logdate.feature.editor.ui.editor.CameraBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
-import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.feature.editor.ui.image.MediaActionsMenu
 import app.logdate.feature.editor.ui.image.PhotoEditingControls
 import app.logdate.shared.model.PhotoPresentation
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.media.spokenMediaWords
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.PlatformIcons
@@ -200,7 +200,7 @@ private fun CapturedMediaContent(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = formatDuration(media.durationMs),
+                                    text = formatPlaybackTime(media.durationMs),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -226,11 +226,6 @@ private fun CapturedMediaContent(
 
 private const val LOADING_RATIO = 3f / 4f
 private const val VIDEO_RATIO = 9f / 16f
-
-/**
- * Formats a duration in milliseconds to a MM:SS string.
- */
-private fun formatDuration(durationMs: Long): String = formatMediaDuration(durationMs, true)
 
 /**
  * Platform-specific camera capture content.

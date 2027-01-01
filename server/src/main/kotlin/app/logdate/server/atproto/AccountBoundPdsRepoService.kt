@@ -4,8 +4,11 @@ import app.logdate.server.database.requireRepoWriteOrigin
 import app.logdate.server.database.toJavaUUID
 import app.logdate.server.logdate.RepoWriteTransaction
 import kotlinx.coroutines.CancellationException
+import studio.hypertext.atproto.pds.ApplyWritesRequest
+import studio.hypertext.atproto.pds.ApplyWritesResponse
 import studio.hypertext.atproto.pds.CreateRecordRequest
 import studio.hypertext.atproto.pds.DeleteRecordRequest
+import studio.hypertext.atproto.pds.DeleteRecordResponse
 import studio.hypertext.atproto.pds.PdsRepoService
 import studio.hypertext.atproto.pds.PutRecordRequest
 import studio.hypertext.atproto.pds.runtime.DefaultPdsRepoService
@@ -31,6 +34,11 @@ internal class AccountBoundPdsRepoService(
     override suspend fun putRecord(request: PutRecordRequest): Result<RepoWriteResult> = owned { delegate.putRecord(request) }
 
     override suspend fun deleteRecord(request: DeleteRecordRequest): Result<Boolean> = owned { delegate.deleteRecord(request) }
+
+    override suspend fun deleteRecordWithCommit(request: DeleteRecordRequest): Result<DeleteRecordResponse> =
+        owned { delegate.deleteRecordWithCommit(request) }
+
+    override suspend fun applyWrites(request: ApplyWritesRequest): Result<ApplyWritesResponse> = owned { delegate.applyWrites(request) }
 
     private suspend fun <T> owned(action: suspend () -> Result<T>): Result<T> =
         try {

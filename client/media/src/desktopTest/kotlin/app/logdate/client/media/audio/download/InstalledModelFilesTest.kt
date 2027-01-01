@@ -1,5 +1,6 @@
 package app.logdate.client.media.audio.download
 
+import app.logdate.client.media.audio.models.CompiledSpeechModelManifestSource
 import app.logdate.client.media.audio.sherpa.DesktopSherpaModelManager
 import java.io.File
 import java.io.IOException
@@ -88,18 +89,16 @@ class InstalledModelFilesTest {
         }
 
     @Test
-    fun desktopTranscriptionNeedsBothWhisperAndSpeechDetectionFiles() =
+    fun desktopTranscriptionNeedsBothParakeetAndSpeechDetectionFiles() =
         withDirectory { root ->
-            val whisper = root.resolve(DesktopSherpaModelManager.WHISPER_MODEL_DIR_NAME).apply { mkdir() }
-            listOf(
-                DesktopSherpaModelManager.WHISPER_ENCODER_NAME,
-                DesktopSherpaModelManager.WHISPER_DECODER_NAME,
-                DesktopSherpaModelManager.WHISPER_TOKENS_NAME,
-            ).forEach { whisper.resolve(it).writeText("model content") }
+            val refinement = checkNotNull(CompiledSpeechModelManifestSource.currentManifest().selectForSlot("refinement", Long.MAX_VALUE))
+            val parakeet = root.resolve(refinement.id).apply { mkdir() }
+            refinement.requiredFiles.forEach { parakeet.resolve(it).writeText("model content") }
             val manager = DesktopSherpaModelManager(root)
-            assertFalse(manager.isWhisperModelReady())
+            assertFalse(manager.isRefinementModelReady())
             root.resolve("silero_vad.onnx").writeText("speech detection model")
-            assertTrue(manager.isWhisperModelReady())
+            val restarted = DesktopSherpaModelManager(root)
+            assertTrue(restarted.isRefinementModelReady())
         }
 
     private fun withDirectory(block: (File) -> Unit) {

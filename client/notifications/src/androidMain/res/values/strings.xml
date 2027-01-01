@@ -6,14 +6,14 @@
     <string name="notification_group_connected_devices">Connected devices</string>
     <string name="notification_group_import_export">Import &amp; export</string>
 
-    <string name="notification_channel_audio_recording_name">Audio recording</string>
+    <string name="notification_channel_audio_recording_name">Audio notes</string>
     <string
     name="notification_channel_audio_recording_description"
   >Shows recording controls while you capture audio.</string>
     <string name="notification_channel_floating_recorder_name">Floating entries</string>
     <string
     name="notification_channel_floating_recorder_description"
-  >Shows a new entry or a running voice recording as a bubble over other apps.</string>
+  >Shows a new entry or a running recording as a bubble over other apps.</string>
     <string name="notification_channel_audio_playback_name">Audio playback</string>
     <string
     name="notification_channel_audio_playback_description"
@@ -51,7 +51,7 @@
     <string
     name="notification_channel_watch_sync_description"
   >Alerts when entries arrive from your watch.</string>
-    <string name="notification_watch_note_audio_title">Voice note from your watch</string>
+    <string name="notification_watch_note_audio_title">Audio note from your watch</string>
     <string name="notification_watch_note_handwriting_title">Handwriting from your watch</string>
     <string name="notification_watch_note_text_title">Note from your watch</string>
     <string name="notification_watch_note_photo_title">Photo from your watch</string>

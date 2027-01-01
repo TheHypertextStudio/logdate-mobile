@@ -3,7 +3,7 @@
     <string name="watch_tile_empty">Nothing recorded yet today</string>
     <plurals name="watch_tile_moments"><item quantity="one">%d moment today</item><item quantity="other">%d moments today</item></plurals>
     <string name="watch_tile_record">Record</string>
-    <string name="watch_tile_voice">Voice note</string>
+    <string name="watch_tile_voice">Audio note</string>
     <string name="watch_tile_photo">Photo</string>
     <string name="watch_tile_video">Video</string>
     <string name="watch_tile_handwriting">Handwritten note</string>

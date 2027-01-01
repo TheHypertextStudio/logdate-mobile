@@ -3,6 +3,7 @@
 package app.logdate.ui.timeline.newstuff
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -63,49 +64,51 @@ fun TimelineTranscriptPreview(
     val excerpt = remember(transcript) { buildTranscriptExcerpt(transcript) } ?: return
     var isExpanded by remember(noteId, transcript) { mutableStateOf(false) }
 
-    ContentSwap(targetState = isExpanded, modifier = modifier.fillMaxWidth(), label = "TimelineTranscript") { expanded ->
-        if (expanded) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 168.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(Spacing.md),
+    Column(modifier) {
+        ContentSwap(targetState = isExpanded, modifier = Modifier.fillMaxWidth(), label = "TimelineTranscript") { expanded ->
+            if (expanded) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = transcript,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 168.dp)
+                                .verticalScroll(rememberScrollState())
+                                .padding(Spacing.md),
+                    ) {
+                        Text(
+                            text = transcript,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
+            } else {
+                Text(
+                    text = excerpt.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-        } else {
+        }
+
+        TextButton(
+            onClick = { isExpanded = !isExpanded },
+            contentPadding = PaddingValues(0.dp),
+        ) {
             Text(
-                text = excerpt.text,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
+                text =
+                    if (isExpanded) {
+                        stringResource(Res.string.hide_transcript)
+                    } else {
+                        stringResource(Res.string.preview_transcript)
+                    },
             )
         }
-    }
-
-    TextButton(
-        onClick = { isExpanded = !isExpanded },
-        contentPadding = PaddingValues(0.dp),
-    ) {
-        Text(
-            text =
-                if (isExpanded) {
-                    stringResource(Res.string.hide_transcript)
-                } else {
-                    stringResource(Res.string.preview_transcript)
-                },
-        )
     }
 }

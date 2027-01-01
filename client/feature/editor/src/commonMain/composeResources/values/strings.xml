@@ -12,8 +12,6 @@
     <string name="adding_selected_video">Adding video…</string>
     <string name="add_an_image_to_your_entry">Add an image to your entry</string>
     <string name="editor_action_add_audio">Add Audio</string>
-    <string name="audio_recording">Audio Recording</string>
-    <string name="audio_waveform">Audio waveform</string>
     <string name="editor_action_add_image">Add Image</string>
     <string name="editor_action_add_text">Add Text</string>
     <string name="editor_action_add_video">Add Video</string>
@@ -36,7 +34,7 @@
     <string name="close">Close</string>
     <string name="close_camera">Close camera</string>
     <string name="continue_anyway">Continue Anyway</string>
-    <string name="convert_to_text">Convert to Text</string>
+    <string name="convert_to_text">Convert to text</string>
     <string name="delete_all_drafts">Delete All Drafts</string>
     <string name="draft_deleted">Draft deleted</string>
     <string name="delete_image">Delete image</string>
@@ -47,10 +45,12 @@
     <string name="error_saving">Error saving</string>
     <string name="expand">Expand</string>
     <string name="finish">Finish</string>
+    <string name="keep_recording">Keep recording</string>
+    <string name="quiet_stop_title">It's quiet here</string>
+    <!-- %1$s is a countdown such as 0:30. -->
+    <string name="quiet_stop_countdown">Saves in %1$s</string>
     <string name="gallery">Gallery</string>
-    <string name="generating_transcription">Generating transcription...</string>
     <string name="grant_permission">Grant Permission</string>
-    <string name="listening">Listening\u2026</string>
     <string name="recorder_bubble_recording">Recording</string>
     <string name="recorder_bubble_paused">Paused</string>
     <string name="recorder_bubble_pause">Pause</string>
@@ -115,14 +115,13 @@
     <string name="take_a_photo">Take a photo</string>
     <string name="take_photo">Take Photo</string>
     <string name="tap_to_enable_camera">Tap to enable camera</string>
-    <string name="tap_to_start_recording">Tap to start recording</string>
     <string name="text_00_00">00:00</string>
     <string name="transcription_improving">Improving transcript</string>
     <string
     name="transcription_improving_description"
   >Text may update while the refinement pass finishes.</string>
     <string name="transcribing_audio">Transcribing audio...</string>
-    <string name="transcription_queued">Transcription queued...</string>
+    <string name="transcription_queued">Transcription queued…</string>
     <string name="transcription_ready">Transcript ready</string>
     <string
     name="transcription_ready_description"
@@ -181,7 +180,7 @@
   >You have unsaved changes that will be lost if you exit now.</string>
     <string name="editor_cd_location_chip">Current location</string>
     <string name="editor_action_add_photo">Add photo</string>
-    <string name="editor_action_add_voice_note">New voice note</string>
+    <string name="editor_action_add_voice_note">New audio note</string>
     <string name="editor_action_finish">Finish</string>
     <string name="editor_action_record_video">Record video</string>
     <string name="editor_placeholder_location">Unknown location</string>
@@ -233,10 +232,7 @@
     <string name="audio_output">Audio output</string>
     <string name="show_transcript">Show transcript</string>
     <string name="hide_transcript">Hide transcript</string>
-    <string name="transcript_status_listening">Listening</string>
-    <string name="resume_recording">Resume Recording</string>
-    <string name="pause">Pause</string>
-    <string name="play">Play</string>
+    <string name="jump_to_live_transcript">Jump to live</string>
     <string name="play_from_this_phrase">Play from this phrase</string>
     <string name="recording_in_progress">Recording in progress</string>
     <string name="recording_recovering">Recovering recording…</string>
@@ -286,4 +282,14 @@
     <string name="media_description_field">Description</string>
     <string name="media_description_help">Read aloud to people who can't see it. It doesn't show on the page.</string>
     <string name="make_sticker">Make a sticker</string>
+    <string name="share_transcript">Share transcript</string>
+    <string name="share_transcript_sheet_title">Share</string>
+    <string name="share_transcript_option">Share transcript</string>
+    <string name="share_transcript_option_description">Send the text to another app</string>
+    <string name="copy_transcript_action">Copy</string>
+    <string name="copy_transcript_copied">Copied</string>
+    <string name="copy_transcript_chooser_action">Copy transcript</string>
+    <string name="print_transcript_action">Print transcript</string>
+    <string name="share_audio_option">Share audio</string>
+    <string name="share_audio_option_description">Send the recording file</string>
 </resources>

@@ -13,7 +13,7 @@
     <string name="search_filter_date_this_month">This month</string>
     <string name="search_filter_date_this_year">This year</string>
     <string name="search_filter_type_notes">Notes</string>
-    <string name="search_filter_type_voice_notes">Voice notes</string>
+    <string name="search_filter_type_voice_notes">Audio notes</string>
     <string name="search_filter_type_journals">Journals</string>
     <string name="search_filter_type_photos">Photos</string>
     <string name="search_filter_type_places">Places</string>

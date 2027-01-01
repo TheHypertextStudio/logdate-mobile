@@ -31,8 +31,11 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import app.logdate.feature.core.settings.navigation.SettingsActivityCategories
+import app.logdate.ui.common.LocalSettingsPaneContext
+import app.logdate.ui.common.SettingsPaneContext
 import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
@@ -58,6 +61,7 @@ class SettingsActivityScene<T : NavKey>(
     private val categories: SettingsActivityCategories,
     private val supportsDualPane: Boolean,
     private val foldableSplitLayout: FoldableSplitLayout,
+    private val isCategoryRoot: Boolean = false,
     private val openFirstCategory: (NavKey) -> Unit = {},
 ) : Scene<T> {
     override val content: @Composable () -> Unit = {
@@ -68,6 +72,7 @@ class SettingsActivityScene<T : NavKey>(
             foldableSplitLayout = foldableSplitLayout,
             categories = { categories.content(selectedSection) },
             detail = page,
+            isDetailCategoryRoot = isCategoryRoot,
             onTwoPanes = {
                 if (detail == null && firstCategory != null) openFirstCategory(firstCategory)
             },
@@ -146,6 +151,7 @@ internal fun SettingsActivityLayout(
     foldableSplitLayout: FoldableSplitLayout,
     categories: @Composable () -> Unit,
     detail: (@Composable () -> Unit)?,
+    isDetailCategoryRoot: Boolean = false,
     onTwoPanes: () -> Unit = {},
 ) {
     val single: @Composable () -> Unit = detail ?: categories
@@ -174,14 +180,14 @@ internal fun SettingsActivityLayout(
                             Surface(Modifier.width(leftWidth).fillMaxHeight().padding(Spacing.lg)) {
                                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
                                     @StaticBranch(StaticBranchReason.LayoutStructure)
-                                    if (categoriesOnLeft) categories() else DetailPane(detail)
+                                    if (categoriesOnLeft) categories() else DetailPane(detail, isDetailCategoryRoot)
                                 }
                             }
                             Spacer(Modifier.width(hingeEnd - leftWidth))
                             Surface(Modifier.width(rightWidth).fillMaxHeight().padding(Spacing.lg)) {
                                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
                                     @StaticBranch(StaticBranchReason.LayoutStructure)
-                                    if (categoriesOnLeft) DetailPane(detail) else categories()
+                                    if (categoriesOnLeft) DetailPane(detail, isDetailCategoryRoot) else categories()
                                 }
                             }
                         }
@@ -227,7 +233,9 @@ internal fun SettingsActivityLayout(
                             Modifier.width((containerWidth * 0.28f).coerceIn(minimumCategories, 360.dp * fontScale)).fillMaxHeight(),
                             shape = MaterialTheme.shapes.extraLarge,
                         ) { categories() }
-                        Surface(Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.extraLarge) { DetailPane(detail) }
+                        Surface(Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.extraLarge) {
+                            DetailPane(detail, isDetailCategoryRoot)
+                        }
                     }
                 } else {
                     single()
@@ -238,6 +246,15 @@ internal fun SettingsActivityLayout(
 }
 
 @Composable
-private fun DetailPane(detail: (@Composable () -> Unit)?) {
-    if (detail != null) detail()
+private fun DetailPane(
+    detail: (@Composable () -> Unit)?,
+    isCategoryRoot: Boolean,
+) {
+    Presence(value = detail) { shown ->
+        CompositionLocalProvider(
+            LocalSettingsPaneContext provides SettingsPaneContext(isDualPane = true, isCategoryRoot = isCategoryRoot),
+        ) {
+            shown()
+        }
+    }
 }

@@ -7,8 +7,12 @@ import app.logdate.client.permissions.EmailVerificationOutcome
 import app.logdate.client.repository.account.LinkedSignInProvider
 import app.logdate.client.repository.account.PasskeyAccountRepository
 import app.logdate.feature.core.settings.account.recovery.AccountRecoveryUiState
+import app.logdate.feature.core.settings.account.recovery.IdentityCustodyActions
+import app.logdate.feature.core.settings.account.recovery.IdentityCustodyController
+import app.logdate.feature.core.settings.account.recovery.IdentityCustodyUiState
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -45,6 +49,8 @@ sealed interface AccountUiState {
         val isSigningOut: Boolean,
         /** What signing out does to a linked watch, so the confirmation can say so. */
         val watch: WatchAtSignOut = WatchAtSignOut.None,
+        /** Gated account key custody actions, shown only when the server advertises support. */
+        val identityCustody: IdentityCustodyUiState = IdentityCustodyUiState.Unavailable,
     ) : AccountUiState
 }
 
@@ -127,15 +133,20 @@ class AccountViewModel(
     private val verifyEmail: suspend () -> EmailVerificationOutcome,
     private val accountRecovery: Flow<AccountRecoveryUiState?> = flowOf(null),
     private val linkedWatch: suspend () -> WatchAtSignOut = { WatchAtSignOut.None },
+    identityCustodyFactory: ((CoroutineScope) -> IdentityCustodyController)? = null,
 ) : ViewModel() {
     private val details = MutableStateFlow(AccountDetails())
     private var loadJob: Job? = null
+    private val identityCustodyController: IdentityCustodyController? = identityCustodyFactory?.invoke(viewModelScope)
 
     private val _emailVerification = MutableStateFlow(EmailVerificationProgress())
     val emailVerification: StateFlow<EmailVerificationProgress> = _emailVerification.asStateFlow()
 
     private val _events = Channel<AccountEvent>(Channel.BUFFERED)
     val events: Flow<AccountEvent> = _events.receiveAsFlow()
+
+    val identityCustodyActions: IdentityCustodyActions =
+        identityCustodyController?.actions() ?: IdentityCustodyActions()
 
     val state: StateFlow<AccountUiState> =
         combine(
@@ -176,12 +187,17 @@ class AccountViewModel(
                 server = ServerRow(name = server.displayName, host = server.host, isLogDateCloud = server.isLogDateCloud),
                 isSigningOut = loaded.isSigningOut,
                 watch = loaded.watch,
+                identityCustody = loaded.identityCustody,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, AccountUiState.Loading)
 
     init {
         refresh()
         viewModelScope.launch { accountRecovery.collect { recovery -> details.update { it.copy(accountRecovery = recovery) } } }
+        identityCustodyController?.let { controller ->
+            controller.start()
+            viewModelScope.launch { controller.state.collect { custody -> details.update { it.copy(identityCustody = custody) } } }
+        }
     }
 
     /**
@@ -301,6 +317,7 @@ class AccountViewModel(
         val isSigningOut: Boolean = false,
         val accountRecovery: AccountRecoveryUiState? = null,
         val watch: WatchAtSignOut = WatchAtSignOut.None,
+        val identityCustody: IdentityCustodyUiState = IdentityCustodyUiState.Unavailable,
     )
 }
 

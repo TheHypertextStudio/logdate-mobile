@@ -4,23 +4,23 @@ package app.logdate.feature.core.settings.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material.icons.filled.Watch
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Timeline
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -104,35 +104,35 @@ internal fun SettingsPersonalSection(
         SettingsNavigationItem(
             title = stringResource(Res.string.memories),
             description = stringResource(Res.string.memories_description),
-            icon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null) },
             onClick = onNavigateToMemories,
             selected = selectedSection.selectionOf(SettingsCategory.Memories),
         )
         SettingsNavigationItem(
             title = stringResource(Res.string.voice_notes_settings),
             description = stringResource(Res.string.voice_notes_settings_description),
-            icon = { Icon(Icons.Default.GraphicEq, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.GraphicEq, contentDescription = null) },
             onClick = onNavigateToVoiceNotes,
             selected = selectedSection.selectionOf(SettingsCategory.VoiceNotes),
         )
         SettingsNavigationItem(
             title = stringResource(Res.string.timeline_settings),
             description = stringResource(Res.string.timeline_settings_description),
-            icon = { Icon(Icons.Default.Timeline, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.Timeline, contentDescription = null) },
             onClick = onNavigateToTimeline,
             selected = selectedSection.selectionOf(SettingsCategory.Timeline),
         )
         SettingsNavigationItem(
             title = stringResource(Res.string.streaks),
             description = stringResource(Res.string.streaks_description),
-            icon = { Icon(Icons.Default.LocalFireDepartment, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null) },
             onClick = onNavigateToStreaks,
             selected = selectedSection.selectionOf(SettingsCategory.Streaks),
         )
         SettingsNavigationItem(
             title = stringResource(Res.string.rewind_settings_overview_title),
             description = stringResource(Res.string.rewind_settings_overview_description),
-            icon = { Icon(Icons.Default.Replay, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.Replay, contentDescription = null) },
             onClick = onNavigateToRewindSettings,
             selected = selectedSection.selectionOf(SettingsCategory.Rewind),
         )
@@ -140,7 +140,7 @@ internal fun SettingsPersonalSection(
             SettingsNavigationItem(
                 title = stringResource(Res.string.events_settings),
                 description = stringResource(Res.string.events_settings_description),
-                icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
                 onClick = onNavigateToEventsSettings,
                 selected = selectedSection.selectionOf(SettingsCategory.Events),
             )
@@ -149,7 +149,7 @@ internal fun SettingsPersonalSection(
             SettingsNavigationItem(
                 title = stringResource(Res.string.people_title),
                 description = stringResource(Res.string.people_overview_description),
-                icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                 onClick = onNavigateToPeopleSettings,
                 selected = selectedSection.selectionOf(SettingsCategory.People),
             )
@@ -157,7 +157,7 @@ internal fun SettingsPersonalSection(
         SettingsNavigationItem(
             title = stringResource(Res.string.library_settings),
             description = stringResource(Res.string.library_settings_description),
-            icon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null) },
             onClick = onNavigateToLibrarySettings,
             selected = selectedSection.selectionOf(SettingsCategory.Library),
         )
@@ -182,7 +182,7 @@ internal fun SettingsPrivacySection(
         SettingsNavigationItem(
             title = stringResource(Res.string.privacy_and_security),
             description = stringResource(Res.string.privacy_security_description),
-            icon = { Icon(Icons.Default.Lock, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
             onClick = onNavigateToPrivacy,
             selected = selectedSection.selectionOf(SettingsCategory.Privacy),
         )
@@ -190,7 +190,7 @@ internal fun SettingsPrivacySection(
             SettingsNavigationItem(
                 title = stringResource(Res.string.account_title),
                 description = stringResource(Res.string.account_settings_description),
-                icon = { Icon(Icons.Default.Cloud, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Cloud, contentDescription = null) },
                 onClick = onNavigateToAccount,
                 selected = selectedSection.selectionOf(SettingsCategory.Account),
             )
@@ -199,7 +199,7 @@ internal fun SettingsPrivacySection(
             SettingsNavigationItem(
                 title = stringResource(Res.string.devices),
                 description = stringResource(Res.string.devices_settings_description),
-                icon = { Icon(Icons.Default.Devices, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Devices, contentDescription = null) },
                 onClick = onNavigateToDevices,
                 selected = selectedSection.selectionOf(SettingsCategory.Devices),
             )
@@ -207,7 +207,7 @@ internal fun SettingsPrivacySection(
         SettingsNavigationItem(
             title = stringResource(Res.string.location_settings),
             description = stringResource(Res.string.location_settings_description),
-            icon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.LocationOn, contentDescription = null) },
             onClick = onNavigateToLocation,
             selected = selectedSection.selectionOf(SettingsCategory.Location),
         )
@@ -215,7 +215,7 @@ internal fun SettingsPrivacySection(
             SettingsNavigationItem(
                 title = stringResource(Res.string.watch_settings),
                 description = stringResource(Res.string.watch_settings_description),
-                icon = { Icon(Icons.Default.Watch, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Watch, contentDescription = null) },
                 onClick = navigateToWatch,
                 selected = selectedSection.selectionOf(SettingsCategory.Watch),
             )
@@ -224,7 +224,7 @@ internal fun SettingsPrivacySection(
             SettingsNavigationItem(
                 title = stringResource(Res.string.notifications_settings),
                 description = stringResource(Res.string.notifications_settings_description),
-                icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Notifications, contentDescription = null) },
                 onClick = navigateToNotifications,
             )
         }
@@ -248,7 +248,7 @@ internal fun SettingsDataSection(
         SettingsNavigationItem(
             title = stringResource(Res.string.sync_and_backup),
             description = stringResource(Res.string.sync_and_backup_description),
-            icon = { Icon(Icons.Default.Sync, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.Sync, contentDescription = null) },
             onClick = onNavigateToSync,
             selected = selectedSection.selectionOf(SettingsCategory.Backup),
         )
@@ -262,14 +262,14 @@ internal fun SettingsDataSection(
         SettingsNavigationItem(
             title = stringResource(Res.string.export_and_import),
             description = stringResource(Res.string.export_and_import_description),
-            icon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.FileDownload, contentDescription = null) },
             onClick = onNavigateToExport,
             selected = selectedSection.selectionOf(SettingsCategory.Export),
         )
         SettingsNavigationItem(
             title = stringResource(Res.string.reset),
             description = stringResource(Res.string.reset_description),
-            icon = { Icon(Icons.Default.RestartAlt, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.RestartAlt, contentDescription = null) },
             onClick = onNavigateToReset,
             selected = selectedSection.selectionOf(SettingsCategory.Reset),
         )
@@ -285,7 +285,7 @@ internal fun SettingsAboutItem(
         SettingsNavigationItem(
             title = stringResource(Res.string.about_logdate),
             description = stringResource(Res.string.about_logdate_description),
-            icon = { Icon(Icons.Default.Info, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.Info, contentDescription = null) },
             onClick = onNavigateToAbout,
             selected = selectedSection.selectionOf(SettingsCategory.About),
         )

@@ -5,6 +5,7 @@ package app.logdate.server.routes
 import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.AuthMetricsRegistry
 import app.logdate.server.auth.RefreshTokenRevocationRepository
+import app.logdate.server.auth.SecurityEventRepository
 import app.logdate.server.auth.TokenService
 import app.logdate.server.auth.hasSupportedSessionIdentity
 import app.logdate.server.devices.DeviceLinkService
@@ -16,6 +17,7 @@ import io.ktor.server.application.call
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 private const val METRIC_AUTH_TOKEN_REFRESH = "auth.token.refresh"
@@ -26,6 +28,7 @@ internal fun Route.registerTokenRefreshRoute(
     refreshTokenRevocationRepository: RefreshTokenRevocationRepository,
     metrics: AuthMetricsRegistry,
     deviceLinkService: DeviceLinkService?,
+    securityEventRepository: SecurityEventRepository? = null,
 ) {
     post("/refresh", AuthSessionDocs.refreshAccessToken) {
         val start = System.currentTimeMillis()
@@ -54,7 +57,16 @@ internal fun Route.registerTokenRefreshRoute(
                     call.respondDeviceRefresh(request.refreshToken, tokenService, accountRepository, deviceLinkService, metrics)
                 return@post
             }
-            val account = Uuid.parseOrNull(accountId)?.let { accountRepository.findById(it) }
+            val accountUuid = Uuid.parseOrNull(accountId)
+            if (isRefreshTokenRevokedBySecurityEvent(accountUuid, request.refreshToken, tokenService, securityEventRepository)) {
+                return@post call.respondApiError(
+                    HttpStatusCode.Unauthorized,
+                    "REFRESH_TOKEN_REVOKED",
+                    "Refresh token has been revoked",
+                    metrics,
+                )
+            }
+            val account = accountUuid?.let { accountRepository.findById(it) }
             if (account == null || !account.hasSupportedSessionIdentity()) {
                 return@post call.respondApiError(
                     HttpStatusCode.Unauthorized,
@@ -73,6 +85,18 @@ internal fun Route.registerTokenRefreshRoute(
             metrics.recordOperation(METRIC_AUTH_TOKEN_REFRESH, System.currentTimeMillis() - start, success)
         }
     }
+}
+
+private suspend fun isRefreshTokenRevokedBySecurityEvent(
+    accountUuid: Uuid?,
+    refreshToken: String,
+    tokenService: TokenService,
+    securityEventRepository: SecurityEventRepository?,
+): Boolean {
+    if (accountUuid == null || securityEventRepository == null) return false
+    val issuedAtSeconds = tokenService.decodeTokenIssuedAtEpochSeconds(refreshToken) ?: return false
+    val revokedBefore = securityEventRepository.getSessionsRevokedBefore(accountUuid) ?: return false
+    return Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore
 }
 
 internal fun Route.registerLogoutRoute(

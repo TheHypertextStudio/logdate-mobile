@@ -34,7 +34,7 @@ class AtprotoConnectionApiClientTest {
                         paths += request.url.encodedPath
                         val body =
                             when {
-                                request.url.encodedPath.endsWith("step-up") ->
+                                request.url.encodedPath.endsWith("step-up") -> {
                                     """
 {
   "decisionId": "$ID",
@@ -49,9 +49,13 @@ class AtprotoConnectionApiClientTest {
   "expiresAt": "2026-10-27T00:05:00Z"
 }
 """
-                                request.url.encodedPath.endsWith("reconnect/start") ->
+                                }
+
+                                request.url.encodedPath.endsWith("reconnect/start") -> {
                                     """{"attemptId":"$ID","authorizationUrl":"https://pds.example/authorize"}"""
-                                request.method.value == "DELETE" ->
+                                }
+
+                                request.method.value == "DELETE" -> {
                                     """
 {
   "receipt": {
@@ -63,7 +67,11 @@ class AtprotoConnectionApiClientTest {
   "current": $SNAPSHOT
 }
 """
-                                else -> SNAPSHOT
+                                }
+
+                                else -> {
+                                    SNAPSHOT
+                                }
                             }
                         respond(body, HttpStatusCode.OK, JSON)
                     },
@@ -195,6 +203,54 @@ class AtprotoConnectionApiClientTest {
                 }
             } finally {
                 parent.close()
+            }
+        }
+
+    @Test
+    fun `first-party staging and self-hosted origins validate their configured rpId`() =
+        runTest {
+            for ((origin, rpId) in listOf(
+                "https://cloud.logdate.app" to "logdate.app",
+                "https://cloud-staging.logdate.app" to "staging.logdate.app",
+                "https://journal.example.org" to "journal.example.org",
+            )) {
+                val parent =
+                    HttpClient(
+                        MockEngine {
+                            respond(
+                                """
+                                {
+                                  "decisionId": "$ID",
+                                  "expectedRevision": 2,
+                                  "authenticationOptions": {
+                                    "challenge": "$ID",
+                                    "rpId": "$rpId",
+                                    "allowCredentials": ["AQ"]
+                                  },
+                                  "expiresAt": "2026-10-27T00:05:00Z"
+                                }
+                                """.trimIndent(),
+                                HttpStatusCode.OK,
+                                JSON,
+                            )
+                        },
+                    )
+                val api = AtprotoConnectionApiClient(parent, origin, expectedRpId = rpId)
+                val mismatchApi = AtprotoConnectionApiClient(parent, origin, expectedRpId = "other.example")
+                try {
+                    assertEquals(
+                        rpId,
+                        api
+                            .beginDisconnect("account-token", 2)
+                            .getOrThrow()
+                            .authenticationOptions.rpId,
+                    )
+                    assertTrue(mismatchApi.beginDisconnect("account-token", 2).isFailure)
+                } finally {
+                    mismatchApi.close()
+                    api.close()
+                    parent.close()
+                }
             }
         }
 

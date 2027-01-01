@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "sherpa-onnx-stt-kroko",
+      "slot": "streaming",
+      "bundledOnAndroid": true,
+      "assetName": "sherpa-onnx-stt-en-kroko.zip",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2",
+      "sha256": "c8676e5ff9ac2a85296e53ee0fd4d5fb1db6770e7a7647166eeafe349ade6834",
+      "minRamBytes": 0,
+      "requiredFiles": ["encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt"],
+      "excludePatterns": [".wav", ".sh", "README.md", ".gitattributes"],
+      "languages": ["en-US"],
+      "runtime": "sherpa-onnx",
+      "architecture": {
+        "type": "online-transducer"
+      }
+    },
+    {
+      "id": "silero-vad",
+      "slot": "vad",
+      "bundledOnAndroid": true,
+      "assetName": "silero-vad.zip",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+      "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+      "minRamBytes": 0,
+      "requiredFiles": ["silero_vad.onnx"],
+      "excludePatterns": [],
+      "languages": [],
+      "runtime": "sherpa-onnx",
+      "architecture": {
+        "type": "silero-vad"
+      }
+    },
+    {
+      "id": "sherpa-onnx-parakeet-tdt-0.6b-v3-int8",
+      "slot": "refinement",
+      "bundledOnAndroid": false,
+      "assetName": null,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+      "sha256": "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d",
+      "minRamBytes": 6442450944,
+      "requiredFiles": ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"],
+      "excludePatterns": [],
+      "languages": [
+        "en-US",
+        "es-ES",
+        "fr-FR",
+        "de-DE",
+        "it-IT",
+        "pt-PT",
+        "nl-NL",
+        "pl-PL",
+        "uk-UA",
+        "ru-RU",
+        "sv-SE",
+        "da-DK",
+        "fi-FI",
+        "no-NO",
+        "cs-CZ",
+        "sk-SK",
+        "hu-HU",
+        "ro-RO",
+        "bg-BG",
+        "hr-HR",
+        "sl-SI",
+        "et-EE",
+        "lv-LV",
+        "lt-LT",
+        "el-GR"
+      ],
+      "runtime": "sherpa-onnx",
+      "architecture": {
+        "type": "nemo-transducer"
+      }
+    },
+    {
+      "id": "sherpa-onnx-parakeet-tdt-110m-en-int8",
+      "slot": "refinement",
+      "bundledOnAndroid": false,
+      "assetName": null,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8.tar.bz2",
+      "sha256": "f628312e9fdf8686374cb01a69425c41732529d540860311f16f37cbc32cfe9b",
+      "minRamBytes": 0,
+      "requiredFiles": ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"],
+      "excludePatterns": [],
+      "languages": ["en-US"],
+      "runtime": "sherpa-onnx",
+      "architecture": {
+        "type": "nemo-transducer"
+      }
+    },
+    {
+      "id": "sherpa-onnx-ced-small",
+      "slot": "tagging",
+      "bundledOnAndroid": false,
+      "assetName": null,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/audio-tagging-models/sherpa-onnx-ced-small-audio-tagging-2024-04-19.tar.bz2",
+      "sha256": null,
+      "minRamBytes": 0,
+      "requiredFiles": ["model.onnx", "class_labels_indices.csv"],
+      "excludePatterns": [],
+      "languages": [],
+      "runtime": "sherpa-onnx",
+      "architecture": {
+        "type": "audio-tagging"
+      }
+    }
+  ]
+}

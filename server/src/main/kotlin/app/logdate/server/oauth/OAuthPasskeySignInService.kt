@@ -75,11 +75,18 @@ class OAuthPasskeySignInService(
         if (hint != null && hintedAccount == null) {
             return OAuthPasskeyPage.UnknownAccount(clientLabel = clientLabel, requestedAccount = displayAccount(hint))
         }
+        if (hintedAccount != null && !hintedAccount.hasPublicIdentity()) {
+            return OAuthPasskeyPage.IdentityNotPublic(
+                clientLabel = clientLabel,
+                accountHandle = hintedAccount.handle,
+            )
+        }
         return OAuthPasskeyPage.SignIn(
             requestUri = prompt.requestUri,
             clientLabel = clientLabel,
             clientAddress = clientAddress(prompt.clientId),
             accountHandle = hintedAccount?.handle,
+            scope = prompt.scope,
         )
     }
 
@@ -148,6 +155,9 @@ class OAuthPasskeySignInService(
                     "$requested. Use the passkey for $requested.",
                 HttpStatusCode.Forbidden,
             )
+        }
+        if (!account.hasPublicIdentity()) {
+            throw OAuthIdentityNotPublicException()
         }
 
         accountRepository.updateLastSignIn(account.id)
@@ -220,6 +230,8 @@ sealed interface OAuthPasskeyPage {
         val clientAddress: String,
         /** The account the app asked for, when it named one that exists here. */
         val accountHandle: String?,
+        /** The canonical scopes granted if the person approves this request. */
+        val scope: String = OAuthScopes.ATPROTO,
     ) : OAuthPasskeyPage
 
     /** The request is unknown, already used, or expired. */
@@ -235,6 +247,12 @@ sealed interface OAuthPasskeyPage {
     data class UnknownAccount(
         val clientLabel: String,
         val requestedAccount: String,
+    ) : OAuthPasskeyPage
+
+    /** The account has not opted into public `did:plc` publication for third-party Atmosphere apps. */
+    data class IdentityNotPublic(
+        val clientLabel: String,
+        val accountHandle: String?,
     ) : OAuthPasskeyPage
 }
 
@@ -292,3 +310,5 @@ private fun displayAccount(hint: String): String {
     val trimmed = hint.trim()
     return if (trimmed.startsWith("did:") || trimmed.startsWith("@")) trimmed else "@$trimmed"
 }
+
+private fun Account.hasPublicIdentity(): Boolean = did != null && publicIdentityDid == did

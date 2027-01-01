@@ -109,13 +109,13 @@ class RewindDetailLoadTest {
         }
 
     @Test
-    fun `panels and waveforms read the Rewind with one query`() =
+    fun `opening a Rewind reads it with one query`() =
         runTest {
             var queries = 0
             val stored = MutableStateFlow<Rewind?>(rewind)
             val counted = stored.onStart { queries++ }
 
-            collect(rewind = counted, waveforms = { rewinds -> rewinds.map { emptyMap() } })
+            collect(rewind = counted)
 
             assertEquals(1, queries)
         }
@@ -216,7 +216,6 @@ class RewindDetailLoadTest {
     private fun TestScope.collect(
         rewind: Flow<Rewind?>,
         panels: List<RewindPanelUiState> = listOf(titlePanel),
-        waveforms: (Flow<Rewind>) -> Flow<Map<String, List<Float>>> = { flowOf(emptyMap()) },
     ): List<RewindDetailUiState> {
         val states = mutableListOf<RewindDetailUiState>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -225,7 +224,6 @@ class RewindDetailLoadTest {
                 responsesFor = { flowOf(Unit) },
                 repliesEnabled = flowOf(true),
                 panelsFor = { _, _, _ -> panels },
-                waveformsFor = waveforms,
                 panelContext = EmptyCoroutineContext,
             ).collect { states += it }
         }

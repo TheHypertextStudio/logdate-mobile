@@ -25,10 +25,10 @@ import app.logdate.feature.editor.ui.common.MediaFrameDefaults
 import app.logdate.feature.editor.ui.common.MediaOverlayCaptionArea
 import app.logdate.feature.editor.ui.common.OverlayCaptionField
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
-import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.feature.editor.ui.image.MediaActionsMenu
 import app.logdate.feature.editor.ui.image.describedAs
 import app.logdate.shared.model.PhotoPresentation
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -197,7 +197,7 @@ private fun VideoPlayerArea(
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.7f),
             ) {
                 Text(
-                    text = formatDuration(duration),
+                    text = formatPlaybackTime(duration),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.inverseOnSurface,
@@ -212,11 +212,6 @@ private val ActionsMenuWidth = 56.dp
 
 /** The room the clip's length takes at the player's bottom end. */
 private val DurationHeight = 32.dp
-
-/**
- * Formats a duration in milliseconds to a MM:SS string.
- */
-private fun formatDuration(durationMs: Long): String = formatMediaDuration(durationMs, false)
 
 /**
  * Width that the host keeps at the player's top end for its own actions, such as an entry block's

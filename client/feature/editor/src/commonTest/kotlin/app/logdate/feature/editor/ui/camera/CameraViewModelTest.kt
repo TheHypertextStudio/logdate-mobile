@@ -39,25 +39,25 @@ class CameraUiStateTest {
     @Test
     fun `formattedDuration formats correctly for seconds`() {
         val state = CameraUiState(recordingDurationMs = 5000L)
-        assertEquals("00:05", state.formattedDuration)
+        assertEquals("0:05", state.formattedDuration)
     }
 
     @Test
     fun `formattedDuration formats correctly for minutes and seconds`() {
         val state = CameraUiState(recordingDurationMs = 65000L)
-        assertEquals("01:05", state.formattedDuration)
+        assertEquals("1:05", state.formattedDuration)
     }
 
     @Test
     fun `formattedDuration formats correctly for zero`() {
         val state = CameraUiState(recordingDurationMs = 0L)
-        assertEquals("00:00", state.formattedDuration)
+        assertEquals("0:00", state.formattedDuration)
     }
 
     @Test
     fun `formattedDuration formats correctly for long recordings`() {
         val state = CameraUiState(recordingDurationMs = 3661000L) // 61 minutes, 1 second
-        assertEquals("61:01", state.formattedDuration)
+        assertEquals("1:01:01", state.formattedDuration)
     }
 
     @Test

@@ -29,7 +29,12 @@ internal val settingsRowScenes =
                 }
                 item {
                     SettingsSection("Shared descriptions", modifier = Modifier.padding(horizontal = Spacing.lg)) {
-                        SimpleSettingsItem("Automatic backup", "Keep your entries available across your devices.", action = {})
+                        SimpleSettingsItem(
+                            "Automatic backup",
+                            "Keep your entries available across your devices.",
+                            onClick = {},
+                            action = {},
+                        )
                         SettingsNavigationItem("Backup details", "Keep your entries available across your devices.", onClick = {})
                         ToggleSettingsItem(
                             "Back up automatically",

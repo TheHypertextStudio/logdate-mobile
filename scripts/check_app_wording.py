@@ -22,7 +22,13 @@ BANNED = [
         re.compile(r"\b(?:a|the|your|my|our|this|personal|memory)\s+logs?\b", re.IGNORECASE),
         'say "memories", "timeline", "journal" or "entries"; LogDate has no "log"',
     ),
+    (
+        re.compile(r"\bvoice\s+(?:note|memo)s?\b", re.IGNORECASE),
+        'say "audio note"; a recording can hold music, rain or a whole room',
+    ),
 ]
+# The watch still says "voice note". It changes together with its waveform.
+VOICE_NOTE_FILES = "app/wear/"
 TEXT = re.compile(r"<(string|item)\b[^>]*>(.*?)</\1>", re.DOTALL)
 
 
@@ -30,6 +36,8 @@ def problems(path: str, source: str) -> list[str]:
     found = []
     for text in TEXT.finditer(source):
         for phrase, advice in BANNED:
+            if "audio note" in advice and path.startswith(VOICE_NOTE_FILES):
+                continue
             match = phrase.search(" ".join(text[2].split()))
             if match:
                 line = source.count("\n", 0, text.start(2)) + 1

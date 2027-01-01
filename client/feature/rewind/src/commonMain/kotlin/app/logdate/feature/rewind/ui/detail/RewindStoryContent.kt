@@ -228,7 +228,6 @@ fun RewindStoryContent(
                     transcript = shown.transcript,
                     dateFormatted = shown.dateFormatted.asString(),
                     recordedAt = shown.timestamp,
-                    cachedAmplitudes = shown.cachedAmplitudes,
                     isPlaying = isPlaying,
                     playbackProgress = if (isPlaying) activePlayback.progress else 0f,
                     onTogglePlayback = onToggleAudioPlayback,

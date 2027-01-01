@@ -60,6 +60,10 @@ interface ServerMove {
     /** The connected server, which the account would move from. */
     fun source(): MoveEndpoint
 
+    /** Whether moving to [destination] preserves the current account's DID or falls back. */
+    fun migrationPlan(destination: CheckedServer): MigrationPlan =
+        MigrationPlan(strategy = ServerMoveStrategy.FALLBACK_NEW_IDENTITY, fallbackReason = "not_evaluated")
+
     suspend fun survey(): MoveSurvey
 
     /** The move under way, if the app was closed during one. */
@@ -112,9 +116,22 @@ class DefaultServerMover(
     private val localDataSurvey: suspend () -> MoveSurvey,
     private val moveStore: ServerMoveStore,
     private val clock: Clock = Clock.System,
+    /**
+     * Optional transport for migrating a portable `did:plc` identity when both servers advertise
+     * AT Protocol identity migration support. Without one, moves check whether the destination
+     * account already carries the source DID and otherwise fall back explicitly.
+     */
+    private val migrateIdentity: (suspend (from: MoveEndpoint, to: MoveEndpoint, did: String) -> Result<Unit>)? = null,
 ) : ServerMove {
     override fun source(): MoveEndpoint =
         MoveEndpoint(configRepository.getCurrentBackendUrl(), configRepository.getCurrentServerDescriptor())
+
+    override fun migrationPlan(destination: CheckedServer): MigrationPlan =
+        planServerMigration(
+            source = source(),
+            destination = MoveEndpoint(destination.origin, destination.descriptor),
+            currentDid = accountRepository.currentAccount.value?.did,
+        )
 
     override suspend fun survey(): MoveSurvey = localDataSurvey()
 
@@ -141,16 +158,80 @@ class DefaultServerMover(
         survey: MoveSurvey,
     ): Result<ServerMoveRecord> {
         val session = account.session() ?: return Result.failure(NotSignedInException())
-        val record =
-            ServerMoveRecord(
-                from = source(),
-                to = MoveEndpoint(destination.origin, destination.descriptor),
-                phase = ServerMoveRecord.Phase.SWITCHING,
-                remoteOnlyMedia = survey.remoteOnlyMedia,
-            )
+        val from = source()
+        val to = MoveEndpoint(destination.origin, destination.descriptor)
+        val plan = planServerMigration(from, to, accountRepository.currentAccount.value?.did)
+        val record = resolveMigrationOutcome(from, to, survey, account, plan)
         vault.write(destination.origin, session)
         moveStore.save(record)
         return switchAndQueue(record)
+    }
+
+    private suspend fun resolveMigrationOutcome(
+        from: MoveEndpoint,
+        to: MoveEndpoint,
+        survey: MoveSurvey,
+        destinationAccount: ServerScopedAccount,
+        plan: MigrationPlan,
+    ): ServerMoveRecord {
+        if (plan.strategy != ServerMoveStrategy.PRESERVE_DID || plan.didToPreserve == null) {
+            return ServerMoveRecord(
+                from = from,
+                to = to,
+                phase = ServerMoveRecord.Phase.SWITCHING,
+                remoteOnlyMedia = survey.remoteOnlyMedia,
+                strategy = ServerMoveStrategy.FALLBACK_NEW_IDENTITY,
+                fallbackReason = plan.fallbackReason,
+            )
+        }
+        val did = plan.didToPreserve
+        val migrator = migrateIdentity
+        val preservedResult =
+            if (migrator != null) {
+                migrator(from, to, did)
+            } else {
+                val destinationDid =
+                    destinationAccount.repository
+                        .getAccountInfo()
+                        .getOrNull()
+                        ?.did
+                if (destinationDid == did) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(IllegalStateException("identity_migration_unavailable"))
+                }
+            }
+        return preservedResult.fold(
+            onSuccess = {
+                Napier.i("Preserving account DID across move from ${from.origin} to ${to.origin}")
+                ServerMoveRecord(
+                    from = from,
+                    to = to,
+                    phase = ServerMoveRecord.Phase.SWITCHING,
+                    remoteOnlyMedia = survey.remoteOnlyMedia,
+                    strategy = ServerMoveStrategy.PRESERVE_DID,
+                    preservedDid = did,
+                )
+            },
+            onFailure = { error ->
+                val reason =
+                    if (migrator == null) {
+                        "identity_migration_unavailable"
+                    } else {
+                        "did_migration_failed"
+                    }
+                Napier.w("Could not preserve account DID across move; falling back to separate identity ($reason)", error)
+                ServerMoveRecord(
+                    from = from,
+                    to = to,
+                    phase = ServerMoveRecord.Phase.SWITCHING,
+                    remoteOnlyMedia = survey.remoteOnlyMedia,
+                    strategy = ServerMoveStrategy.FALLBACK_NEW_IDENTITY,
+                    fellBackFromDidPreservation = true,
+                    fallbackReason = reason,
+                )
+            },
+        )
     }
 
     /**

@@ -1,6 +1,7 @@
 package app.logdate.server.routes
 
 import app.logdate.server.oauth.OAuthPasskeyPage
+import app.logdate.server.oauth.OAuthScopes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -39,6 +40,7 @@ internal suspend fun ApplicationCall.respondAuthorizationPage(page: OAuthPasskey
     val status =
         when (page) {
             is OAuthPasskeyPage.SignIn -> HttpStatusCode.OK
+            is OAuthPasskeyPage.IdentityNotPublic -> HttpStatusCode.Forbidden
             OAuthPasskeyPage.ServerError -> HttpStatusCode.ServiceUnavailable
             else -> HttpStatusCode.BadRequest
         }
@@ -91,7 +93,46 @@ internal fun renderAuthorizationPage(
                         "to the app and sign in with your LogDate handle.",
             )
         }
+
+        is OAuthPasskeyPage.IdentityNotPublic -> {
+            identityNotPublicPage(page, nonce)
+        }
     }
+
+private fun identityNotPublicPage(
+    page: OAuthPasskeyPage.IdentityNotPublic,
+    nonce: String,
+): String {
+    val client = page.clientLabel.escapeHtml()
+    val account = page.accountHandle?.let { "@$it".escapeHtml() }
+    val who = account?.let { "<strong>$it</strong> isn't" } ?: "Your LogDate account isn't"
+    val content =
+        buildList {
+            add("<h1>Set up your identity for other apps</h1>")
+            add(
+                "<p class=\"lead\">$who published as a public Atmosphere identity (<code>did:plc</code>) yet, so " +
+                    "<strong>$client</strong> can't sign you in.</p>",
+            )
+            add("<p>To opt in, open <strong>LogDate Account Settings</strong> and publish your identity for other apps.</p>")
+            add("<ul class=\"scopes\">")
+            add(
+                "<li><strong>Becomes public:</strong> your handle, DID, and public signing key, plus any records you later " +
+                    "allow an app to publish.</li>",
+            )
+            add(
+                "<li><strong>Stays private:</strong> your journal entries, media, and drafts remain encrypted in your Personal " +
+                    "Space.</li>",
+            )
+            add("</ul>")
+        }.joinToString("\n")
+    return document(
+        title = "Set up your identity for other apps",
+        nonce = nonce,
+        content = content,
+        footer = "<p class=\"footnote\">Once your identity is published, go back to $client and try signing in again.</p>",
+        scripts = "",
+    )
+}
 
 private fun signInPage(
     page: OAuthPasskeyPage.SignIn,
@@ -106,30 +147,43 @@ private fun signInPage(
             .takeUnless { page.clientLabel.contains(it) }
             ?.let { " <span class=\"address\">${it.escapeHtml()}</span>" }
             .orEmpty()
-    // No scope opens anything beyond the identity yet: no collection is open to apps and uploads
-    // are refused, so every request gets the same, accurate sentence.
-    val access = "If you continue, this app learns which LogDate account you are. It can't see or change anything in your account."
+    val scopeDescriptions = OAuthScopes.describeForConsent(page.scope)
+    val accessLines =
+        if (scopeDescriptions.isEmpty()) {
+            listOf(
+                "<p>If you continue, this app learns which LogDate account you are. It can't see or change anything in your account.</p>",
+            )
+        } else {
+            buildList {
+                add("<p>If you continue, this app learns which LogDate account you are and gets:</p>")
+                add("<ul class=\"scopes\">")
+                scopeDescriptions.forEach { line -> add("<li>${line.escapeHtml()}</li>") }
+                add("</ul>")
+            }
+        }
     val pageData =
         buildJsonObject {
             put("request_uri", page.requestUri)
             put("client_label", page.clientLabel)
         }.toString().escapeForScript()
     val content =
-        listOf(
-            "<h1>Sign in to $client</h1>",
-            "<p class=\"lead\"><strong>$client</strong>$address wants to confirm your LogDate identity$accountPhrase.</p>",
-            "<p>$access</p>",
-            "<div class=\"actions\">",
-            "<button type=\"button\" id=\"continue\" class=\"primary\">Continue with passkey</button>",
-            "<form method=\"post\" action=\"/oauth/authorize\">",
-            "<input type=\"hidden\" name=\"request_uri\" value=\"${page.requestUri.escapeHtml()}\">",
-            "<input type=\"hidden\" name=\"decision\" value=\"deny\">",
-            "<button type=\"submit\" class=\"text\">Cancel</button>",
-            "</form>",
-            "</div>",
-            "<p id=\"status\" class=\"status\" role=\"status\" aria-live=\"polite\"></p>",
-            "<noscript><p class=\"status\" data-kind=\"error\">Turn on JavaScript in this browser to sign in with a passkey.</p></noscript>",
-        ).joinToString("\n")
+        buildList {
+            add("<h1>Sign in to $client</h1>")
+            add("<p class=\"lead\"><strong>$client</strong>$address wants to confirm your LogDate identity$accountPhrase.</p>")
+            addAll(accessLines)
+            add("<div class=\"actions\">")
+            add("<button type=\"button\" id=\"continue\" class=\"primary\">Continue with passkey</button>")
+            add("<form method=\"post\" action=\"/oauth/authorize\">")
+            add("<input type=\"hidden\" name=\"request_uri\" value=\"${page.requestUri.escapeHtml()}\">")
+            add("<input type=\"hidden\" name=\"decision\" value=\"deny\">")
+            add("<button type=\"submit\" class=\"text\">Cancel</button>")
+            add("</form>")
+            add("</div>")
+            add("<p id=\"status\" class=\"status\" role=\"status\" aria-live=\"polite\"></p>")
+            add(
+                "<noscript><p class=\"status\" data-kind=\"error\">Turn on JavaScript in this browser to sign in with a passkey.</p></noscript>",
+            )
+        }.joinToString("\n")
     val footer = "<p class=\"footnote\">Only continue if you started signing in to $client yourself.</p>"
     val scripts =
         "<script type=\"application/json\" id=\"authorization-request\">$pageData</script>\n" +

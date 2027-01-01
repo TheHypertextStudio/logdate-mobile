@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -22,7 +21,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,8 +33,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.assistants.AssistantCapability
+import app.logdate.ui.common.ExpandableToggleSettingsCard
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsEntityAvatar
+import app.logdate.ui.common.SettingsFactRow
+import app.logdate.ui.common.SettingsHeroCard
+import app.logdate.ui.common.SettingsIconBadge
+import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSubsection
+import app.logdate.ui.common.SettingsSummaryCard
 import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
@@ -67,9 +73,7 @@ import logdate.client.feature.core.generated.resources.assistants_not_used
 import logdate.client.feature.core.generated.resources.assistants_on_this_phone
 import logdate.client.feature.core.generated.resources.assistants_title
 import logdate.client.feature.core.generated.resources.assistants_used
-import logdate.client.ui.generated.resources.common_back
 import org.jetbrains.compose.resources.stringResource
-import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
  * Settings › Assistants. [anytimeAccess] is null when the protected gateway isn't available, so its switch
@@ -91,61 +95,72 @@ fun ConnectedAssistantsContent(
     androidAssistants: Set<AssistantCapability>? = null,
     onOpenAndroidAssistants: () -> Unit = {},
 ) {
-    AssistantPage(navigationIcon = { BackButton(onBack) }) {
-        item(key = "title") {
-            Text(
-                stringResource(Res.string.assistants_title),
-                style = MaterialTheme.typography.headlineLargeEmphasized,
-                modifier = Modifier.headingText(),
-            )
-        }
+    SettingsScaffold(
+        title = stringResource(Res.string.assistants_title),
+        onBack = onBack,
+    ) {
         if (assistants.isEmpty()) {
-            item(key = "hero") { AssistantsHero(onCopyConnectorLink) }
+            item(key = "hero") {
+                AssistantsHero(onCopyConnectorLink, Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding))
+            }
         } else {
-            item(key = "connected") { AssistantSectionLabel(stringResource(Res.string.assistants_connected)) }
-            assistants.forEach { assistant ->
-                item(key = assistant.id) { ConnectedAssistantCard(assistant, onClick = { onOpenAssistant(assistant.id) }) }
+            item(key = "connected") {
+                SettingsSubsection(
+                    title = stringResource(Res.string.assistants_connected),
+                    modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        assistants.forEach { assistant ->
+                            ConnectedAssistantCard(assistant, onClick = { onOpenAssistant(assistant.id) })
+                        }
+                    }
+                }
             }
         }
         androidAssistants?.let { allowed ->
-            item(key = "android-label") { AssistantSectionLabel(stringResource(Res.string.assistants_on_this_phone)) }
-            item(key = "android") { AndroidAssistantsCard(allowed, onOpenAndroidAssistants) }
+            item(key = "android") {
+                SettingsSubsection(
+                    title = stringResource(Res.string.assistants_on_this_phone),
+                    modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                ) {
+                    AndroidAssistantsCard(allowed, onOpenAndroidAssistants)
+                }
+            }
         }
         item(key = "availability") {
-            AssistantsAvailability(deviceName, anytimeAccess, anytimeChanging, anytimeFailure, onAnytimeAccessChange)
+            AssistantsAvailability(
+                deviceName = deviceName,
+                anytimeAccess = anytimeAccess,
+                changing = anytimeChanging,
+                failure = anytimeFailure,
+                onAnytimeAccessChange = onAnytimeAccessChange,
+                modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+            )
         }
         if (assistants.isNotEmpty()) {
-            item(key = "hero") { AssistantsHero(onCopyConnectorLink) }
+            item(key = "hero") {
+                AssistantsHero(onCopyConnectorLink, Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding))
+            }
         }
     }
 }
 
 @Composable
-internal fun BackButton(onBack: () -> Unit) {
-    IconButton(onClick = onBack) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(UiRes.string.common_back))
-    }
-}
-
-@Composable
-private fun AssistantsHero(onCopyConnectorLink: () -> Unit) {
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
-        Column(Modifier.fillMaxWidth().padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text(
-                stringResource(Res.string.assistants_hero_title),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.headingText(),
-            )
-            Text(
-                stringResource(Res.string.assistants_hero_body),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+private fun AssistantsHero(
+    onCopyConnectorLink: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SettingsHeroCard(
+        title = stringResource(Res.string.assistants_hero_title),
+        description = stringResource(Res.string.assistants_hero_body),
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        actions = {
             Button(
                 onClick = onCopyConnectorLink,
                 contentPadding = ButtonDefaults.MediumContentPadding,
-                modifier = Modifier.padding(top = Spacing.sm).heightIn(min = ButtonDefaults.MediumContainerHeight),
+                modifier = Modifier.heightIn(min = ButtonDefaults.MediumContainerHeight),
             ) {
                 Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(ButtonDefaults.MediumIconSize))
                 Text(
@@ -154,13 +169,15 @@ private fun AssistantsHero(onCopyConnectorLink: () -> Unit) {
                     modifier = Modifier.padding(start = ButtonDefaults.MediumIconSpacing),
                 )
             }
+        },
+        content = {
             Text(
                 stringResource(Res.string.assistants_hero_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -175,11 +192,11 @@ private fun ConnectedAssistantCard(
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+            modifier = Modifier.fillMaxWidth().padding(SettingsDefaults.CardPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            AssistantAvatar(assistant.name, 48.dp)
+            SettingsEntityAvatar(label = assistant.name)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(assistant.name, style = MaterialTheme.typography.titleMedium)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -213,16 +230,15 @@ private fun AndroidAssistantsCard(
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+            modifier = Modifier.fillMaxWidth().padding(SettingsDefaults.CardPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            AssistantIconBadge(Icons.Rounded.PhoneAndroid)
+            SettingsIconBadge(icon = Icons.Rounded.PhoneAndroid)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(
                     stringResource(Res.string.android_assistants_title),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.headingText(),
                 )
                 Text(
                     androidAssistantsSummary(allowed),
@@ -246,39 +262,50 @@ private fun AssistantsAvailability(
     changing: Boolean,
     failure: String?,
     onAnytimeAccessChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    ContentSwap(targetState = anytimeAccess, contentKey = { it == null }, label = "AssistantsAvailability") { access ->
+    ContentSwap(
+        targetState = anytimeAccess,
+        modifier = modifier,
+        contentKey = { it == null },
+        label = "AssistantsAvailability",
+    ) { access ->
         if (access == null) {
-            AssistantFact(Icons.Rounded.Laptop, stringResource(Res.string.assistants_device_only, deviceName), Modifier.padding(Spacing.sm))
+            SettingsFactRow(
+                icon = Icons.Rounded.Laptop,
+                text = stringResource(Res.string.assistants_device_only, deviceName),
+                modifier = Modifier.padding(horizontal = Spacing.xs),
+            )
         } else {
             var explained by rememberSaveable { mutableStateOf(false) }
-            AssistantToggleTile(
-                icon = Icons.Rounded.Bedtime,
-                title = stringResource(Res.string.assistants_anytime_title, deviceName),
-                subtitle =
-                    stringResource(if (changing) Res.string.assistants_anytime_updating else Res.string.assistants_anytime_description),
-                checked = access,
-                enabled = !changing,
-                onCheckedChange = onAnytimeAccessChange,
-            ) {
-                Column {
-                    Presence(value = failure?.takeIf { !changing }) { shown ->
-                        Text(
-                            shown,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(top = Spacing.sm),
-                        )
-                    }
-                    TextButton(onClick = { explained = !explained }) { Text(stringResource(Res.string.assistants_anytime_how)) }
-                    Presence(visible = explained) {
-                        Text(
-                            stringResource(Res.string.assistants_anytime_explanation),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = Spacing.sm),
-                        )
-                    }
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
+                ExpandableToggleSettingsCard(
+                    icon = Icons.Rounded.Bedtime,
+                    title = stringResource(Res.string.assistants_anytime_title, deviceName),
+                    subtitle =
+                        stringResource(
+                            if (changing) Res.string.assistants_anytime_updating else Res.string.assistants_anytime_description,
+                        ),
+                    checked = access,
+                    enabled = !changing,
+                    onCheckedChange = onAnytimeAccessChange,
+                )
+                Presence(value = failure?.takeIf { !changing }) { shown ->
+                    Text(
+                        shown,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = Spacing.xs),
+                    )
+                }
+                TextButton(onClick = { explained = !explained }) { Text(stringResource(Res.string.assistants_anytime_how)) }
+                Presence(visible = explained) {
+                    Text(
+                        stringResource(Res.string.assistants_anytime_explanation),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = Spacing.xs),
+                    )
                 }
             }
         }
@@ -303,19 +330,20 @@ fun ConnectedAssistantContent(
     onBack: () -> Unit,
     failure: String? = null,
 ) {
-    AssistantPage(navigationIcon = { BackButton(onBack) }) {
+    SettingsScaffold(
+        title = assistant.name,
+        onBack = onBack,
+        compactHeader = true,
+    ) {
         item(key = "header") {
             Column(
-                Modifier.fillMaxWidth().padding(bottom = Spacing.sm),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                AssistantAvatar(assistant.name, 96.dp)
-                Text(
-                    assistant.name,
-                    style = MaterialTheme.typography.headlineMediumEmphasized,
-                    modifier = Modifier.headingText(),
-                )
+                SettingsEntityAvatar(label = assistant.name, size = SettingsDefaults.HeroAvatarSize)
                 Text(
                     listOfNotNull(
                         stringResource(Res.string.assistant_connected_on, assistant.connectedLabel),
@@ -327,28 +355,54 @@ fun ConnectedAssistantContent(
                 )
             }
         }
-        item(key = "activity-label") { AssistantSectionLabel(stringResource(Res.string.assistant_recent_activity)) }
-        if (activity.isEmpty()) {
-            item(key = "no-activity") {
-                Text(
-                    stringResource(Res.string.assistant_no_activity),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            item(key = "activity") {
-                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                        activity.forEach { entry -> AssistantActivityRow(entry) }
+        item(key = "activity") {
+            SettingsSubsection(
+                title = stringResource(Res.string.assistant_recent_activity),
+                modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+            ) {
+                ContentSwap(targetState = activity.isEmpty(), label = "assistantActivityEmpty") { isEmpty ->
+                    if (isEmpty) {
+                        Text(
+                            stringResource(Res.string.assistant_no_activity),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Spacing.xs),
+                        )
+                    } else {
+                        SettingsSummaryCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                                activity.forEach { entry -> AssistantActivityRow(entry) }
+                            }
+                        }
                     }
                 }
             }
         }
-        item(key = "access-label") { AssistantSectionLabel(stringResource(Res.string.assistant_can_see_and_do)) }
-        assistantAccessTiles(offered, journals, access, enabled = !disconnecting, onAccessChange, showGroupLabels = false)
+        item(key = "access-label") {
+            Text(
+                text = stringResource(Res.string.assistant_can_see_and_do),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier
+                        .headingText()
+                        .padding(horizontal = SettingsDefaults.ContentHorizontalPadding + Spacing.xs),
+            )
+        }
+        assistantAccessTiles(
+            offered = offered,
+            journals = journals,
+            selection = access,
+            enabled = !disconnecting,
+            onSelectionChange = onAccessChange,
+            showGroupLabels = false,
+            itemHorizontalPadding = SettingsDefaults.ContentHorizontalPadding,
+        )
         item(key = "disconnect") {
-            Column(Modifier.padding(top = Spacing.md), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+            Column(
+                Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+            ) {
                 Presence(value = failure?.takeIf { !disconnecting }) { shown ->
                     Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 }
@@ -383,10 +437,10 @@ fun ConnectedAssistantContent(
 @Composable
 private fun AssistantActivityRow(entry: AssistantActivity) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        AssistantIconBadge(
+        SettingsIconBadge(
             icon = entry.capability.icon,
-            container = MaterialTheme.colorScheme.tertiaryContainer,
-            content = MaterialTheme.colorScheme.onTertiaryContainer,
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         )
         Column(Modifier.weight(1f)) {
             Text(entry.description, style = MaterialTheme.typography.bodyLarge)

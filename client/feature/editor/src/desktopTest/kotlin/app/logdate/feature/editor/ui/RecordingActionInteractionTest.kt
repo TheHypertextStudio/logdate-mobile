@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import app.logdate.client.media.audio.asSound
 import app.logdate.feature.editor.ui.audio.ActiveRecordingDisplay
 import app.logdate.ui.theme.LogDateTheme
 import org.jetbrains.skia.Image
@@ -31,7 +32,7 @@ class RecordingActionInteractionTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     ActiveRecordingDisplay(
-                        listOf(.2f, .4f),
+                        listOf(.2f, .4f).asSound(),
                         42.seconds,
                         {},
                         {},

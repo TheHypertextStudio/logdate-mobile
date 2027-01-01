@@ -119,14 +119,6 @@ class AdaptiveSearchResultsTest {
         }
 
     @Test
-    fun `duration is formatted as minutes and seconds`() {
-        assertEquals("0:05", formatDuration(5_000))
-        assertEquals("0:48", formatDuration(48_000))
-        assertEquals("2:10", formatDuration(130_000))
-        assertEquals("61:01", formatDuration(3_661_000))
-    }
-
-    @Test
     fun `photos that do not fit are counted and open the day`() =
         runComposeUiTest {
             val photos = List(40) { result("Lake", SearchContentType.MEDIA_CAPTION, "2025-07-19T15:00:00Z") }

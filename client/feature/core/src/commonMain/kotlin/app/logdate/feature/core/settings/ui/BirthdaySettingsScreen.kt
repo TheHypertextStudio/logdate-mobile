@@ -3,27 +3,18 @@
 
 package app.logdate.feature.core.settings.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cake
-import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.rounded.Cake
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,17 +35,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.feature.core.profile.ui.ProfileViewModel
-import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.DatePickerDialog
+import app.logdate.ui.common.SettingsDefaults
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
@@ -84,10 +73,6 @@ import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
  * Detail screen for birthday personalization.
- *
- * Explains what features the user's birthday powers (timeline origin,
- * birthday celebrations, age-aware personalization) and provides a
- * clean settings item to set or change it via a date picker dialog.
  */
 @Composable
 fun BirthdaySettingsScreen(
@@ -116,91 +101,56 @@ fun BirthdaySettingsContent(
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
 
-    val resolvedBirthday =
-        currentBirthday?.takeIf { it != Instant.DISTANT_PAST }
-
+    val resolvedBirthday = currentBirthday?.takeIf { it != Instant.DISTANT_PAST }
     val hasBirthday = resolvedBirthday != null
-
     val formattedBirthday =
         resolvedBirthday?.let {
             formatDateLocalized(it.toLocalDateTime(TimeZone.UTC).date)
         }
-
     val age by remember(resolvedBirthday) {
         derivedStateOf {
             resolvedBirthday?.let { calculateAge(it) }
         }
     }
-
     val ageMessage = age?.let { formatAgeMessage(it) } ?: ""
+    val edgePadding = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
 
-    FoldableBookLayout(
-        modifier = modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-            ) {
-                BirthdayHero()
-                BirthdayDescription()
-            }
-        },
-        endPane = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.lg),
-            ) {
+    SettingsScaffold(
+        title = stringResource(Res.string.birthday),
+        onBack = onBack,
+        modifier = modifier,
+        secondaryContent = {
+            item {
                 BirthdaySettingSection(
                     formattedBirthday = formattedBirthday,
                     onOpenDatePicker = { showDatePicker = true },
-                )
-                BirthdayAgeMessage(
-                    hasBirthday = hasBirthday,
-                    ageMessage = ageMessage,
+                    modifier = edgePadding,
                 )
             }
-        },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.birthday),
-                onBack = onBack,
-                modifier = modifier,
-            ) {
+            if (hasBirthday) {
                 item {
-                    BirthdayHero()
-                }
-
-                item {
-                    BirthdayDescription()
-                }
-
-                item {
-                    BirthdaySettingSection(
-                        formattedBirthday = formattedBirthday,
-                        onOpenDatePicker = { showDatePicker = true },
+                    BirthdayAgeMessage(
+                        hasBirthday = hasBirthday,
+                        ageMessage = ageMessage,
+                        modifier = edgePadding,
                     )
                 }
-
-                if (hasBirthday) {
-                    item {
-                        BirthdayAgeMessage(
-                            hasBirthday = hasBirthday,
-                            ageMessage = ageMessage,
-                        )
-                    }
-                }
             }
         },
-    )
+    ) {
+        item {
+            BirthdayHero(modifier = edgePadding)
+        }
+        item {
+            Text(
+                text = stringResource(Res.string.birthday_detail_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = edgePadding,
+            )
+        }
+    }
 
-    // Date picker dialog
     if (showDatePicker) {
         val datePickerState =
             rememberDatePickerState(
@@ -234,12 +184,9 @@ fun BirthdaySettingsContent(
 }
 
 @Composable
-private fun BirthdayHero() {
+private fun BirthdayHero(modifier: Modifier = Modifier) {
     Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = Spacing.lg),
+        modifier = modifier.fillMaxWidth().padding(vertical = Spacing.lg),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -258,44 +205,33 @@ private fun BirthdayHero() {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Default.Cake,
+                imageVector = Icons.Rounded.Cake,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(SettingsDefaults.EntityAvatarSize),
             )
         }
     }
 }
 
 @Composable
-private fun BirthdayDescription() {
-    Text(
-        text = stringResource(Res.string.birthday_detail_description),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = Spacing.lg),
-    )
-}
-
-@Composable
 private fun BirthdaySettingSection(
     formattedBirthday: String?,
     onOpenDatePicker: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     SettingsSection(
         title = stringResource(Res.string.your_birthday),
-        modifier = Modifier.padding(horizontal = Spacing.lg),
+        modifier = modifier,
     ) {
-        val birthdayDescription =
-            formattedBirthday
-                ?: stringResource(Res.string.birthday_not_set)
+        val birthdayDescription = formattedBirthday ?: stringResource(Res.string.birthday_not_set)
         SimpleSettingsItem(
             title = stringResource(Res.string.birthday),
             description = birthdayDescription,
             onClick = onOpenDatePicker,
         ) {
             Icon(
-                imageVector = Icons.Default.DateRange,
+                imageVector = Icons.Rounded.DateRange,
                 contentDescription = null,
             )
         }
@@ -306,23 +242,17 @@ private fun BirthdaySettingSection(
 private fun BirthdayAgeMessage(
     hasBirthday: Boolean,
     ageMessage: String,
+    modifier: Modifier = Modifier,
 ) {
-    AnimatedVisibility(
-        visible = hasBirthday && ageMessage.isNotEmpty(),
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
+    Presence(visible = hasBirthday && ageMessage.isNotEmpty()) {
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg),
+            modifier = modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier =
                     Modifier
-                        .size(40.dp)
+                        .size(SettingsDefaults.IconBadgeSize)
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
@@ -335,10 +265,10 @@ private fun BirthdayAgeMessage(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Celebration,
+                    imageVector = Icons.Rounded.Celebration,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(SettingsDefaults.IconSize),
                 )
             }
 
@@ -346,28 +276,19 @@ private fun BirthdayAgeMessage(
 
             Text(
                 text = ageMessage,
-                style =
-                    MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
     }
 }
 
-/**
- * Calculate age in years from a birthday Instant.
- */
 private fun calculateAge(birthday: Instant): Int {
     val now = Clock.System.now()
     val duration = now - birthday
     return floor(duration.inWholeDays / 365.25).toInt()
 }
 
-/**
- * Format an age message based on the age.
- */
 @Composable
 private fun formatAgeMessage(age: Int): String =
     when {

@@ -26,7 +26,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -62,6 +61,7 @@ class AndroidAudioRecordingManager(
     internal val sessionMutex = Mutex()
     internal val recordingStateFlow = MutableStateFlow(false)
     internal val recordingPausedFlow = MutableStateFlow(false)
+    private val quietStopCountdownFlow = MutableStateFlow<Int?>(null)
     internal val audioLevelFlow = MutableStateFlow(0f)
     internal val durationFlow = MutableStateFlow(0L)
     internal val transcriptionFlow = MutableStateFlow<String?>(null)
@@ -74,51 +74,26 @@ class AndroidAudioRecordingManager(
     @Volatile
     internal var recordingTarget: AudioRecordingTarget? = null
 
-    /**
-     * The eventual saved-note UUID for the current recording session, captured
-     * at [startRecording] time. Refined transcription emissions are written to
-     * the repository under this id so the polished transcript persists across
-     * the editor view-model lifecycle and shows up in the saved note later.
-     */
     @Volatile
     internal var sessionTargetNoteId: Uuid? = null
 
     @Volatile
     internal var sessionDraftId: Uuid? = null
 
-    /**
-     * File the service reported when it ended the session on its own (notification action,
-     * recorder failure). Handed back by the next [stopRecording] so the editor still gets
-     * the recording it was making.
-     */
+    /** File the service reported when it ended the session on its own, handed back by the next [stopRecording]. */
     @Volatile
     internal var externallyRecordedPath: String? = null
 
-    /**
-     * True while [startSessionLocked] is waiting on the service. A stop requested in that
-     * window (the editor closing mid-start) must queue behind the start instead of being
-     * dropped, or the recorder it is about to confirm would run with nobody to stop it.
-     */
+    /** True while [startSessionLocked] is waiting on the service so an overlapping stop queues behind it. */
     internal val recordingStartingFlow = MutableStateFlow(false)
 
     @Volatile
     internal var sessionGeneration = 0L
 
-    /**
-     * The in-flight (or most recently finished) call to [startLiveTranscription]. Recording
-     * is confirmed to the caller as soon as the platform recorder is running; transcription
-     * setup -- a second, separate microphone acquisition -- runs alongside it instead of
-     * serially after it, since the app treats transcription as best-effort and recording
-     * must not wait on it. [stopSessionLocked] and [pauseRecording] join this job first so
-     * they never race a still-initializing transcription session.
-     */
+    /** In-flight [startLiveTranscription] call so stop/pause join it before tearing down transcription. */
     internal var transcriptionStartJob: Job? = null
 
-    /**
-     * The previous session's live-transcription teardown, which can outlast [stopRecording]
-     * while the speech model is still loading. The next session's [startLiveTranscription]
-     * joins it so two live sessions never overlap on the shared transcription service.
-     */
+    /** Previous session's teardown, joined by the next session's start so two live sessions never overlap. */
     internal var transcriptionFinishJob: Job? = null
     internal var transcriptionSessionInitialized = false
     internal var serviceStateJob: Job? = null
@@ -140,7 +115,6 @@ class AndroidAudioRecordingManager(
     internal var transcriptionWarmUpJob: Job? = null
     internal val transcriptWriter = RecordingTranscriptWriter(transcriptionRepository)
     internal var activeTranscription: ActiveTranscriptionSession = ActiveTranscriptionSession()
-
     internal var quietSaveForSession = false
 
     override val currentRecordingDraftId: Uuid?
@@ -167,6 +141,10 @@ class AndroidAudioRecordingManager(
         get() = recordingPausedFlow.value
 
     override fun getRecordingPausedFlow(): StateFlow<Boolean> = recordingPausedFlow.asStateFlow()
+
+    override fun getQuietStopCountdownFlow(): StateFlow<Int?> = quietStopCountdownFlow.asStateFlow()
+
+    override fun keepRecordingInQuiet(): Boolean = serviceController.keepRecordingInQuiet()
 
     override fun getRecordingStateFlow(): StateFlow<Boolean> = recordingStateFlow.asStateFlow()
 
@@ -218,8 +196,7 @@ class AndroidAudioRecordingManager(
             serviceController.configureQuietSave(quietSaveForSession)
             val serviceMark = TimeSource.Monotonic.markNow()
             val started = serviceController.start(target.path, audioRouteRepository.requestedInputDeviceIds.first())
-            // Capture the transcript ownership snapshot concurrently with service startup so Room
-            // never delays opening the microphone.
+            // Capture the transcript ownership snapshot concurrently with service startup so Room never delays the mic.
             if (started && targetNoteId != null) {
                 activeTranscription =
                     ActiveTranscriptionSession(
@@ -229,7 +206,7 @@ class AndroidAudioRecordingManager(
                         inputHealth = transcriptionInputRouter.health,
                     )
             }
-            confirmed = started && awaitServiceStarted() != null
+            confirmed = started && awaitRecordingServiceStarted(serviceController, startTimeout) != null
             serviceMs = serviceMark.elapsedNow().inWholeMilliseconds
         } catch (e: TimeoutCancellationException) {
             Napier.e("Timed out preparing recording session", e)
@@ -283,41 +260,9 @@ class AndroidAudioRecordingManager(
         }
     }
 
-    /**
-     * Waits for the service to report that the recorder is running. Returns null when the
-     * service reports an error or never connects within [startTimeout], which covers a
-     * foreground start the platform refused and a recorder that failed to prepare.
-     */
-    private suspend fun awaitServiceStarted(): RecordingServiceState? {
-        val state =
-            withTimeoutOrNull(startTimeout) {
-                serviceController.serviceState
-                    .filterNotNull()
-                    .first { it.isRecording || it.failureMessage != null }
-            }
-        return when {
-            state == null -> {
-                Napier.e("Recording service did not confirm a start within $startTimeout")
-                null
-            }
-
-            !state.isRecording -> {
-                Napier.e("Recording service failed to start: ${state.failureMessage}")
-                null
-            }
-
-            else -> {
-                state
-            }
-        }
-    }
-
     private fun observeService() {
         serviceStateJob?.cancel()
-        serviceStateJob =
-            scope.launch {
-                serviceController.serviceState.collect { state -> onServiceState(state) }
-            }
+        serviceStateJob = scope.launch { serviceController.serviceState.collect { state -> onServiceState(state) } }
         routeSyncJob?.cancel()
         val generation = sessionGeneration
         routeSyncJob =
@@ -336,6 +281,7 @@ class AndroidAudioRecordingManager(
         if (state?.isRecording == true && state.routedInputDeviceId != null) updateTranscriptionInput(state.routedInputDeviceId)
         if (state == null) {
             recordingPausedFlow.value = false
+            quietStopCountdownFlow.value = null
             if (recordingStateFlow.value) {
                 Napier.w("Recording service went away mid-session")
                 recordingStateFlow.value = false
@@ -343,36 +289,40 @@ class AndroidAudioRecordingManager(
             return
         }
         recordingPausedFlow.value = state.isRecording && state.isPaused
+        quietStopCountdownFlow.value = state.quietStopInSeconds.takeIf { state.isRecording && !state.isPaused }
         audioLevelFlow.value = state.audioLevel
-        durationFlow.value = state.durationSeconds.toLong() * 1000
-        if (state.isRecording && (state.durationSeconds - lastCheckpointSeconds >= 30 || state.isPaused != lastCheckpointPaused)) {
-            lastCheckpointSeconds = state.durationSeconds
-            lastCheckpointPaused = state.isPaused
-            val generation = sessionGeneration
-            scope.launch {
-                sessionMutex.withLock {
-                    if (generation == sessionGeneration && recordingStateFlow.value) {
-                        try {
-                            recordingTarget?.path?.let { draftSession?.checkpoint(it) }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Napier.e("Recording checkpoint failed; retaining the original audio", e)
-                            requestStopRecording()
-                        }
-                    }
-                }
-            }
-        }
+        durationFlow.value = state.durationSeconds.toLong() * MILLIS_PER_SECOND_LONG
+        maybeCheckpoint(state)
         if (!state.isRecording && recordingStateFlow.value) {
-            // The service ended the session on its own (notification action or recorder
-            // failure). Keep the file it produced for the editor's stop call.
             Napier.d("Recording service stopped on its own; file=${state.recordedFilePath} error=${state.failureMessage}")
             externallyRecordedPath = state.recordedFilePath
             serviceEnded = true
             quietSaveTriggered = state.quietSaveTriggered
             recordingStateFlow.value = false
             if (state.quietSaveTriggered || quietSaveForSession) requestStopRecording()
+        }
+    }
+
+    private fun maybeCheckpoint(state: RecordingServiceState) {
+        val checkpointDue = state.durationSeconds - lastCheckpointSeconds >= RECORDING_CHECKPOINT_INTERVAL_SECONDS
+        val pauseChanged = state.isPaused != lastCheckpointPaused
+        if (!state.isRecording || (!checkpointDue && !pauseChanged)) return
+        lastCheckpointSeconds = state.durationSeconds
+        lastCheckpointPaused = state.isPaused
+        val generation = sessionGeneration
+        scope.launch {
+            sessionMutex.withLock {
+                if (generation == sessionGeneration && recordingStateFlow.value) {
+                    try {
+                        recordingTarget?.path?.let { draftSession?.checkpoint(it) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Napier.e("Recording checkpoint failed; retaining the original audio", e)
+                        requestStopRecording()
+                    }
+                }
+            }
         }
     }
 
@@ -393,8 +343,6 @@ class AndroidAudioRecordingManager(
             sessionMutex.withLock {
                 if (!recordingStateFlow.value) return@withLock false
                 try {
-                    // Same ordering guard as stop: don't ask a still-initializing
-                    // transcription session to stop before it has finished starting.
                     transcriptionStartJob?.join()
                     val paused = serviceController.pause()
                     if (paused) transcriptionService?.stopLiveTranscription()
@@ -412,25 +360,14 @@ class AndroidAudioRecordingManager(
                 if (!recordingStateFlow.value) return@withLock false
                 try {
                     val resumed = serviceController.resume()
-                    if (resumed) {
-                        applyRecordingInputRoute(
-                            audioRouteRepository,
-                            serviceController,
-                            audioRouteRepository.requestedInputDeviceIds.first(),
-                        )
-                    }
+                    val requestedInput = audioRouteRepository.requestedInputDeviceIds.first()
+                    if (resumed) applyRecordingInputRoute(audioRouteRepository, serviceController, requestedInput)
                     val service = transcriptionService
                     if (resumed && service != null && service.supportsLiveTranscription) {
-                        updateTranscriptionInput(
-                            serviceController.serviceState.value?.routedInputDeviceId
-                                ?: audioRouteRepository.requestedInputDeviceIds.first(),
-                        )
+                        val activeInput = serviceController.serviceState.value?.routedInputDeviceId ?: requestedInput
+                        updateTranscriptionInput(activeInput)
                         applyLiveStart(activeTranscription, service.startLiveTranscription())
-                        updateTranscriptionInput(
-                            serviceController.serviceState.value?.routedInputDeviceId
-                                ?: audioRouteRepository.requestedInputDeviceIds.first(),
-                            verifyActiveInput = true,
-                        )
+                        updateTranscriptionInput(activeInput, verifyActiveInput = true)
                     }
                     resumed
                 } catch (e: Exception) {
@@ -448,6 +385,9 @@ class AndroidAudioRecordingManager(
 
     override fun getAudioLevelFlow(): Flow<Float> = audioLevelFlow
 
+    override val currentPitch: HeardPitch?
+        get() = transcriptionService?.currentPitch
+
     override fun getRecordingDurationFlow(): Flow<Duration> = recordingDurationFlow
 
     override fun getTranscriptionFlow(): Flow<String?> = transcriptionFlow
@@ -455,11 +395,6 @@ class AndroidAudioRecordingManager(
     override fun getStructuredTranscriptionFlow(): Flow<TranscriptionResult> = structuredTranscriptionFlow.filterNotNull()
 
     override fun requestStopRecording() {
-        // Caller is in a context with no usable coroutine scope (typically
-        // ViewModel.onCleared after viewModelScope has died). Run the stop on
-        // the singleton's own scope so the foreground service is released and
-        // the Whisper refinement coroutine — already launched on the long-lived
-        // transcription service scope — keeps running to completion.
         if (!recordingStateFlow.value && !recordingStartingFlow.value && externallyRecordedPath == null && !serviceEnded) return
         val requestedSession = sessionGeneration
         scope.launch {
@@ -477,11 +412,6 @@ class AndroidAudioRecordingManager(
         }
     }
 
-    /**
-     * Ends any session in flight and drops per-session work. The manager stays usable
-     * afterwards: it is an application-scoped singleton shared by every editor, and so is
-     * the transcription service it was handed, so neither is torn down here.
-     */
     override fun release() {
         val pendingWrite = synchronized(transcriptPersistenceLock) { transcriptPersistenceJobs.remove(sessionTargetNoteId) }
         pendingWrite?.cancel()
@@ -489,46 +419,7 @@ class AndroidAudioRecordingManager(
     }
 
     internal companion object {
-        /**
-         * How long a stop waits for the live transcript's final result before handing the
-         * recording back. A loaded model answers well within it; a model still loading after
-         * a cold start can take tens of seconds, and the finish then continues in the
-         * background and is still persisted under the note.
-         */
         val TRANSCRIPTION_HANDOFF_TIMEOUT: Duration = 1.5.seconds
-
-        /**
-         * Upper bound on the wait for the foreground service to confirm the recorder is
-         * running. Preparing MediaRecorder takes well under a second; the bound only has to
-         * catch a service that never connects.
-         */
         val DEFAULT_START_TIMEOUT: Duration = 10.seconds
     }
-}
-
-private suspend fun prepareRecordingTarget(
-    audioStorage: AudioStorage,
-    onTargetReady: suspend (String) -> Boolean,
-): AudioRecordingTarget? {
-    val target =
-        try {
-            audioStorage.createRecordingTarget()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Napier.e("Could not create a recording target", error)
-            return null
-        }
-    val accepted =
-        try {
-            onTargetReady(target.path)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Napier.e("Could not persist the recording target", error)
-            false
-        }
-    if (accepted) return target
-    Napier.w("Recording was not started because its draft target could not be saved")
-    return null
 }

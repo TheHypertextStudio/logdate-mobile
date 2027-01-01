@@ -169,9 +169,14 @@ class WatchCompanionVisualAcceptanceTest {
                 val actionable =
                     scene != WatchCompanionAcceptanceScene.DIAGNOSTICS && scene != WatchCompanionAcceptanceScene.REMOVED_WITH_UNSENT
                 val terminalMatcher = if (actionable) hasText(terminal) and hasClickAction() else hasText(terminal)
-                onNode(
-                    hasScrollAction() and hasAnyAncestor(hasTestTag("companion_visual_detail")),
-                ).performScrollToNode(terminalMatcher)
+                val scrollables =
+                    onAllNodes(hasScrollAction() and hasAnyAncestor(hasTestTag("companion_visual_detail")))
+                val scrollCount = scrollables.fetchSemanticsNodes().size
+                val scrolled =
+                    (0 until scrollCount).any { index ->
+                        runCatching { scrollables[index].performScrollToNode(terminalMatcher) }.isSuccess
+                    }
+                assertTrue(scrolled, "Could not find '$terminal' in any scrollable container for $scene/$variant")
                 onNode(terminalMatcher).assertIsDisplayed()
                 if (actionable) onNode(terminalMatcher).assertHasClickAction()
                 val target = onNode(terminalMatcher).fetchSemanticsNode().boundsInRoot

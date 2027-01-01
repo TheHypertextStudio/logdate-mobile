@@ -91,12 +91,12 @@ abstract class LogDateAppFunctions :
         }
 
     /**
-     * Opens LogDate to a new voice note or written entry for the person to record or write
+     * Opens LogDate to a new audio note or written entry for the person to record or write
      * themselves. The entry starts empty, and nothing is saved until the person saves it. Use it when
      * the person asks to record, note or journal something. Fails with a message to pass on when the
      * person hasn't allowed it.
      *
-     * @param voice True to start recording a voice note; false to open a new written entry.
+     * @param voice True to start recording an audio note; false to open a new written entry.
      * @return The way to open LogDate to the new entry.
      */
     @Suppress("unused") // Kept: Android calls AppFunctions through the generated @AppFunctionDeclaration registry
@@ -146,7 +146,7 @@ private val AssistantSourceKind.assistantLabel: String
     get() =
         when (this) {
             AssistantSourceKind.TEXT -> "entry"
-            AssistantSourceKind.TRANSCRIPT -> "voice note"
+            AssistantSourceKind.TRANSCRIPT -> "audio note"
             AssistantSourceKind.JOURNAL -> "journal"
             AssistantSourceKind.PLACE -> "place"
             AssistantSourceKind.PERSON -> "person"
@@ -158,7 +158,7 @@ private val AssistantSourceKind.assistantLabel: String
 data class AssistantFinding(
     /** The stable id of the entry, journal, place or person. */
     val id: String,
-    /** What it is: "entry", "voice note", "journal", "place" or "person". */
+    /** What it is: "entry", "audio note", "journal", "place" or "person". */
     val kind: String,
     /** Its text on one line, shortened when long. */
     val text: String,

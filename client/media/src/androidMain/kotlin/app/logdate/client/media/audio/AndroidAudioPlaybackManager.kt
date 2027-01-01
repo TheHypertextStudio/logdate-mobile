@@ -377,8 +377,6 @@ class AndroidAudioPlaybackManager(
                 context.startService(Intent(context, AudioPlaybackService::class.java))
             }
 
-        private val artworkGenerator = AudioNotificationArtworkGenerator()
-
         fun buildMediaMetadata(
             metadata: AudioPlaybackMetadata?,
             untitledTitle: String,
@@ -396,15 +394,6 @@ class AndroidAudioPlaybackManager(
             val journalNames = metadata?.journalNames.orEmpty()
             if (journalNames.isNotEmpty()) {
                 builder.setArtist(journalNames.joinToString(", "))
-            }
-
-            // Generate palette-based artwork from daylight colors
-            val bg = metadata?.immersiveBackground
-            val start = metadata?.gradientStart
-            val end = metadata?.gradientEnd
-            if (bg != null && start != null && end != null) {
-                val artworkBytes = artworkGenerator.generate(bg, start, end)
-                builder.setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
             }
 
             return builder.build()

@@ -1,8 +1,12 @@
 package app.logdate.server.openapi
 
+import app.logdate.server.openapi.schemadocs.AtProtoMigrationSchemaDocs
 import app.logdate.server.openapi.schemadocs.AtProtoSchemaDocs
 import app.logdate.server.openapi.schemadocs.AuthSchemaDocs
+import app.logdate.server.openapi.schemadocs.BlueskyMigrationSchemaDocs
 import app.logdate.server.openapi.schemadocs.CloudSchemaDocs
+import app.logdate.server.openapi.schemadocs.ComAtprotoSpaceSchemaDocs
+import app.logdate.server.openapi.schemadocs.ConnectedAppsSchemaDocs
 import app.logdate.server.openapi.schemadocs.DeviceSchemaDocs
 import app.logdate.server.openapi.schemadocs.DiagnosticSchemaDocs
 import app.logdate.server.openapi.schemadocs.LocationHistorySchemaDocs
@@ -37,7 +41,11 @@ internal object SchemaDocumentation {
             SyncSchemaDocs.docs +
             CloudSchemaDocs.docs +
             AtProtoSchemaDocs.docs +
+            AtProtoMigrationSchemaDocs.docs +
+            BlueskyMigrationSchemaDocs.docs +
             SpaceSchemaDocs.docs +
+            ComAtprotoSpaceSchemaDocs.docs +
+            ConnectedAppsSchemaDocs.docs +
             SpaceMigrationSchemaDocs.docs
 }
 

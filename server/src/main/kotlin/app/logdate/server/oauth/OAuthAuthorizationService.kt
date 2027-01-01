@@ -1,6 +1,5 @@
 package app.logdate.server.oauth
 
-import app.logdate.server.crypto.sha256
 import io.github.aakira.napier.Napier
 import studio.hypertext.atproto.pds.AuthorizationCodeTokenRequest
 import studio.hypertext.atproto.pds.AuthorizationDecisionRequest
@@ -12,7 +11,6 @@ import studio.hypertext.atproto.pds.PushedAuthorizationRequest
 import studio.hypertext.atproto.pds.PushedAuthorizationResponse
 import studio.hypertext.atproto.pds.RefreshTokenGrantRequest
 import java.security.SecureRandom
-import java.util.Base64
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -35,8 +33,22 @@ class OAuthAuthorizationService(
     private val secureRandom: SecureRandom = SecureRandom(),
     private val trustedClientIds: Set<String> = emptySet(),
     private val usedCodeChallenges: OAuthReplayStore = InMemoryOAuthReplayStore(clock),
+    private val permissionSetResolver: OAuthPermissionSetResolver = OAuthPermissionSetResolver.bundled(),
 ) : PdsOAuthService,
     OAuthGrantRevoker {
+    private val refreshTokenService =
+        OAuthRefreshTokenService(
+            clientMetadataResolver = clientMetadataResolver,
+            dpopVerifier = dpopVerifier,
+            accessTokenService = accessTokenService,
+            nonceService = nonceService,
+            authorizationServerIssuer = authorizationServerIssuer,
+            runtimeStateRepository = runtimeStateRepository,
+            clock = clock,
+            secureRandom = secureRandom,
+            refreshTokenLifetime = ::refreshTokenLifetime,
+        )
+
     /**
      * Validates and stores a pushed authorization request.
      */
@@ -91,14 +103,14 @@ class OAuthAuthorizationService(
         if (!usedCodeChallenges.firstUse("pkce:${codeChallenge.trim()}", CODE_CHALLENGE_MEMORY)) {
             throw OAuthInvalidRequestException("code_challenge has already been used; generate a new PKCE verifier")
         }
-        val requestUri = "urn:ietf:params:oauth:request_uri:${randomToken()}"
+        val requestUri = "urn:ietf:params:oauth:request_uri:${randomOAuthToken(secureRandom)}"
         runtimeStateRepository.saveAuthorizationRequest(
             StoredAuthorizationRequest(
                 requestUri = requestUri,
                 clientId = clientId,
                 clientName = clientMetadata.client_name ?: clientId,
                 redirectUri = redirectUri,
-                scope = OAuthScopes.granted(requestedScopes).joinToString(" "),
+                scope = OAuthScopes.granted(requestedScopes, permissionSetResolver).joinToString(" "),
                 state = state?.trim()?.takeIf(String::isNotEmpty),
                 loginHint = loginHint?.trim()?.takeIf(String::isNotEmpty),
                 codeChallenge = codeChallenge.trim(),
@@ -106,6 +118,7 @@ class OAuthAuthorizationService(
                 clientAuthKeyId = authenticatedClient.clientKeyId,
                 clientAuthKeyThumbprint = authenticatedClient.clientKeyThumbprint,
                 expiresAt = clock.now() + REQUEST_URI_TTL,
+                clientLogoUri = clientMetadata.logo_uri,
             ),
         )
         purgeExpiredStateIfDue()
@@ -149,10 +162,10 @@ class OAuthAuthorizationService(
         }
         if (!approved) return deniedRedirect(stored)
 
-        val code = randomToken()
+        val code = randomOAuthToken(secureRandom)
         runtimeStateRepository.saveAuthorizationCode(
             StoredAuthorizationCode(
-                code = storageKey(code),
+                code = oauthStorageKey(code),
                 clientId = stored.clientId,
                 redirectUri = stored.redirectUri,
                 subjectDid = subjectDid,
@@ -164,6 +177,8 @@ class OAuthAuthorizationService(
                 clientAuthKeyThumbprint = stored.clientAuthKeyThumbprint,
                 expiresAt = clock.now() + AUTHORIZATION_CODE_TTL,
                 grantedAt = clock.now(),
+                clientName = stored.clientName,
+                clientLogoUri = stored.clientLogoUri,
             ),
         )
         return appendQuery(
@@ -214,7 +229,7 @@ class OAuthAuthorizationService(
     ): OAuthTokenResponse {
         val stored =
             runtimeStateRepository
-                .takeAuthorizationCode(storageKey(code))
+                .takeAuthorizationCode(oauthStorageKey(code))
                 ?.takeIf { clock.now() < it.expiresAt }
                 ?: throw OAuthInvalidGrantException("Authorization code is invalid or expired")
         if (stored.clientId != clientId || stored.redirectUri != redirectUri) {
@@ -255,11 +270,11 @@ class OAuthAuthorizationService(
                 scope = stored.scope,
                 keyThumbprint = proof.keyThumbprint,
             )
-        val refreshToken = randomToken()
+        val refreshToken = randomOAuthToken(secureRandom)
         val saved =
             runtimeStateRepository.saveGrantedRefreshToken(
                 StoredRefreshToken(
-                    token = storageKey(refreshToken),
+                    token = oauthStorageKey(refreshToken),
                     clientId = stored.clientId,
                     subjectDid = stored.subjectDid,
                     scope = stored.scope,
@@ -268,6 +283,8 @@ class OAuthAuthorizationService(
                     clientAuthKeyThumbprint = stored.clientAuthKeyThumbprint,
                     expiresAt = clock.now() + refreshTokenLifetime(stored.clientId),
                     grantedAt = stored.grantedAt,
+                    clientName = stored.clientName,
+                    clientLogoUri = stored.clientLogoUri,
                 ),
             )
         if (!saved) throw OAuthInvalidGrantException("The account revoked this grant")
@@ -291,57 +308,15 @@ class OAuthAuthorizationService(
         clientAssertion: String? = null,
         dpopProof: String,
         htu: String,
-    ): OAuthTokenResponse {
-        val stored =
-            runtimeStateRepository
-                .findRefreshToken(storageKey(refreshToken))
-                ?.takeIf { it.revokedAt == null && clock.now() < it.expiresAt }
-                ?: throw OAuthInvalidGrantException("Refresh token is invalid or expired")
-        if (stored.clientId != clientId) {
-            throw OAuthInvalidGrantException("Refresh token does not belong to this client")
-        }
-        val authenticatedClient =
-            clientMetadataResolver
-                .authenticateClient(
-                    clientId = clientId,
-                    clientAssertionType = clientAssertionType,
-                    clientAssertion = clientAssertion,
-                    authorizationServerIssuer = authorizationServerIssuer,
-                ).getOrElse { throw it }
-        authenticatedClient.requireBinding(
-            keyId = stored.clientAuthKeyId,
-            keyThumbprint = stored.clientAuthKeyThumbprint,
+    ): OAuthTokenResponse =
+        refreshTokenService.exchangeRefreshToken(
+            refreshToken = refreshToken,
+            clientId = clientId,
+            clientAssertionType = clientAssertionType,
+            clientAssertion = clientAssertion,
+            dpopProof = dpopProof,
+            htu = htu,
         )
-
-        val proof =
-            dpopVerifier
-                .verify(
-                    proof = dpopProof,
-                    method = "POST",
-                    htu = htu,
-                    nonceChallenge = nonceService.challenge(),
-                ).getOrElse { throw it }
-        if (proof.keyThumbprint != stored.dpopKeyThumbprint) {
-            throw OAuthInvalidGrantException("Refresh token DPoP key did not match the original grant")
-        }
-
-        val issued =
-            accessTokenService.issueAccessToken(
-                subjectDid = stored.subjectDid,
-                clientId = stored.clientId,
-                scope = stored.scope,
-                keyThumbprint = stored.dpopKeyThumbprint,
-            )
-        val rotatedRefreshToken = rotate(refreshToken, stored)
-        return OAuthTokenResponse(
-            access_token = issued.token,
-            token_type = "DPoP",
-            expires_in = issued.expiresInSeconds,
-            refresh_token = rotatedRefreshToken,
-            sub = stored.subjectDid,
-            scope = stored.scope,
-        )
-    }
 
     /**
      * Revokes [refreshToken]. Repeated revocations are treated as success.
@@ -354,36 +329,14 @@ class OAuthAuthorizationService(
         dpopProof: String,
         htu: String,
     ) {
-        val stored = runtimeStateRepository.findRefreshToken(storageKey(refreshToken)) ?: return
-        if (stored.clientId != clientId) {
-            throw OAuthInvalidGrantException("Refresh token does not belong to this client")
-        }
-        val authenticatedClient =
-            clientMetadataResolver
-                .authenticateClient(
-                    clientId = clientId,
-                    clientAssertionType = clientAssertionType,
-                    clientAssertion = clientAssertion,
-                    authorizationServerIssuer = authorizationServerIssuer,
-                ).getOrElse { throw it }
-        authenticatedClient.requireBinding(
-            keyId = stored.clientAuthKeyId,
-            keyThumbprint = stored.clientAuthKeyThumbprint,
+        refreshTokenService.revokeRefreshToken(
+            refreshToken = refreshToken,
+            clientId = clientId,
+            clientAssertionType = clientAssertionType,
+            clientAssertion = clientAssertion,
+            dpopProof = dpopProof,
+            htu = htu,
         )
-
-        val proof =
-            dpopVerifier
-                .verify(
-                    proof = dpopProof,
-                    method = "POST",
-                    htu = htu,
-                    nonceChallenge = nonceService.challenge(),
-                ).getOrElse { throw it }
-        if (proof.keyThumbprint != stored.dpopKeyThumbprint) {
-            throw OAuthInvalidGrantException("Refresh token DPoP key did not match the original grant")
-        }
-
-        runtimeStateRepository.revokeRefreshToken(storageKey(refreshToken), clock.now())
     }
 
     /**
@@ -462,14 +415,6 @@ class OAuthAuthorizationService(
             )
         }
 
-    private fun pkceChallenge(codeVerifier: String): String {
-        if (codeVerifier.isBlank()) {
-            throw OAuthInvalidGrantException("code_verifier is required")
-        }
-        val digest = sha256(codeVerifier)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(digest)
-    }
-
     /**
      * Revokes every refresh token issued for [subjectDid], so no app can keep acting for the
      * account once its access tokens expire. Returns how many were revoked.
@@ -481,28 +426,21 @@ class OAuthAuthorizationService(
     }
 
     /**
-     * Replaces [refreshToken] with a new one and returns it. The read of [stored] may be stale: another
-     * refresh or a revocation can land after it, so the rotation re-checks everything and replaces the
-     * token in one transaction. The caller only returns tokens when this succeeds.
+     * Lists active third-party Atmosphere app grants for [subjectDid], grouped by client ID.
      */
-    private suspend fun rotate(
-        refreshToken: String,
-        stored: StoredRefreshToken,
-    ): String {
-        val rotatedRefreshToken = randomToken()
-        val rotated =
-            runtimeStateRepository.rotateRefreshToken(
-                oldToken = storageKey(refreshToken),
-                replacement =
-                    stored.copy(
-                        token = storageKey(rotatedRefreshToken),
-                        expiresAt = clock.now() + refreshTokenLifetime(stored.clientId),
-                        revokedAt = null,
-                    ),
-                now = clock.now(),
-            )
-        if (!rotated) throw OAuthInvalidGrantException("Refresh token is invalid or expired")
-        return rotatedRefreshToken
+    suspend fun listActiveGrantsForSubject(subjectDid: String): List<ActiveOAuthGrantSummary> =
+        runtimeStateRepository.listActiveGrantsForSubject(subjectDid, clock.now())
+
+    /**
+     * Revokes every active refresh token and unredeemed code for [clientId] on [subjectDid].
+     */
+    suspend fun revokeClientForSubject(
+        subjectDid: String,
+        clientId: String,
+    ): Int {
+        val revoked = runtimeStateRepository.revokeClientForSubject(subjectDid, clientId, clock.now())
+        Napier.i("Revoked $revoked OAuth refresh tokens for client $clientId")
+        return revoked
     }
 
     /**
@@ -527,23 +465,6 @@ class OAuthAuthorizationService(
     private fun refreshTokenLifetime(clientId: String) =
         if (clientId in trustedClientIds) TRUSTED_REFRESH_TOKEN_TTL else UNTRUSTED_REFRESH_TOKEN_TTL
 
-    /**
-     * The key a code or refresh token is stored under: its SHA-256, base64url-encoded. The value
-     * itself is only ever given to the client, so a copy of the database holds nothing that can be
-     * redeemed.
-     */
-    private fun storageKey(secret: String): String =
-        Base64
-            .getUrlEncoder()
-            .withoutPadding()
-            .encodeToString(sha256(secret))
-
-    private fun randomToken(): String {
-        val bytes = ByteArray(TOKEN_BYTES)
-        secureRandom.nextBytes(bytes)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
-    }
-
     private val nextPurgeAt = AtomicReference(Instant.DISTANT_PAST)
 
     private companion object {
@@ -553,72 +474,5 @@ class OAuthAuthorizationService(
         private val TRUSTED_REFRESH_TOKEN_TTL = 30.days
         private val UNTRUSTED_REFRESH_TOKEN_TTL = 14.days
         private val CODE_CHALLENGE_MEMORY = 1.hours
-        private const val TOKEN_BYTES = 32
     }
 }
-
-private fun AuthenticatedOAuthClient.requireBinding(
-    keyId: String?,
-    keyThumbprint: String?,
-) {
-    if (clientKeyId != keyId || clientKeyThumbprint != keyThumbprint) {
-        throw OAuthInvalidGrantException("Client authentication did not match the original grant")
-    }
-}
-
-private suspend fun OAuthRuntimeStateRepository.requireValidRequest(
-    requestUri: String,
-    clock: Clock,
-): StoredAuthorizationRequest {
-    val stored = findAuthorizationRequest(requestUri) ?: throw OAuthInvalidRequestException("request_uri is invalid or expired")
-    if (clock.now() >= stored.expiresAt) {
-        deleteAuthorizationRequest(requestUri)
-        throw OAuthInvalidRequestException("request_uri is invalid or expired")
-    }
-    return stored
-}
-
-/**
- * Removes [requestUri] so it can be decided once. Two decisions racing for the same request
- * cannot both succeed: only the one that actually removed it continues.
- */
-private suspend fun OAuthRuntimeStateRepository.claimAuthorizationRequest(requestUri: String) {
-    if (!deleteAuthorizationRequest(requestUri)) {
-        throw OAuthInvalidRequestException("request_uri is invalid or expired")
-    }
-}
-
-/**
- * Revokes the OAuth grants an account has given to apps. Removing a passkey and deleting the
- * account call it, so apps lose access when the account's own sign-in changes.
- */
-fun interface OAuthGrantRevoker {
-    suspend fun revokeAllForSubject(subjectDid: String): Int
-}
-
-/**
- * Returns `true` when an authorization request's [loginHint] names the account with
- * [subjectDid] and [subjectHandle], or when there is no hint.
- */
-internal fun loginHintMatches(
-    loginHint: String?,
-    subjectDid: String,
-    subjectHandle: String,
-): Boolean {
-    val hint = loginHint?.trim()?.removePrefix("@")?.lowercase() ?: return true
-    return hint == subjectHandle.lowercase() || hint == subjectDid.lowercase()
-}
-
-private fun appendQuery(
-    redirectUri: String,
-    parameters: Map<String, String>,
-): String {
-    val separator = if ('?' in redirectUri) '&' else '?'
-    return buildString {
-        append(redirectUri)
-        append(separator)
-        append(parameters.entries.joinToString("&") { (key, value) -> "${key.urlEncode()}=${value.urlEncode()}" })
-    }
-}
-
-private fun String.urlEncode(): String = java.net.URLEncoder.encode(this, Charsets.UTF_8.name())

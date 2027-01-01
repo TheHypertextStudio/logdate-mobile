@@ -53,14 +53,14 @@ class WatchNoteArrivalNotificationTest {
     fun `a watch note notification stays on the phone and opens the editor`() {
         AndroidWatchNoteNotificationPoster(context).post(
             noteId,
-            WatchNoteArrivalContent(title = "Voice note from your watch", body = "Tap to open it in the editor"),
+            WatchNoteArrivalContent(title = "Audio note from your watch", body = "Tap to open it in the editor"),
         )
 
         val posted = postedNotification()
         assertEquals(LogDateNotificationChannelKey.WATCH_SYNC.id, posted.channelId)
         assertTrue(posted.flags and Notification.FLAG_LOCAL_ONLY != 0, "The watch must not be alerted about its own note")
         assertEquals(NotificationResources.drawable.ic_notification_watch, posted.smallIcon.resId)
-        assertEquals("Voice note from your watch", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("Audio note from your watch", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertNotNull(posted.contentIntent, "Tapping the notification opens the note in the editor")
     }
 

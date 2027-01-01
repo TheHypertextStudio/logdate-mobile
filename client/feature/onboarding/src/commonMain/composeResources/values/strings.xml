@@ -16,11 +16,11 @@
     <string name="onboarding_plan_basic_title">Basic</string>
     <string
     name="onboarding_plan_basic_description"
-  >Max 10 GB of text, photos, videos, and voice notes. Photos and videos will be compressed in high quality (1080p).</string>
+  >Max 10 GB of text, photos, videos, and audio notes. Photos and videos will be compressed in high quality (1080p).</string>
     <string name="onboarding_plan_premium_title">Premium Plan</string>
     <string
     name="onboarding_plan_premium_description"
-  >Includes up to 2 TB of storage for text, photo, video, and voice notes.\nPhotos and videos will be stored in original quality.</string>
+  >Includes up to 2 TB of storage for text, photo, video, and audio notes.\nPhotos and videos will be stored in original quality.</string>
     <string name="continue_with_memories_count">Continue with %1$d memories</string>
     <string name="continue_without_importing_memories">Continue without importing</string>
     <string name="continue_without_cloud_sync">Continue without cloud sync</string>
@@ -167,7 +167,7 @@
     <string name="onboarding_recommendations_card_recall_title">Remember your past</string>
     <string
     name="onboarding_recommendations_card_recall_description"
-  >See photos, notes, and voice notes from this day in past years.</string>
+  >See photos, notes, and audio notes from this day in past years.</string>
     <string name="onboarding_recommendations_keep_on">Keep suggestions on</string>
     <string name="onboarding_recommendations_turn_off">Turn off</string>
     <string
@@ -229,7 +229,7 @@
     <string name="onboarding_overview_card_log_title">Add to your timeline</string>
     <string
     name="onboarding_overview_card_log_description"
-  >Write, add photos or record a voice memo. Everything is private to you by default.</string>
+  >Write, add photos or record an audio note. Everything is private to you by default.</string>
     <string name="onboarding_overview_card_journals_title">Make journals for your memories</string>
     <string
     name="onboarding_overview_card_journals_description"
@@ -316,12 +316,12 @@
     <string name="onboarding_opening_overview_title">One page\nfor each day.</string>
     <string
     name="onboarding_opening_overview_description"
-  >Save photos, notes, and voice notes together so you can revisit any day.</string>
+  >Save photos, notes, and audio notes together so you can revisit any day.</string>
     <string name="onboarding_opening_continue">Add your first memory</string>
     <string name="onboarding_opening_back">Back</string>
     <string
     name="onboarding_scene_description"
-  >An example of a few days: photos, notes, a voice note and a drawing spread out, with today's date on today's.</string>
+  >An example of a few days: photos, notes, an audio note and a drawing spread out, with today's date on today's.</string>
     <string name="onboarding_scene_today">Today</string>
     <string name="onboarding_scene_thought">Coffee with Maya.\nTwo hours flew by.</string>
     <string name="onboarding_scene_note_nana">Nana turned 80.</string>

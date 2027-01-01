@@ -13,9 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Feedback
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.feature.core.settings.ui.DiagnosticsPreviewDialog
 import app.logdate.ui.common.ModalBottomSheet
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
@@ -138,11 +140,11 @@ fun FeedbackSheetContent(
             )
         }
         SettingsSection(title = stringResource(Res.string.feedback_included_title)) {
-            SimpleSettingsItem(
+            SettingsFactRow(
+                icon = Icons.Rounded.PhoneAndroid,
                 title = stringResource(Res.string.feedback_app_details_title),
-                description = state.details.summaryLine(),
-                leadingContent = { Icon(Icons.Outlined.PhoneAndroid, contentDescription = null) },
-                action = {},
+                text = state.details.summaryLine(),
+                modifier = Modifier.padding(SettingsDefaults.CardPadding),
             )
             Presence(visible = state.canAttachDiagnostics) {
                 ToggleSettingsItem(
@@ -158,7 +160,7 @@ fun FeedbackSheetContent(
                     title = stringResource(Res.string.feedback_diagnostics_preview),
                     description = stringResource(Res.string.feedback_diagnostics_preview_description),
                     leadingContent = {
-                        Icon(Icons.Outlined.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Rounded.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     },
                     onClick = { showPreview = true },
                     enabled = state.diagnosticsPreview != null && !state.sending,

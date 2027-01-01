@@ -53,9 +53,12 @@ object ComposeVisibilityContract {
         val offset: Int = 0,
     )
 
-    /** Calls whose content lambda receives the animated target state; branching on it there is the point. */
+    /**
+     * Calls whose content lambda receives the animated target state; branching on it there is the point. The last two
+     * are the canvas editor's: a surface that grows from a toolbar into a panel, and screens around the same slides.
+     */
     private val animatedContentHosts =
-        setOf("AnimatedContent", "Crossfade", "ContentSwap")
+        setOf("AnimatedContent", "Crossfade", "ContentSwap", "ControlSurface", "ScreensAroundSlides")
 
     private val presenceScopes = setOf("let", "also", "run", "apply", "takeIf", "takeUnless")
 

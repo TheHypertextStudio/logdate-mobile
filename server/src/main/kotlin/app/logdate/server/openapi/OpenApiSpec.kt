@@ -114,7 +114,11 @@ private fun OpenApiPluginConfig.securitySchemes() {
                 authorizationCode {
                     authorizationUrl = "/oauth/authorize"
                     tokenUrl = "/oauth/token"
-                    scopes = mapOf("atproto" to "Read and write the person's AT Protocol repository on this server")
+                    scopes =
+                        mapOf(
+                            "atproto" to "Confirm the signed-in account's AT Protocol identity (DID and handle)",
+                            "transition:generic" to "Access collections open to third-party apps (none open yet) and Bluesky preferences",
+                        )
                 }
             }
         }

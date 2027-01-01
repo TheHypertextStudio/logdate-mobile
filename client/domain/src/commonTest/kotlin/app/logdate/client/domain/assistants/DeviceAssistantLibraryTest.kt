@@ -48,7 +48,7 @@ class DeviceAssistantLibraryTest {
         }
 
     @Test
-    fun `entries and voice notes come only from shared journals`() =
+    fun `entries and audio notes come only from shared journals`() =
         runTest {
             val access = entries(AssistantContentScope(setOf(travel.id)))
             val found = library.search(access, "canal", 10)

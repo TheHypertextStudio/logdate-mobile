@@ -6,6 +6,7 @@ import app.logdate.server.auth.Account
 import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.AuthMetricsRegistry
 import app.logdate.server.auth.TokenService
+import app.logdate.server.beta.AccountBetaAccessService
 import app.logdate.server.bluesky.connection.AtprotoConnectionFailure
 import app.logdate.server.bluesky.connection.AtprotoConnectionService
 import app.logdate.server.bluesky.connection.AtprotoReconnectService
@@ -44,8 +45,10 @@ internal fun Route.atprotoConnectionRoutes(
     service: AtprotoConnectionService,
     metrics: AuthMetricsRegistry,
     reconnect: AtprotoReconnectService? = null,
+    betaAccess: AccountBetaAccessService? = null,
+    externalPdsEnabled: Boolean = true,
 ) {
-    val context = ConnectionRouteContext(accounts, tokens, metrics)
+    val context = ConnectionRouteContext(accounts, tokens, metrics, betaAccess, externalPdsEnabled)
     route("/auth/atproto/connection") {
         if (reconnect != null) {
             post("/reconnect/start", AtprotoConnectionDocs.reconnectStart) {
@@ -90,6 +93,8 @@ private class ConnectionRouteContext(
     val accounts: AccountRepository,
     val tokens: TokenService,
     val metrics: AuthMetricsRegistry,
+    val betaAccess: AccountBetaAccessService? = null,
+    val externalPdsEnabled: Boolean = true,
 ) {
     private val limiter = InMemoryAuthRateLimiter()
 
@@ -100,6 +105,11 @@ private class ConnectionRouteContext(
     ) {
         try {
             val account = resolveAuthenticatedAccount(call, accounts, tokens, metrics) ?: return
+            if (betaAccess != null && !betaAccess.isExternalPdsAllowed(account.id, externalPdsEnabled)) {
+                val failure = ConnectionFailureKind.INELIGIBLE
+                call.respondApiError(failure.status(), failure.code, failure.description, metrics)
+                return
+            }
             if (!limiter.allow("atproto:$operation:${account.id}", SIGNIN_RATE_LIMIT)) {
                 call.response.header(HttpHeaders.RetryAfter, SIGNIN_RATE_LIMIT.windowSeconds.toString())
                 call.respondApiError(HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many connection requests", metrics)

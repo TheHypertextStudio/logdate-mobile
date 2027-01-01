@@ -67,7 +67,7 @@ private suspend fun ApplicationCall.forwardServiceRequest(
         return respond(HttpStatusCode.NotFound, PdsErrorResponse("MethodNotFound", "This method is unavailable."))
     }
     val principal = authenticate() ?: return
-    if (method in LOCAL_PREFERENCES || !principal.mayUseServiceMethod(method)) {
+    if (method in LOCAL_PREFERENCES || !principal.mayUseServiceMethod(method, reference)) {
         return respond(HttpStatusCode.Forbidden, PdsErrorResponse("Forbidden", "This method is outside the session grant."))
     }
     val result =

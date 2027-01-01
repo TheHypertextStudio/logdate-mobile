@@ -64,6 +64,7 @@ abstract interface studio.hypertext.atproto.repo/RepoEngine : studio.hypertext.a
     abstract suspend fun import(studio.hypertext.atproto.repo/RepoExport): kotlin/Result<studio.hypertext.atproto.repo/RepoHead> // studio.hypertext.atproto.repo/RepoEngine.import|import(studio.hypertext.atproto.repo.RepoExport){}[0]
     abstract suspend fun listCommits(studio.hypertext.atproto.identity/AtprotoDid, kotlin/Int = ...): kotlin/Result<kotlin.collections/List<studio.hypertext.atproto.repo/SignedRepoCommit>> // studio.hypertext.atproto.repo/RepoEngine.listCommits|listCommits(studio.hypertext.atproto.identity.AtprotoDid;kotlin.Int){}[0]
     abstract suspend fun loadHead(studio.hypertext.atproto.identity/AtprotoDid): kotlin/Result<studio.hypertext.atproto.repo/RepoHead?> // studio.hypertext.atproto.repo/RepoEngine.loadHead|loadHead(studio.hypertext.atproto.identity.AtprotoDid){}[0]
+    open suspend fun applyWrites(studio.hypertext.atproto.identity/AtprotoDid, kotlin.collections/List<studio.hypertext.atproto.repo/RepoWriteOp>, kotlin/String? = ...): kotlin/Result<studio.hypertext.atproto.repo/RepoApplyWritesResult> // studio.hypertext.atproto.repo/RepoEngine.applyWrites|applyWrites(studio.hypertext.atproto.identity.AtprotoDid;kotlin.collections.List<studio.hypertext.atproto.repo.RepoWriteOp>;kotlin.String?){}[0]
 
     final object Companion { // studio.hypertext.atproto.repo/RepoEngine.Companion|null[0]
         final const val DEFAULT_COMMIT_LIMIT // studio.hypertext.atproto.repo/RepoEngine.Companion.DEFAULT_COMMIT_LIMIT|{}DEFAULT_COMMIT_LIMIT[0]
@@ -94,6 +95,117 @@ sealed interface studio.hypertext.atproto.repo/RepoEvent : studio.hypertext.atpr
 }
 
 sealed interface studio.hypertext.atproto.repo/RepoStreamMessage // studio.hypertext.atproto.repo/RepoStreamMessage|null[0]
+
+sealed interface studio.hypertext.atproto.repo/RepoWriteOp { // studio.hypertext.atproto.repo/RepoWriteOp|null[0]
+    abstract val collection // studio.hypertext.atproto.repo/RepoWriteOp.collection|{}collection[0]
+        abstract fun <get-collection>(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.repo/RepoWriteOp.collection.<get-collection>|<get-collection>(){}[0]
+
+    final class Create : studio.hypertext.atproto.repo/RepoWriteOp { // studio.hypertext.atproto.repo/RepoWriteOp.Create|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/Nsid, kotlinx.serialization.json/JsonObject, studio.hypertext.atproto.syntax/RecordKey? = ..., studio.hypertext.atproto.repo/RepoValidationStatus = ...) // studio.hypertext.atproto.repo/RepoWriteOp.Create.<init>|<init>(studio.hypertext.atproto.syntax.Nsid;kotlinx.serialization.json.JsonObject;studio.hypertext.atproto.syntax.RecordKey?;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+
+        final val collection // studio.hypertext.atproto.repo/RepoWriteOp.Create.collection|{}collection[0]
+            final fun <get-collection>(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.repo/RepoWriteOp.Create.collection.<get-collection>|<get-collection>(){}[0]
+        final val recordKey // studio.hypertext.atproto.repo/RepoWriteOp.Create.recordKey|{}recordKey[0]
+            final fun <get-recordKey>(): studio.hypertext.atproto.syntax/RecordKey? // studio.hypertext.atproto.repo/RepoWriteOp.Create.recordKey.<get-recordKey>|<get-recordKey>(){}[0]
+        final val validationStatus // studio.hypertext.atproto.repo/RepoWriteOp.Create.validationStatus|{}validationStatus[0]
+            final fun <get-validationStatus>(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.repo/RepoWriteOp.Create.validationStatus.<get-validationStatus>|<get-validationStatus>(){}[0]
+        final val value // studio.hypertext.atproto.repo/RepoWriteOp.Create.value|{}value[0]
+            final fun <get-value>(): kotlinx.serialization.json/JsonObject // studio.hypertext.atproto.repo/RepoWriteOp.Create.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.repo/RepoWriteOp.Create.component1|component1(){}[0]
+        final fun component2(): kotlinx.serialization.json/JsonObject // studio.hypertext.atproto.repo/RepoWriteOp.Create.component2|component2(){}[0]
+        final fun component3(): studio.hypertext.atproto.syntax/RecordKey? // studio.hypertext.atproto.repo/RepoWriteOp.Create.component3|component3(){}[0]
+        final fun component4(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.repo/RepoWriteOp.Create.component4|component4(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/Nsid = ..., kotlinx.serialization.json/JsonObject = ..., studio.hypertext.atproto.syntax/RecordKey? = ..., studio.hypertext.atproto.repo/RepoValidationStatus = ...): studio.hypertext.atproto.repo/RepoWriteOp.Create // studio.hypertext.atproto.repo/RepoWriteOp.Create.copy|copy(studio.hypertext.atproto.syntax.Nsid;kotlinx.serialization.json.JsonObject;studio.hypertext.atproto.syntax.RecordKey?;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoWriteOp.Create.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoWriteOp.Create.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOp.Create.toString|toString(){}[0]
+    }
+
+    final class Delete : studio.hypertext.atproto.repo/RepoWriteOp { // studio.hypertext.atproto.repo/RepoWriteOp.Delete|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/Nsid, studio.hypertext.atproto.syntax/RecordKey) // studio.hypertext.atproto.repo/RepoWriteOp.Delete.<init>|<init>(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey){}[0]
+
+        final val collection // studio.hypertext.atproto.repo/RepoWriteOp.Delete.collection|{}collection[0]
+            final fun <get-collection>(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.repo/RepoWriteOp.Delete.collection.<get-collection>|<get-collection>(){}[0]
+        final val recordKey // studio.hypertext.atproto.repo/RepoWriteOp.Delete.recordKey|{}recordKey[0]
+            final fun <get-recordKey>(): studio.hypertext.atproto.syntax/RecordKey // studio.hypertext.atproto.repo/RepoWriteOp.Delete.recordKey.<get-recordKey>|<get-recordKey>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.repo/RepoWriteOp.Delete.component1|component1(){}[0]
+        final fun component2(): studio.hypertext.atproto.syntax/RecordKey // studio.hypertext.atproto.repo/RepoWriteOp.Delete.component2|component2(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/Nsid = ..., studio.hypertext.atproto.syntax/RecordKey = ...): studio.hypertext.atproto.repo/RepoWriteOp.Delete // studio.hypertext.atproto.repo/RepoWriteOp.Delete.copy|copy(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoWriteOp.Delete.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoWriteOp.Delete.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOp.Delete.toString|toString(){}[0]
+    }
+
+    final class Update : studio.hypertext.atproto.repo/RepoWriteOp { // studio.hypertext.atproto.repo/RepoWriteOp.Update|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/Nsid, studio.hypertext.atproto.syntax/RecordKey, kotlinx.serialization.json/JsonObject, studio.hypertext.atproto.repo/RepoValidationStatus = ...) // studio.hypertext.atproto.repo/RepoWriteOp.Update.<init>|<init>(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey;kotlinx.serialization.json.JsonObject;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+
+        final val collection // studio.hypertext.atproto.repo/RepoWriteOp.Update.collection|{}collection[0]
+            final fun <get-collection>(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.repo/RepoWriteOp.Update.collection.<get-collection>|<get-collection>(){}[0]
+        final val recordKey // studio.hypertext.atproto.repo/RepoWriteOp.Update.recordKey|{}recordKey[0]
+            final fun <get-recordKey>(): studio.hypertext.atproto.syntax/RecordKey // studio.hypertext.atproto.repo/RepoWriteOp.Update.recordKey.<get-recordKey>|<get-recordKey>(){}[0]
+        final val validationStatus // studio.hypertext.atproto.repo/RepoWriteOp.Update.validationStatus|{}validationStatus[0]
+            final fun <get-validationStatus>(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.repo/RepoWriteOp.Update.validationStatus.<get-validationStatus>|<get-validationStatus>(){}[0]
+        final val value // studio.hypertext.atproto.repo/RepoWriteOp.Update.value|{}value[0]
+            final fun <get-value>(): kotlinx.serialization.json/JsonObject // studio.hypertext.atproto.repo/RepoWriteOp.Update.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.repo/RepoWriteOp.Update.component1|component1(){}[0]
+        final fun component2(): studio.hypertext.atproto.syntax/RecordKey // studio.hypertext.atproto.repo/RepoWriteOp.Update.component2|component2(){}[0]
+        final fun component3(): kotlinx.serialization.json/JsonObject // studio.hypertext.atproto.repo/RepoWriteOp.Update.component3|component3(){}[0]
+        final fun component4(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.repo/RepoWriteOp.Update.component4|component4(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/Nsid = ..., studio.hypertext.atproto.syntax/RecordKey = ..., kotlinx.serialization.json/JsonObject = ..., studio.hypertext.atproto.repo/RepoValidationStatus = ...): studio.hypertext.atproto.repo/RepoWriteOp.Update // studio.hypertext.atproto.repo/RepoWriteOp.Update.copy|copy(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey;kotlinx.serialization.json.JsonObject;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoWriteOp.Update.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoWriteOp.Update.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOp.Update.toString|toString(){}[0]
+    }
+}
+
+sealed interface studio.hypertext.atproto.repo/RepoWriteOpResult { // studio.hypertext.atproto.repo/RepoWriteOpResult|null[0]
+    final class Created : studio.hypertext.atproto.repo/RepoWriteOpResult { // studio.hypertext.atproto.repo/RepoWriteOpResult.Created|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/AtUri, kotlin/String, studio.hypertext.atproto.repo/RepoValidationStatus = ...) // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.<init>|<init>(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+
+        final val cid // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.cid|{}cid[0]
+            final fun <get-cid>(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.cid.<get-cid>|<get-cid>(){}[0]
+        final val uri // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.uri|{}uri[0]
+            final fun <get-uri>(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.uri.<get-uri>|<get-uri>(){}[0]
+        final val validationStatus // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.validationStatus|{}validationStatus[0]
+            final fun <get-validationStatus>(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.validationStatus.<get-validationStatus>|<get-validationStatus>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.component1|component1(){}[0]
+        final fun component2(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.component2|component2(){}[0]
+        final fun component3(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.component3|component3(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/AtUri = ..., kotlin/String = ..., studio.hypertext.atproto.repo/RepoValidationStatus = ...): studio.hypertext.atproto.repo/RepoWriteOpResult.Created // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.copy|copy(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOpResult.Created.toString|toString(){}[0]
+    }
+
+    final class Updated : studio.hypertext.atproto.repo/RepoWriteOpResult { // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/AtUri, kotlin/String, studio.hypertext.atproto.repo/RepoValidationStatus = ...) // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.<init>|<init>(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+
+        final val cid // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.cid|{}cid[0]
+            final fun <get-cid>(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.cid.<get-cid>|<get-cid>(){}[0]
+        final val uri // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.uri|{}uri[0]
+            final fun <get-uri>(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.uri.<get-uri>|<get-uri>(){}[0]
+        final val validationStatus // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.validationStatus|{}validationStatus[0]
+            final fun <get-validationStatus>(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.validationStatus.<get-validationStatus>|<get-validationStatus>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.component1|component1(){}[0]
+        final fun component2(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.component2|component2(){}[0]
+        final fun component3(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.component3|component3(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/AtUri = ..., kotlin/String = ..., studio.hypertext.atproto.repo/RepoValidationStatus = ...): studio.hypertext.atproto.repo/RepoWriteOpResult.Updated // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.copy|copy(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOpResult.Updated.toString|toString(){}[0]
+    }
+
+    final object Deleted : studio.hypertext.atproto.repo/RepoWriteOpResult { // studio.hypertext.atproto.repo/RepoWriteOpResult.Deleted|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoWriteOpResult.Deleted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoWriteOpResult.Deleted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteOpResult.Deleted.toString|toString(){}[0]
+    }
+}
 
 final class studio.hypertext.atproto.repo/BatchRecordWrite { // studio.hypertext.atproto.repo/BatchRecordWrite|null[0]
     constructor <init>(studio.hypertext.atproto.repo/RepoRecordId, kotlinx.serialization.json/JsonObject, kotlin/String? = ...) // studio.hypertext.atproto.repo/BatchRecordWrite.<init>|<init>(studio.hypertext.atproto.repo.RepoRecordId;kotlinx.serialization.json.JsonObject;kotlin.String?){}[0]
@@ -131,8 +243,9 @@ final class studio.hypertext.atproto.repo/CarArchive { // studio.hypertext.atpro
 }
 
 final class studio.hypertext.atproto.repo/DefaultRepoEngine : studio.hypertext.atproto.repo/RepoEngine { // studio.hypertext.atproto.repo/DefaultRepoEngine|null[0]
-    constructor <init>(studio.hypertext.atproto.repo/RepoBlockStore, kotlin.time/Clock = ..., studio.hypertext.atproto.repo/RepoCommitSigner = ..., kotlin/Function2<studio.hypertext.atproto.identity/AtprotoDid, kotlin/Long, kotlin/Unit>? = ...) // studio.hypertext.atproto.repo/DefaultRepoEngine.<init>|<init>(studio.hypertext.atproto.repo.RepoBlockStore;kotlin.time.Clock;studio.hypertext.atproto.repo.RepoCommitSigner;kotlin.Function2<studio.hypertext.atproto.identity.AtprotoDid,kotlin.Long,kotlin.Unit>?){}[0]
+    constructor <init>(studio.hypertext.atproto.repo/RepoBlockStore, kotlin.time/Clock = ..., studio.hypertext.atproto.repo/RepoCommitSigner = ..., kotlin/Function2<studio.hypertext.atproto.identity/AtprotoDid, kotlin/Long, kotlin/Unit>? = ..., kotlin/Int = ...) // studio.hypertext.atproto.repo/DefaultRepoEngine.<init>|<init>(studio.hypertext.atproto.repo.RepoBlockStore;kotlin.time.Clock;studio.hypertext.atproto.repo.RepoCommitSigner;kotlin.Function2<studio.hypertext.atproto.identity.AtprotoDid,kotlin.Long,kotlin.Unit>?;kotlin.Int){}[0]
 
+    final suspend fun applyWrites(studio.hypertext.atproto.identity/AtprotoDid, kotlin.collections/List<studio.hypertext.atproto.repo/RepoWriteOp>, kotlin/String?): kotlin/Result<studio.hypertext.atproto.repo/RepoApplyWritesResult> // studio.hypertext.atproto.repo/DefaultRepoEngine.applyWrites|applyWrites(studio.hypertext.atproto.identity.AtprotoDid;kotlin.collections.List<studio.hypertext.atproto.repo.RepoWriteOp>;kotlin.String?){}[0]
     final suspend fun createRecord(studio.hypertext.atproto.identity/AtprotoDid, studio.hypertext.atproto.syntax/Nsid, kotlinx.serialization.json/JsonObject, studio.hypertext.atproto.syntax/RecordKey?): kotlin/Result<studio.hypertext.atproto.repo/RepoWriteResult> // studio.hypertext.atproto.repo/DefaultRepoEngine.createRecord|createRecord(studio.hypertext.atproto.identity.AtprotoDid;studio.hypertext.atproto.syntax.Nsid;kotlinx.serialization.json.JsonObject;studio.hypertext.atproto.syntax.RecordKey?){}[0]
     final suspend fun deleteRecord(studio.hypertext.atproto.repo/RepoRecordId, kotlin/String?): kotlin/Result<kotlin/Boolean> // studio.hypertext.atproto.repo/DefaultRepoEngine.deleteRecord|deleteRecord(studio.hypertext.atproto.repo.RepoRecordId;kotlin.String?){}[0]
     final suspend fun export(studio.hypertext.atproto.identity/AtprotoDid, studio.hypertext.atproto.syntax/Tid?): kotlin/Result<studio.hypertext.atproto.repo/RepoExport> // studio.hypertext.atproto.repo/DefaultRepoEngine.export|export(studio.hypertext.atproto.identity.AtprotoDid;studio.hypertext.atproto.syntax.Tid?){}[0]
@@ -234,6 +347,22 @@ final class studio.hypertext.atproto.repo/RepoAccountEvent : studio.hypertext.at
     final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoAccountEvent.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoAccountEvent.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoAccountEvent.toString|toString(){}[0]
+}
+
+final class studio.hypertext.atproto.repo/RepoApplyWritesResult { // studio.hypertext.atproto.repo/RepoApplyWritesResult|null[0]
+    constructor <init>(studio.hypertext.atproto.repo/RepoCommitMeta?, kotlin.collections/List<studio.hypertext.atproto.repo/RepoWriteOpResult>) // studio.hypertext.atproto.repo/RepoApplyWritesResult.<init>|<init>(studio.hypertext.atproto.repo.RepoCommitMeta?;kotlin.collections.List<studio.hypertext.atproto.repo.RepoWriteOpResult>){}[0]
+
+    final val commit // studio.hypertext.atproto.repo/RepoApplyWritesResult.commit|{}commit[0]
+        final fun <get-commit>(): studio.hypertext.atproto.repo/RepoCommitMeta? // studio.hypertext.atproto.repo/RepoApplyWritesResult.commit.<get-commit>|<get-commit>(){}[0]
+    final val results // studio.hypertext.atproto.repo/RepoApplyWritesResult.results|{}results[0]
+        final fun <get-results>(): kotlin.collections/List<studio.hypertext.atproto.repo/RepoWriteOpResult> // studio.hypertext.atproto.repo/RepoApplyWritesResult.results.<get-results>|<get-results>(){}[0]
+
+    final fun component1(): studio.hypertext.atproto.repo/RepoCommitMeta? // studio.hypertext.atproto.repo/RepoApplyWritesResult.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<studio.hypertext.atproto.repo/RepoWriteOpResult> // studio.hypertext.atproto.repo/RepoApplyWritesResult.component2|component2(){}[0]
+    final fun copy(studio.hypertext.atproto.repo/RepoCommitMeta? = ..., kotlin.collections/List<studio.hypertext.atproto.repo/RepoWriteOpResult> = ...): studio.hypertext.atproto.repo/RepoApplyWritesResult // studio.hypertext.atproto.repo/RepoApplyWritesResult.copy|copy(studio.hypertext.atproto.repo.RepoCommitMeta?;kotlin.collections.List<studio.hypertext.atproto.repo.RepoWriteOpResult>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoApplyWritesResult.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoApplyWritesResult.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoApplyWritesResult.toString|toString(){}[0]
 }
 
 final class studio.hypertext.atproto.repo/RepoBlock { // studio.hypertext.atproto.repo/RepoBlock|null[0]
@@ -350,6 +479,35 @@ final class studio.hypertext.atproto.repo/RepoCommitEvent : studio.hypertext.atp
     final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoCommitEvent.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoCommitEvent.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoCommitEvent.toString|toString(){}[0]
+}
+
+final class studio.hypertext.atproto.repo/RepoCommitMeta { // studio.hypertext.atproto.repo/RepoCommitMeta|null[0]
+    constructor <init>(studio.hypertext.atproto.repo/Cid, studio.hypertext.atproto.syntax/Tid) // studio.hypertext.atproto.repo/RepoCommitMeta.<init>|<init>(studio.hypertext.atproto.repo.Cid;studio.hypertext.atproto.syntax.Tid){}[0]
+
+    final val cid // studio.hypertext.atproto.repo/RepoCommitMeta.cid|{}cid[0]
+        final fun <get-cid>(): studio.hypertext.atproto.repo/Cid // studio.hypertext.atproto.repo/RepoCommitMeta.cid.<get-cid>|<get-cid>(){}[0]
+    final val rev // studio.hypertext.atproto.repo/RepoCommitMeta.rev|{}rev[0]
+        final fun <get-rev>(): studio.hypertext.atproto.syntax/Tid // studio.hypertext.atproto.repo/RepoCommitMeta.rev.<get-rev>|<get-rev>(){}[0]
+
+    final fun component1(): studio.hypertext.atproto.repo/Cid // studio.hypertext.atproto.repo/RepoCommitMeta.component1|component1(){}[0]
+    final fun component2(): studio.hypertext.atproto.syntax/Tid // studio.hypertext.atproto.repo/RepoCommitMeta.component2|component2(){}[0]
+    final fun copy(studio.hypertext.atproto.repo/Cid = ..., studio.hypertext.atproto.syntax/Tid = ...): studio.hypertext.atproto.repo/RepoCommitMeta // studio.hypertext.atproto.repo/RepoCommitMeta.copy|copy(studio.hypertext.atproto.repo.Cid;studio.hypertext.atproto.syntax.Tid){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoCommitMeta.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoCommitMeta.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoCommitMeta.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.repo/RepoCommitMeta> { // studio.hypertext.atproto.repo/RepoCommitMeta.$serializer|null[0]
+        final val descriptor // studio.hypertext.atproto.repo/RepoCommitMeta.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.repo/RepoCommitMeta.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.repo/RepoCommitMeta.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.repo/RepoCommitMeta // studio.hypertext.atproto.repo/RepoCommitMeta.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.repo/RepoCommitMeta) // studio.hypertext.atproto.repo/RepoCommitMeta.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.repo.RepoCommitMeta){}[0]
+    }
+
+    final object Companion { // studio.hypertext.atproto.repo/RepoCommitMeta.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.repo/RepoCommitMeta> // studio.hypertext.atproto.repo/RepoCommitMeta.Companion.serializer|serializer(){}[0]
+    }
 }
 
 final class studio.hypertext.atproto.repo/RepoErrorMessage : studio.hypertext.atproto.repo/RepoStreamMessage { // studio.hypertext.atproto.repo/RepoErrorMessage|null[0]
@@ -618,10 +776,12 @@ final class studio.hypertext.atproto.repo/RepoSyncEvent : studio.hypertext.atpro
 }
 
 final class studio.hypertext.atproto.repo/RepoWriteResult { // studio.hypertext.atproto.repo/RepoWriteResult|null[0]
-    constructor <init>(studio.hypertext.atproto.syntax/AtUri, kotlin/String, studio.hypertext.atproto.repo/RepoValidationStatus = ...) // studio.hypertext.atproto.repo/RepoWriteResult.<init>|<init>(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+    constructor <init>(studio.hypertext.atproto.syntax/AtUri, kotlin/String, studio.hypertext.atproto.repo/RepoValidationStatus = ..., studio.hypertext.atproto.repo/RepoCommitMeta? = ...) // studio.hypertext.atproto.repo/RepoWriteResult.<init>|<init>(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus;studio.hypertext.atproto.repo.RepoCommitMeta?){}[0]
 
     final val cid // studio.hypertext.atproto.repo/RepoWriteResult.cid|{}cid[0]
         final fun <get-cid>(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteResult.cid.<get-cid>|<get-cid>(){}[0]
+    final val commit // studio.hypertext.atproto.repo/RepoWriteResult.commit|{}commit[0]
+        final fun <get-commit>(): studio.hypertext.atproto.repo/RepoCommitMeta? // studio.hypertext.atproto.repo/RepoWriteResult.commit.<get-commit>|<get-commit>(){}[0]
     final val uri // studio.hypertext.atproto.repo/RepoWriteResult.uri|{}uri[0]
         final fun <get-uri>(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.repo/RepoWriteResult.uri.<get-uri>|<get-uri>(){}[0]
     final val validationStatus // studio.hypertext.atproto.repo/RepoWriteResult.validationStatus|{}validationStatus[0]
@@ -630,7 +790,8 @@ final class studio.hypertext.atproto.repo/RepoWriteResult { // studio.hypertext.
     final fun component1(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.repo/RepoWriteResult.component1|component1(){}[0]
     final fun component2(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteResult.component2|component2(){}[0]
     final fun component3(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.repo/RepoWriteResult.component3|component3(){}[0]
-    final fun copy(studio.hypertext.atproto.syntax/AtUri = ..., kotlin/String = ..., studio.hypertext.atproto.repo/RepoValidationStatus = ...): studio.hypertext.atproto.repo/RepoWriteResult // studio.hypertext.atproto.repo/RepoWriteResult.copy|copy(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+    final fun component4(): studio.hypertext.atproto.repo/RepoCommitMeta? // studio.hypertext.atproto.repo/RepoWriteResult.component4|component4(){}[0]
+    final fun copy(studio.hypertext.atproto.syntax/AtUri = ..., kotlin/String = ..., studio.hypertext.atproto.repo/RepoValidationStatus = ..., studio.hypertext.atproto.repo/RepoCommitMeta? = ...): studio.hypertext.atproto.repo/RepoWriteResult // studio.hypertext.atproto.repo/RepoWriteResult.copy|copy(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus;studio.hypertext.atproto.repo.RepoCommitMeta?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.repo/RepoWriteResult.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // studio.hypertext.atproto.repo/RepoWriteResult.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // studio.hypertext.atproto.repo/RepoWriteResult.toString|toString(){}[0]

@@ -1,25 +1,14 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package app.logdate.feature.editor.ui.audio
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,28 +18,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.audio.AudioDurationResolver
-import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.ui.audio.AudioContextProcessor
-import app.logdate.ui.audio.AudioWaveformComponent
+import app.logdate.ui.audio.PlayPauseButton
+import app.logdate.ui.audio.PlayPauseButtonSize
 import app.logdate.ui.audio.rememberAudioContext
-import app.logdate.ui.media.PlaybackSlider
+import app.logdate.ui.audio.waveform.SoundScrubber
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.ContentSwap
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.platform.PlatformIcons
+import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.capture_state_playback_failed
 import logdate.client.feature.editor.generated.resources.capture_state_playback_start_failed
-import logdate.client.feature.editor.generated.resources.generating_transcription
-import logdate.client.feature.editor.generated.resources.pause
-import logdate.client.feature.editor.generated.resources.play
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
@@ -58,8 +39,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * A component that displays and controls audio playback.
- * Includes a play/pause button, progress slider, and time display.
+ * Plays a recording saved earlier: a play button, a waveform to move through, and the time.
  *
  * This implementation connects to the AudioViewModel to use the platform-specific
  * audio playback implementation instead of simulating playback.
@@ -70,9 +50,6 @@ fun AudioPlaybackComponent(
     audioUri: String,
     modifier: Modifier = Modifier,
     initiallyPlaying: Boolean = false,
-    waveformEnabled: Boolean = true,
-    showTranscription: Boolean = false,
-    transcriptionText: String? = null,
     viewModel: AudioViewModel = koinViewModel(key = "entry-audio-playback"),
     knownDurationMs: Long = 0,
     contentPadding: Dp = 16.dp,
@@ -83,9 +60,6 @@ fun AudioPlaybackComponent(
             audioUri,
             Modifier,
             initiallyPlaying,
-            waveformEnabled,
-            showTranscription,
-            transcriptionText,
             viewModel,
             duration,
         )
@@ -98,9 +72,6 @@ private fun ResolvedAudioPlaybackComponent(
     audioUri: String,
     modifier: Modifier = Modifier,
     initiallyPlaying: Boolean = false,
-    waveformEnabled: Boolean = true,
-    showTranscription: Boolean = false,
-    transcriptionText: String? = null,
     viewModel: AudioViewModel,
     resolvedDurationMs: Long,
 ) {
@@ -118,9 +89,6 @@ private fun ResolvedAudioPlaybackComponent(
                 audioUri,
                 modifier,
                 initiallyPlaying,
-                waveformEnabled,
-                showTranscription,
-                transcriptionText,
                 viewModel,
                 resolvedDurationMs,
             )
@@ -134,9 +102,6 @@ private fun AudioPlaybackControls(
     audioUri: String,
     modifier: Modifier,
     initiallyPlaying: Boolean,
-    waveformEnabled: Boolean,
-    showTranscription: Boolean,
-    transcriptionText: String?,
     viewModel: AudioViewModel,
     resolvedDurationMs: Long,
 ) {
@@ -222,181 +187,36 @@ private fun AudioPlaybackControls(
         }
     }
 
-    Column(
-        modifier =
-            modifier.fillMaxWidth(),
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Optional transcription display: a progress row until words arrive, then the words.
-        val transcript = transcriptionText ?: uiState.transcription
-        Presence(visible = showTranscription && (uiState.transcriptionInProgress || transcript != null)) {
-            ContentSwap(
-                targetState = if (uiState.transcriptionInProgress) null else transcript,
-                contentKey = { it == null },
-            ) { words ->
-                when {
-                    words == null -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 16.dp),
-                        ) {
-                            LoadingIndicator(
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(Res.string.generating_transcription),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-
-                    else -> {
-                        Text(
-                            text = words,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 16.dp),
-                        )
-                    }
-                }
-            }
-        }
-
-        // Audio waveform display if enabled
-        Presence(visible = waveformEnabled) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .padding(bottom = 8.dp),
-            ) {
-                AudioWaveformComponent(
-                    audioLevels = waveformAmplitudes,
-                    waveformColor = MaterialTheme.colorScheme.primary,
-                    minHeight = 48.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Presence(
-                    visible = playbackState.progressPercentage > 0f,
-                    modifier = Modifier.align(Alignment.CenterStart),
-                    axis = PresenceAxis.None,
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth(playbackState.progressPercentage)
-                                .height(48.dp)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
-                    )
-                }
-
-                PlaybackSlider(
-                    progress = playbackState.progressPercentage,
-                    durationMs = playbackState.totalDuration.inWholeMilliseconds,
-                    onSeek = { playbackState.seekToPercentage(it) },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.Center),
-                    colors =
-                        SliderDefaults.colors(
-                            thumbColor = MaterialTheme.colorScheme.primary,
-                            activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                            inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                        ),
-                )
-            }
-        }
-
-        // Playback controls
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Play/pause button
-            Surface(
-                onClick = { playbackState.togglePlayback() },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier =
-                    Modifier
-                        .size(48.dp)
-                        .semantics { role = Role.Button },
-            ) {
-                ContentSwap(
-                    targetState =
-                        playbackState.isLoading || (uiState.currentUri == audioUri && uiState.isPlaying != playbackState.isPlaying),
-                    contentAlignment = Alignment.Center,
-                ) { loading ->
-                    if (loading) {
-                        LoadingIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    } else {
-                        Icon(
-                            painter =
-                                if (playbackState.isPlaying) {
-                                    PlatformIcons.pause()
-                                } else {
-                                    PlatformIcons.play()
-                                },
-                            contentDescription =
-                                if (playbackState.isPlaying) {
-                                    stringResource(Res.string.pause)
-                                } else {
-                                    stringResource(Res.string.play)
-                                },
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            // Time display
+        PlayPauseButton(
+            isPlaying = playbackState.isPlaying,
+            onClick = playbackState::togglePlayback,
+            enabled = !playbackState.isLoading,
+            size = PlayPauseButtonSize.Small,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(),
+        )
+        SoundScrubber(
+            amplitudes = waveformAmplitudes,
+            progress = playbackState.progressPercentage,
+            durationMs = playbackState.totalDuration.inWholeMilliseconds,
+            onSeek = playbackState::seekToPercentage,
+            isPlaying = playbackState.isPlaying,
+            modifier = Modifier.weight(1f).height(48.dp),
+        )
+        Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = formatMediaDuration(playbackState.progress.inWholeMilliseconds, true),
-                style = MaterialTheme.typography.bodyMedium,
+                text = formatPlaybackTime(playbackState.progress.inWholeMilliseconds),
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.widthIn(min = 48.dp),
-                maxLines = 1,
-                softWrap = false,
             )
-
-            // Only show slider if waveform is disabled
-            ContentSwap(targetState = !waveformEnabled, modifier = Modifier.weight(1f)) { showSlider ->
-                if (showSlider) {
-                    PlaybackSlider(
-                        progress = playbackState.progressPercentage,
-                        durationMs = playbackState.totalDuration.inWholeMilliseconds,
-                        onSeek = { playbackState.seekToPercentage(it) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                } else {
-                    Spacer(modifier = Modifier.fillMaxWidth())
-                }
-            }
-
-            // Total duration
             Text(
-                text = formatMediaDuration(playbackState.totalDuration.inWholeMilliseconds, true),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.widthIn(min = 48.dp),
-                maxLines = 1,
-                softWrap = false,
+                text = formatPlaybackTime(playbackState.totalDuration.inWholeMilliseconds),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

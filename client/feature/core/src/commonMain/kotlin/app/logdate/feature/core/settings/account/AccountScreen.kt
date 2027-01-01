@@ -3,37 +3,29 @@
 
 package app.logdate.feature.core.settings.account
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.MailOutline
-import androidx.compose.material.icons.outlined.Password
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Mail
+import androidx.compose.material.icons.rounded.Password
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,15 +36,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.repository.account.LinkedSignInProvider
+import app.logdate.feature.core.settings.account.recovery.IdentityCustodyActions
+import app.logdate.feature.core.settings.account.recovery.IdentityCustodySection
 import app.logdate.feature.core.settings.ui.EmailVerificationBottomSheet
-import app.logdate.ui.adaptive.FoldableBookLayout
-import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.common.SettingsDestructiveItem
+import app.logdate.ui.common.SettingsEntityAvatar
+import app.logdate.ui.common.SettingsFactRow
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
@@ -84,17 +79,8 @@ import logdate.client.feature.core.generated.resources.account_section_sign_in_r
 import logdate.client.feature.core.generated.resources.account_sign_in_passkeys
 import logdate.client.feature.core.generated.resources.account_sign_in_passkeys_none
 import logdate.client.feature.core.generated.resources.account_sign_out_action
-import logdate.client.feature.core.generated.resources.account_sign_out_confirm_message
-import logdate.client.feature.core.generated.resources.account_sign_out_dialog_title
 import logdate.client.feature.core.generated.resources.account_sign_out_failed
 import logdate.client.feature.core.generated.resources.account_sign_out_row_description
-import logdate.client.feature.core.generated.resources.account_sign_out_watch_synced
-import logdate.client.feature.core.generated.resources.account_sign_out_watch_unknown
-import logdate.client.feature.core.generated.resources.account_sign_out_watch_unsent
-import logdate.client.feature.core.generated.resources.account_signed_out_body
-import logdate.client.feature.core.generated.resources.account_signed_out_create
-import logdate.client.feature.core.generated.resources.account_signed_out_sign_in
-import logdate.client.feature.core.generated.resources.account_signed_out_title
 import logdate.client.feature.core.generated.resources.account_title
 import logdate.client.feature.core.generated.resources.cloud_plan_row_description
 import logdate.client.feature.core.generated.resources.cloud_plan_title
@@ -104,13 +90,11 @@ import logdate.client.feature.core.generated.resources.sign_in_methods_other_pro
 import logdate.client.feature.core.generated.resources.sign_in_methods_row_description
 import logdate.client.feature.core.generated.resources.sign_in_methods_title
 import logdate.client.feature.core.generated.resources.username_handle
-import logdate.client.ui.generated.resources.common_cancel
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import logdate.client.ui.generated.resources.Res as UiRes
 
 /** Where each row on the Account screen leads. */
 data class AccountDestinations(
@@ -156,6 +140,7 @@ fun AccountScreen(
         onConfirmingSignOut = viewModel::checkWatch,
         snackbarHostState = snackbarHostState,
         showPlan = cloudPlans,
+        identityCustodyActions = viewModel.identityCustodyActions,
     )
 
     if (showEmailVerification) {
@@ -182,6 +167,7 @@ fun AccountContent(
     showPlan: Boolean = false,
     /** Called as the sign-out confirmation opens, before the person has agreed to anything. */
     onConfirmingSignOut: () -> Unit = {},
+    identityCustodyActions: IdentityCustodyActions = IdentityCustodyActions(),
 ) {
     var confirmSignOut by remember { mutableStateOf(false) }
     val askToSignOut = {
@@ -209,91 +195,46 @@ fun AccountContent(
             }
 
             is AccountUiState.SignedIn -> {
-                FoldableBookLayout(
-                    modifier = Modifier.fillMaxSize(),
-                    minPaneWidth = 320.dp,
-                    startPane = {
-                        Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-                        ) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.headlineSmall,
-                                modifier = Modifier.headingText().padding(horizontal = Spacing.lg),
-                            )
-                            AccountHeaderCard(shownState.header, onEditProfile = destinations.onProfile)
-                            SignInAndRecoverySection(shownState, destinations, onOpenEmailVerification)
+                SettingsScaffold(
+                    title = title,
+                    onBack = destinations.onBack,
+                    snackbarHostState = snackbarHostState,
+                    secondaryContent = {
+                        item(key = "hosting_section") {
+                            HostingSection(shownState, destinations, showPlan = showPlan)
+                        }
+                        item(key = "session_section") {
+                            SessionSection(shownState, destinations, onSignOut = askToSignOut)
                         }
                     },
-                    endPane = {
-                        Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-                        ) {
-                            HostingAndSessionSections(shownState, destinations, showPlan = showPlan, onSignOut = askToSignOut)
-                        }
-                    },
-                    standardContent = {
-                        SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
-                            item { AccountHeaderCard(shownState.header, onEditProfile = destinations.onProfile) }
-                            item {
-                                Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-                                    SignInAndRecoverySection(shownState, destinations, onOpenEmailVerification)
-                                    HostingAndSessionSections(shownState, destinations, showPlan = showPlan, onSignOut = askToSignOut)
-                                }
-                            }
-                        }
-                    },
-                )
+                ) {
+                    item(key = "header") {
+                        AccountHeaderCard(shownState.header, onEditProfile = destinations.onProfile)
+                    }
+                    item(key = "sign_in_recovery") {
+                        SignInAndRecoverySection(shownState, destinations, onOpenEmailVerification)
+                    }
+                    item(key = "identity_custody") {
+                        IdentityCustodySection(
+                            state = shownState.identityCustody,
+                            actions = identityCustodyActions,
+                            modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
+                        )
+                    }
+                }
             }
         }
     }
 
     val signedIn = state as? AccountUiState.SignedIn
     (signedIn.takeIf { confirmSignOut })?.let { confirming ->
-        AlertDialog(
-            onDismissRequest = { confirmSignOut = false },
-            title = { Text(stringResource(Res.string.account_sign_out_dialog_title), modifier = Modifier.headingText()) },
-            text = {
-                Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
-                    Text(stringResource(Res.string.account_sign_out_confirm_message, confirming.server.displayName()))
-                    // The watch check finishes after the dialog opens, so its line arrives without a jump.
-                    ContentSwap(targetState = confirming.watch, contentKey = { it::class }, label = "account_sign_out_watch") { watch ->
-                        when (watch) {
-                            WatchAtSignOut.None -> {}
-
-                            WatchAtSignOut.Synced -> {
-                                Text(stringResource(Res.string.account_sign_out_watch_synced))
-                            }
-
-                            is WatchAtSignOut.Unsent -> {
-                                val count = watch.count
-                                Text(pluralStringResource(Res.plurals.account_sign_out_watch_unsent, count, count))
-                            }
-
-                            WatchAtSignOut.Unknown -> {
-                                Text(stringResource(Res.string.account_sign_out_watch_unknown))
-                            }
-                        }
-                    }
-                }
+        SignOutConfirmationDialog(
+            state = confirming,
+            onConfirm = {
+                confirmSignOut = false
+                onSignOut()
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmSignOut = false
-                        onSignOut()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(Res.string.account_sign_out_action)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmSignOut = false },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(UiRes.string.common_cancel)) }
-            },
+            onDismiss = { confirmSignOut = false },
         )
     }
 }
@@ -307,25 +248,18 @@ private fun AccountHeaderCard(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg)
+                .padding(horizontal = SettingsDefaults.ContentHorizontalPadding)
                 .clickableButton(onClick = onEditProfile)
                 .padding(vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(64.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = header.displayName.firstOrNull()?.uppercase() ?: "",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
+        SettingsEntityAvatar(
+            label = header.displayName,
+            size = SettingsDefaults.HeroAvatarSize,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
         Column(modifier = Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             Text(
                 text = header.displayName,
@@ -358,12 +292,12 @@ private fun SignInAndRecoverySection(
 ) {
     SettingsSection(
         title = stringResource(Res.string.account_section_sign_in_recovery),
-        modifier = Modifier.padding(horizontal = Spacing.lg),
+        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
     ) {
         SettingsNavigationItem(
             title = stringResource(Res.string.sign_in_methods_title),
             description = signInSummary(state.signIn),
-            icon = { Icon(Icons.Outlined.Key, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.Key, contentDescription = null) },
             onClick = destinations.onSignInMethods,
         )
         SettingsNavigationItem(
@@ -395,9 +329,9 @@ private fun SignInAndRecoverySection(
                     label = "account_recovery_icon",
                 ) { needsAttention ->
                     if (needsAttention) {
-                        Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     } else {
-                        Icon(Icons.Outlined.Password, contentDescription = null)
+                        Icon(Icons.Rounded.Password, contentDescription = null)
                     }
                 }
             },
@@ -408,20 +342,19 @@ private fun SignInAndRecoverySection(
 }
 
 @Composable
-private fun HostingAndSessionSections(
+private fun HostingSection(
     state: AccountUiState.SignedIn,
     destinations: AccountDestinations,
     showPlan: Boolean,
-    onSignOut: () -> Unit,
 ) {
     SettingsSection(
         title = stringResource(Res.string.account_section_hosting),
-        modifier = Modifier.padding(horizontal = Spacing.lg),
+        modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding),
     ) {
         SettingsNavigationItem(
             title = state.server.name ?: state.server.host,
             description = stringResource(Res.string.account_hosting_description, state.server.host),
-            icon = { Icon(Icons.Outlined.Cloud, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.Cloud, contentDescription = null) },
             onClick = destinations.onHosting,
         )
         // Plans belong to LogDate Cloud. Another provider's terms are its own.
@@ -429,31 +362,37 @@ private fun HostingAndSessionSections(
             SettingsNavigationItem(
                 title = stringResource(Res.string.cloud_plan_title),
                 description = stringResource(Res.string.cloud_plan_row_description),
-                icon = { Icon(Icons.Outlined.Storage, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Storage, contentDescription = null) },
                 onClick = destinations.onPlan,
             )
         }
     }
+}
 
-    MaterialContainer(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+@Composable
+private fun SessionSection(
+    state: AccountUiState.SignedIn,
+    destinations: AccountDestinations,
+    onSignOut: () -> Unit,
+) {
+    MaterialContainer(modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
         SimpleSettingsItem(
             title = stringResource(Res.string.account_sign_out_action),
             description = stringResource(Res.string.account_sign_out_row_description),
-            leadingContent = { Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null) },
+            leadingContent = { Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null) },
             onClick = onSignOut,
             enabled = !state.isSigningOut,
             action = {
                 Presence(visible = state.isSigningOut, axis = PresenceAxis.None) {
-                    LoadingIndicator(modifier = Modifier.size(24.dp))
+                    LoadingIndicator(modifier = Modifier.size(SettingsDefaults.IconSize))
                 }
             },
         )
-        SettingsNavigationItem(
+        SettingsDestructiveItem(
             title = stringResource(Res.string.account_delete_title),
             description = stringResource(Res.string.account_delete_row_description, state.server.displayName()),
-            icon = { Icon(Icons.Outlined.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.DeleteForever, contentDescription = null) },
             onClick = destinations.onDeleteAccount,
-            destructive = true,
         )
     }
 }
@@ -474,15 +413,15 @@ private fun EmailItem(
             SettingsNavigationItem(
                 title = stringResource(Res.string.account_email_title),
                 description = description,
-                icon = { Icon(Icons.Outlined.MailOutline, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Mail, contentDescription = null) },
                 onClick = onOpenEmailVerification,
             )
         } else {
-            SimpleSettingsItem(
+            SettingsFactRow(
+                icon = Icons.Rounded.Mail,
                 title = stringResource(Res.string.account_email_title),
-                description = description,
-                leadingContent = { Icon(Icons.Outlined.MailOutline, contentDescription = null) },
-                action = {},
+                text = description,
+                modifier = Modifier.padding(SettingsDefaults.CardPadding),
             )
         }
     }
@@ -510,33 +449,6 @@ private fun signInSummary(summary: SignInSummary): String {
         )
     }
 }
-
-@Composable
-private fun SignedOutPrompt(destinations: AccountDestinations) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Text(
-            stringResource(Res.string.account_signed_out_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.headingText(),
-        )
-        Text(
-            stringResource(Res.string.account_signed_out_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(onClick = destinations.onSignIn, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(Res.string.account_signed_out_sign_in))
-        }
-        OutlinedButton(onClick = destinations.onCreateAccount, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(Res.string.account_signed_out_create))
-        }
-    }
-}
-
-private fun ServerRow.displayName(): String = name ?: host
 
 @Preview
 @Composable

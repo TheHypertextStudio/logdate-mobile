@@ -34,6 +34,7 @@ class DesktopSharingLauncher(
         mediaUris: List<String>,
         title: String?,
         chooserTitle: String?,
+        actions: List<ShareAction>,
     ) {
         if (!text.isNullOrBlank() && text.startsWith("http")) {
             coroutineScope.launch(Dispatchers.IO) {

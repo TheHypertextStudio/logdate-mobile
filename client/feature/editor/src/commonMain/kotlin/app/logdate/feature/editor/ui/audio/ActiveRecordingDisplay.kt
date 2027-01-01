@@ -2,90 +2,46 @@
 
 package app.logdate.feature.editor.ui.audio
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
-import app.logdate.client.media.device.MediaDeviceCategory
-import app.logdate.client.media.device.MediaDeviceKind
+import androidx.compose.ui.util.lerp
+import app.logdate.client.media.audio.SoundSample
+import app.logdate.client.media.audio.transcription.LiveTranscriptFrame
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
-import app.logdate.client.text.asString
 import app.logdate.feature.editor.ui.layout.LocalEditorCorners
 import app.logdate.ui.adaptive.FoldableTabletopLayout
-import app.logdate.ui.common.buttonRole
-import app.logdate.ui.media.MediaDeviceSelectorSheet
-import app.logdate.ui.media.MediaDeviceSelectorTags
+import app.logdate.ui.audio.waveform.LiveSoundWaveform
+import app.logdate.ui.audio.waveform.SoundWaveformDefaults
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.platform.PlatformSheet
-import logdate.client.feature.editor.generated.resources.Res
-import logdate.client.feature.editor.generated.resources.change_microphone
-import logdate.client.feature.editor.generated.resources.finish
-import logdate.client.feature.editor.generated.resources.hide_transcript
-import logdate.client.feature.editor.generated.resources.listening
-import logdate.client.feature.editor.generated.resources.microphone
-import logdate.client.feature.editor.generated.resources.recorder_bubble_pause
-import logdate.client.feature.editor.generated.resources.recorder_bubble_paused
-import logdate.client.feature.editor.generated.resources.recorder_bubble_recording
-import logdate.client.feature.editor.generated.resources.recorder_bubble_resume
-import logdate.client.feature.editor.generated.resources.restart_recording
-import logdate.client.feature.editor.generated.resources.show_transcript
-import logdate.client.feature.editor.generated.resources.transcript_status_listening
-import logdate.client.feature.editor.generated.resources.transcription_improving
-import logdate.client.feature.editor.generated.resources.transcription_ready
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
 /**
@@ -98,7 +54,7 @@ import kotlin.time.Duration
 @Suppress("ktlint:standard:function-naming")
 @Composable
 fun ActiveRecordingDisplay(
-    audioLevels: List<Float>,
+    audioLevels: List<SoundSample>,
     recordingDuration: Duration,
     onRestart: () -> Unit,
     onPause: () -> Unit,
@@ -107,6 +63,7 @@ fun ActiveRecordingDisplay(
     inputSelection: MediaDeviceSelectionUiState? = null,
     onInputSelected: (String) -> Unit = {},
     transcriptionText: String? = null,
+    liveTranscriptFrame: LiveTranscriptFrame? = null,
     transcriptionIsFinal: Boolean = false,
     transcriptionIsRefining: Boolean = false,
     /**
@@ -118,486 +75,209 @@ fun ActiveRecordingDisplay(
      */
     transcriptionHasError: Boolean = false,
     isPaused: Boolean = false,
+    onClauseSettled: (() -> Unit)? = null,
+    quietStopInSeconds: Int? = null,
+    onKeepRecording: () -> Unit = {},
 ) {
+    val heardWords = liveTranscriptFrame?.plainText?.takeIf { it.isNotBlank() } ?: transcriptionText
     var failedTranscriptExpanded by remember(transcriptionHasError) { mutableStateOf(false) }
-    val transcriptCollapsed = transcriptionHasError && !failedTranscriptExpanded
-    FoldableTabletopLayout(
-        modifier = modifier,
-        minPaneHeight = 220.dp,
-        topPane = {
-            ActiveRecordingTranscriptPane(
-                transcriptionText = transcriptionText,
-                transcriptionIsFinal = transcriptionIsFinal,
-                transcriptionIsRefining = transcriptionIsRefining,
-                transcriptionHasError = transcriptionHasError,
-                isPaused = isPaused,
-                collapsed = transcriptCollapsed,
-                onToggleTranscript = { failedTranscriptExpanded = !failedTranscriptExpanded },
-                modifier =
-                    Modifier
-                        .then(if (transcriptCollapsed) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-                        .padding(bottom = 8.dp),
-            )
-        },
-        bottomPane = {
-            ActiveRecordingTransportPane(
-                audioLevels = audioLevels,
-                recordingDuration = recordingDuration,
-                onRestart = onRestart,
-                onPause = onPause,
-                onFinish = onFinish,
-                isPaused = isPaused,
-                inputSelection = inputSelection,
-                onInputSelected = onInputSelected,
-                waveformFocused = transcriptCollapsed,
-                modifier =
-                    Modifier
-                        .align(Alignment.Center)
-                        .then(if (transcriptCollapsed) Modifier.fillMaxSize() else Modifier.fillMaxWidth()),
-            )
-        },
-        standardContent = {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                ActiveRecordingTranscriptPane(
-                    transcriptionText = transcriptionText,
-                    transcriptionIsFinal = transcriptionIsFinal,
-                    transcriptionIsRefining = transcriptionIsRefining,
-                    transcriptionHasError = transcriptionHasError,
-                    isPaused = isPaused,
-                    collapsed = transcriptCollapsed,
-                    onToggleTranscript = { failedTranscriptExpanded = !failedTranscriptExpanded },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .then(if (transcriptCollapsed) Modifier else Modifier.weight(1f))
-                            .padding(bottom = 8.dp),
-                )
-                ActiveRecordingTransportPane(
-                    audioLevels = audioLevels,
-                    recordingDuration = recordingDuration,
-                    onRestart = onRestart,
-                    onPause = onPause,
-                    onFinish = onFinish,
-                    isPaused = isPaused,
-                    inputSelection = inputSelection,
-                    onInputSelected = onInputSelected,
-                    waveformFocused = transcriptCollapsed,
-                    modifier = Modifier.fillMaxWidth().then(if (transcriptCollapsed) Modifier.weight(1f) else Modifier),
-                )
-            }
-        },
+    // Rain, music and a pause to think have no words, so the sound has the page until words arrive.
+    val soundOnly = heardWords.isNullOrBlank() || (transcriptionHasError && !failedTranscriptExpanded)
+    val wordsShare by animateFloatAsState(
+        targetValue = if (soundOnly) 0f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "RecordingWordsShare",
     )
-}
-
-@Composable
-private fun ActiveRecordingTranscriptPane(
-    transcriptionText: String?,
-    transcriptionIsFinal: Boolean,
-    transcriptionIsRefining: Boolean,
-    transcriptionHasError: Boolean,
-    isPaused: Boolean,
-    collapsed: Boolean,
-    onToggleTranscript: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scrollState = rememberScrollState()
-    val transcriptToggleDescription = stringResource(if (collapsed) Res.string.show_transcript else Res.string.hide_transcript)
-    LaunchedEffect(transcriptionText, collapsed) {
-        scrollState.animateScrollTo(scrollState.maxValue)
+    val transcriptToggle: @Composable () -> Unit = {
+        Presence(visible = transcriptionHasError && !heardWords.isNullOrBlank(), axis = PresenceAxis.Horizontal) {
+            TranscriptToggle(collapsed = soundOnly, onClick = { failedTranscriptExpanded = !failedTranscriptExpanded })
+        }
     }
-    Surface(
-        modifier = modifier.testTag("recording_transcript_surface"),
-        shape = RoundedCornerShape(LocalEditorCorners.current.cardRadius),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (collapsed) 8.dp else 16.dp),
-            verticalArrangement = PresenceArrangement.spacedBy(if (transcriptionHasError) 8.dp else 16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    RecordingTranscriptStatus(
-                        isPaused = isPaused,
-                        isFinal = transcriptionIsFinal && !transcriptionHasError,
-                        isRefining = transcriptionIsRefining && !transcriptionHasError,
-                        hasTranscript = !transcriptionText.isNullOrBlank() || transcriptionHasError,
-                    )
-                }
-                Presence(visible = transcriptionHasError && !transcriptionText.isNullOrBlank(), axis = PresenceAxis.Horizontal) {
-                    Surface(
-                        onClick = onToggleTranscript,
-                        modifier =
-                            Modifier.size(48.dp).semantics {
-                                role = Role.Button
-                                contentDescription = transcriptToggleDescription
-                            },
-                        shape = CircleShape,
-                        color = Color.Transparent,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.ArrowDropDown,
-                                contentDescription = null,
-                                modifier = Modifier.rotate(if (collapsed) 0f else 180f),
-                            )
-                        }
-                    }
-                }
-            }
-            Presence(visible = !collapsed, modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().verticalScroll(scrollState),
-                ) {
-                    // "Listening" until the first words arrive, then the live words.
-                    ContentSwap(
-                        targetState = transcriptionText.takeUnless { it.isNullOrBlank() },
-                        contentKey = { it != null },
-                    ) { text ->
-                        if (text != null) {
-                            LiveTranscriptText(text = text, isRefining = transcriptionIsRefining)
-                        } else {
-                            Presence(visible = !transcriptionHasError) {
-                                Text(
-                                    text = stringResource(Res.string.listening),
-                                    style = MaterialTheme.typography.displaySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+    val status: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            RecordingTranscriptStatus(
+                isPaused = isPaused,
+                isFinal = transcriptionIsFinal && !transcriptionHasError,
+                isRefining = transcriptionIsRefining && !transcriptionHasError,
+                audioLevel = if (isPaused) 0f else audioLevels.lastOrNull()?.level ?: 0f,
+                modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+            )
+            transcriptToggle()
+        }
+    }
+    val words: @Composable () -> Unit = {
+        Presence(value = heardWords.takeUnless { soundOnly }, axis = PresenceAxis.None) { text ->
+            RecordedWords(
+                text = text,
+                liveFrame = liveTranscriptFrame,
+                isRefining = transcriptionIsRefining,
+                isPaused = isPaused,
+                onClauseSettled = onClauseSettled,
+            )
+        }
+    }
+    val header: @Composable () -> Unit = {
+        RecordingDockHeader(recordingDuration, isPaused, inputSelection, onInputSelected, onRestart)
+    }
+    val actions: @Composable () -> Unit = {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
+            Presence(value = quietStopInSeconds) { seconds -> QuietStopNotice(seconds, onKeepRecording) }
+            RecordingActions(isPaused, onPause, onFinish)
+        }
+    }
+
+    BoxWithConstraints(modifier, propagateMinConstraints = true) {
+        // The words keep most of the page. A phone on its side has room for only a small waveform.
+        val dockWaveform = (maxHeight * .2f - 20.dp).coerceIn(SmallestDockWaveform, LargestDockWaveform)
+        FoldableTabletopLayout(
+            minPaneHeight = 220.dp,
+            topPane = {
+                WordsCard(share = wordsShare, modifier = Modifier.fillMaxSize().padding(bottom = 8.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = PresenceArrangement.spacedBy(16.dp)) {
+                        status()
+                        ContentSwap(targetState = soundOnly, modifier = Modifier.weight(1f)) { alone ->
+                            if (alone) {
+                                RecordingWaveform(audioLevels, isPaused, dockWaveform, Modifier.fillMaxSize())
+                            } else {
+                                words()
                             }
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActiveRecordingTransportPane(
-    audioLevels: List<Float>,
-    recordingDuration: Duration,
-    onRestart: () -> Unit,
-    onPause: () -> Unit,
-    onFinish: () -> Unit,
-    isPaused: Boolean,
-    inputSelection: MediaDeviceSelectionUiState?,
-    onInputSelected: (String) -> Unit,
-    waveformFocused: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        color = Color.Transparent,
-        shape = RoundedCornerShape(topStart = LocalEditorCorners.current.cardRadius, topEnd = LocalEditorCorners.current.cardRadius),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            RecordingDockHeader(recordingDuration, isPaused, inputSelection, onInputSelected, onRestart, !waveformFocused)
-            Surface(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .then(if (waveformFocused) Modifier.weight(1f) else Modifier.height(56.dp))
-                        .testTag("recording_waveform"),
-                shape = RoundedCornerShape(LocalEditorCorners.current.cardRadius),
-                color = Color.Transparent,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = PresenceArrangement.spacedBy(16.dp),
-                    ) {
-                        RecordingWaveform(
-                            levels = audioLevels,
-                            isRecording = !isPaused,
-                            focused = waveformFocused,
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).height(if (waveformFocused) 160.dp else 56.dp),
-                        )
-                        Presence(visible = waveformFocused) {
-                            Text(
-                                text = formatDuration(recordingDuration),
-                                style =
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Normal,
-                                    ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                RecordingActionSurface(
-                    label = stringResource(if (isPaused) Res.string.recorder_bubble_resume else Res.string.recorder_bubble_pause),
-                    icon = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                    onClick = onPause,
-                    primary = false,
-                    modifier = Modifier.width(56.dp),
-                )
-                RecordingActionSurface(
-                    label = stringResource(Res.string.finish),
-                    icon = Icons.Default.Check,
-                    onClick = onFinish,
-                    primary = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecordingDockHeader(
-    recordingDuration: Duration,
-    isPaused: Boolean,
-    inputSelection: MediaDeviceSelectionUiState?,
-    onInputSelected: (String) -> Unit,
-    onRestart: () -> Unit,
-    showDuration: Boolean,
-) {
-    val selectableInputs =
-        remember(inputSelection?.devices) {
-            inputSelection
-                ?.devices
-                .orEmpty()
-                .filter {
-                    it.isAvailable && it.kind == MediaDeviceKind.AUDIO_INPUT && it.category != MediaDeviceCategory.SYSTEM_DEFAULT
-                }.distinctBy { it.groupKey }
-        }
-    val canSwitch = inputSelection != null && inputSelection.isSelectionControllable && selectableInputs.size > 1
-    Presence(visible = showDuration || canSwitch || isPaused) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
-        ) {
-            ContentSwap(
-                targetState = inputSelection?.takeIf { canSwitch },
-                modifier = Modifier.weight(1f),
-                contentKey = { it != null },
-            ) { selection ->
-                if (selection != null) {
-                    Box(Modifier.fillMaxWidth()) {
-                        RecordingInputControl(selection, onInputSelected)
-                    }
-                } else {
-                    Spacer(Modifier.fillMaxWidth())
-                }
-            }
-            Presence(visible = showDuration, axis = PresenceAxis.Horizontal) {
-                Text(
-                    text = formatDuration(recordingDuration),
-                    style =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Normal,
-                        ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Presence(visible = isPaused, axis = PresenceAxis.Horizontal) {
-                val restartDescription = stringResource(Res.string.restart_recording)
-                Surface(
-                    onClick = onRestart,
-                    modifier =
-                        Modifier.size(48.dp).semantics {
-                            role = Role.Button
-                            contentDescription = restartDescription
-                        },
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun RecordingInputControl(
-    selection: MediaDeviceSelectionUiState,
-    onInputSelected: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var pickerOpen by remember { mutableStateOf(false) }
-    val inputLabel = selection.selectedDevice?.label?.asString() ?: stringResource(Res.string.microphone)
-    Surface(
-        onClick = { pickerOpen = true },
-        modifier = modifier.heightIn(min = 48.dp).testTag(MediaDeviceSelectorTags.chip("Microphone")).buttonRole(),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(
-                inputLabel,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Icon(
-                Icons.Default.ArrowDropDown,
-                contentDescription = stringResource(Res.string.change_microphone),
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
-    if (pickerOpen) {
-        PlatformSheet(onDismissRequest = { pickerOpen = false }) {
-            MediaDeviceSelectorSheet(
-                selection = selection,
-                title = stringResource(Res.string.microphone),
-                onDeviceSelected = {
-                    onInputSelected(it)
-                    pickerOpen = false
-                },
-                onDismiss = { pickerOpen = false },
-            )
-        }
-    }
-}
-
-@Composable
-private fun RecordingActionSurface(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    primary: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val restingCorner = LocalEditorCorners.current.controlRadius
-    val corner by animateDpAsState(
-        targetValue = if (pressed) restingCorner / 2 else restingCorner,
-        animationSpec = spring(dampingRatio = .85f, stiffness = 500f),
-        label = "Recording action shape",
-    )
-    Surface(
-        onClick = onClick,
-        modifier =
-            modifier.height(56.dp).semantics {
-                role = Role.Button
-                if (!primary) contentDescription = label
             },
-        shape = RoundedCornerShape(corner),
-        interactionSource = interactionSource,
-        color = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(if (primary) 24.dp else 28.dp))
-            Presence(visible = primary, axis = PresenceAxis.Horizontal) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(label, style = MaterialTheme.typography.titleMedium)
+            bottomPane = {
+                Column(
+                    modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(16.dp),
+                    verticalArrangement = PresenceArrangement.spacedBy(8.dp),
+                ) {
+                    header()
+                    Presence(visible = !soundOnly) {
+                        RecordingWaveform(audioLevels, isPaused, dockWaveform, Modifier.fillMaxWidth().height(dockWaveform))
+                    }
+                    actions()
                 }
-            }
+            },
+            standardContent = {
+                RecordingPage(
+                    wordsShare = wordsShare,
+                    dockWaveform = dockWaveform,
+                    status = status,
+                    words = words,
+                    header = header,
+                    waveform = { RecordingWaveform(audioLevels, isPaused, dockWaveform, Modifier.fillMaxSize()) },
+                    actions = actions,
+                )
+            },
+        )
+    }
+}
+
+/** The waveform under the words, from a phone on its side to a phone held upright. */
+private val SmallestDockWaveform = 56.dp
+private val LargestDockWaveform = 136.dp
+
+/** The tallest beads, however much room they have. */
+private val TallestWaveform = 260.dp
+private val WidestBead = 11.dp
+
+/**
+ * The words above and the sound below, sharing the height of the page.
+ *
+ * [wordsShare] goes from 0, where the waveform has all the room, to 1, where it is [dockWaveform] tall
+ * and the words have the rest. It moves through every height between, so the first words push the
+ * waveform down instead of replacing it.
+ */
+@Composable
+private fun RecordingPage(
+    wordsShare: Float,
+    dockWaveform: Dp,
+    status: @Composable () -> Unit,
+    words: @Composable () -> Unit,
+    header: @Composable () -> Unit,
+    waveform: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        modifier = modifier.fillMaxSize(),
+        content = {
+            WordsCard(share = wordsShare) {}
+            Box(propagateMinConstraints = true) { status() }
+            Box(Modifier.clipToBounds()) { words() }
+            Box(propagateMinConstraints = true) { header() }
+            Box(Modifier.testTag("recording_waveform"), propagateMinConstraints = true) { waveform() }
+            Box(propagateMinConstraints = true) { actions() }
+        },
+    ) { measurables, constraints ->
+        val (card, statusRow, wordsArea, headerRow, waveformArea) = measurables
+        val actionsRow = measurables.last()
+        val edge = 16.dp.roundToPx()
+        val gap = 8.dp.roundToPx()
+        val inner = constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth - edge * 2).coerceAtLeast(0), minHeight = 0)
+        val shownStatus = statusRow.measure(inner)
+        val shownHeader = headerRow.measure(inner)
+        val shownActions = actionsRow.measure(inner)
+
+        val cardEdges = edge * 2
+        val room =
+            (constraints.maxHeight - cardEdges - shownStatus.height - shownHeader.height - shownActions.height - gap * 3 - edge)
+                .coerceAtLeast(0)
+        val docked = dockWaveform.roundToPx().coerceAtMost(room)
+        val waveformHeight = lerp(room, docked, wordsShare.coerceIn(0f, 1f))
+        val wordsHeight = room - waveformHeight
+
+        val shownCard =
+            card.measure(Constraints.fixed(constraints.maxWidth, cardEdges + shownStatus.height + wordsHeight))
+        val wordsGap = edge.coerceAtMost(wordsHeight)
+        val shownWords = wordsArea.measure(Constraints.fixed(inner.maxWidth, wordsHeight - wordsGap))
+        val shownWaveform = waveformArea.measure(Constraints.fixed(inner.maxWidth, waveformHeight))
+
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            shownCard.place(0, 0)
+            shownStatus.placeRelative(edge, edge)
+            shownWords.placeRelative(edge, edge + shownStatus.height + wordsGap)
+            var y = shownCard.height + gap
+            shownHeader.placeRelative(edge, y)
+            y += shownHeader.height + gap
+            shownWaveform.placeRelative(edge, y)
+            y += waveformHeight + gap
+            shownActions.placeRelative(edge, y)
         }
     }
 }
 
-@Suppress("ktlint:standard:function-naming")
+/** The card behind the words. It fades away while there are none. */
 @Composable
-private fun RecordingTranscriptStatus(
+private fun WordsCard(
+    share: Float,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val color = MaterialTheme.colorScheme.surfaceContainerLow
+    Surface(
+        modifier = modifier.testTag("recording_transcript_surface"),
+        shape = RoundedCornerShape(LocalEditorCorners.current.cardRadius),
+        color = color.copy(alpha = share.coerceIn(0f, 1f)),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        content = content,
+    )
+}
+
+/** The sound arriving, with beads as big as the room allows. [docked] is its height under the words. */
+@Composable
+private fun RecordingWaveform(
+    levels: List<SoundSample>,
     isPaused: Boolean,
-    isFinal: Boolean,
-    isRefining: Boolean,
-    hasTranscript: Boolean,
+    docked: Dp,
+    modifier: Modifier = Modifier,
 ) {
-    val label =
-        when {
-            isPaused -> stringResource(Res.string.recorder_bubble_paused)
-            isRefining -> stringResource(Res.string.transcription_improving)
-            isFinal -> stringResource(Res.string.transcription_ready)
-            hasTranscript -> stringResource(Res.string.recorder_bubble_recording)
-            else -> stringResource(Res.string.transcript_status_listening)
-        }
-    val indicatorColor =
-        when {
-            isPaused -> MaterialTheme.colorScheme.outline
-            isFinal -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.error
-        }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(indicatorColor),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val shown = maxHeight.coerceAtMost(TallestWaveform)
+        LiveSoundWaveform(
+            levels = levels,
+            isRecording = !isPaused,
+            beadWidth = (maxOf(shown, docked) * .06f).coerceIn(SoundWaveformDefaults.BeadWidth, WidestBead),
+            modifier = Modifier.clipToBounds().fillMaxWidth().height(shown),
         )
     }
 }
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun LiveTranscriptText(
-    text: String,
-    isRefining: Boolean,
-) {
-    val paragraphs = remember(text) { text.split(PARAGRAPH_BREAK).map { it.trim() }.filter { it.isNotBlank() } }
-    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        paragraphs.forEachIndexed { index, paragraph ->
-            val isLatest = index == paragraphs.lastIndex
-            Text(
-                text = paragraph,
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Normal),
-                color =
-                    if (isLatest && isRefining) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else if (isLatest && paragraphs.size > 1) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-            )
-        }
-    }
-}
-
-/** Formats [duration] as MM:SS, the elapsed-time format every recording surface uses. */
-internal fun formatDuration(duration: Duration): String {
-    val totalSeconds = duration.inWholeSeconds
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-
-    val minutesStr = minutes.toString().padStart(2, '0')
-    val secondsStr = if (seconds < 10) "0$seconds" else "$seconds"
-
-    return "$minutesStr:$secondsStr"
-}
-
-private val PARAGRAPH_BREAK = Regex("\\n\\s*\\n")

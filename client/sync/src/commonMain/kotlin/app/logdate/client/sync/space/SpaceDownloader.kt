@@ -39,7 +39,7 @@ internal class SpaceDownloader(
 ) {
     /** What this build can read: when it changes, records kept as unreadable are opened again. */
     private val reader: String by lazy {
-        "envelope=$SEALED_ENVELOPE_VERSION;types=${registry.collections.sorted().joinToString(",")};" +
+        "envelope=${SUPPORTED_ENVELOPE_VERSIONS.sorted().joinToString(",")};types=${registry.collections.sorted().joinToString(",")};" +
             "schemas=${LogDateSchemas.documents.hashCode()}"
     }
 
@@ -244,7 +244,7 @@ internal class SpaceDownloader(
         fun unreadable(reason: DiagnosticReason) =
             Read.Unreadable(reason, SpaceUnreadablePayload(sealedRkey, cid, envelope, access.keys.keyId, reader).encode())
 
-        if (envelope.version != SEALED_ENVELOPE_VERSION) return unreadable(DiagnosticReason.UNSUPPORTED_FORMAT)
+        if (envelope.version !in SUPPORTED_ENVELOPE_VERSIONS) return unreadable(DiagnosticReason.UNSUPPORTED_FORMAT)
         if (envelope.keyId != access.keys.keyId) return unreadable(DiagnosticReason.KEY_RECOVERY_REQUIRED)
         val payload =
             try {
@@ -304,7 +304,7 @@ internal class SpaceDownloader(
         const val PAGE_SIZE = 100
         const val RATE_LIMITED = 429
 
-        /** The only sealed envelope format this version reads. */
-        const val SEALED_ENVELOPE_VERSION = 1L
+        /** Sealed envelope formats this version reads (v1 legacy and v2 ATProto Spaces beta). */
+        val SUPPORTED_ENVELOPE_VERSIONS = setOf(SealedRecordCodec.LEGACY_VERSION, SealedRecordCodec.CURRENT_VERSION)
     }
 }

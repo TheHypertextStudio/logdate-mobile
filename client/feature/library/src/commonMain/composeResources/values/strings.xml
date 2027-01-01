@@ -3,7 +3,7 @@
     <string name="search_library">Search library</string>
     <string name="cd_library_photo">Photo from %1$s</string>
     <string name="cd_library_video">Video from %1$s</string>
-    <string name="cd_library_audio">Audio recording from %1$s</string>
+    <string name="cd_library_audio">Audio note from %1$s</string>
     <string name="cd_library_handwriting">Handwriting from %1$s</string>
     <string name="cd_library_postcard">Postcard from %1$s</string>
     <string name="cd_library_carousel">Carousel from %1$s</string>
@@ -28,7 +28,7 @@
     <string name="library_postcards">Postcards and carousels</string>
     <string name="library_kind_stickers">Stickers</string>
     <string name="library_new_postcard">New postcard</string>
-    <string name="library_audio_recording">Audio recording</string>
+    <string name="library_audio_recording">Audio note</string>
     <string name="library_stop_presenting">Stop Presenting</string>
     <string name="library_permission_required_headline">Let&apos;s get started</string>
     <string name="library_permission_required_body">Allow access to photos and videos.</string>
@@ -49,8 +49,6 @@
     <string name="library_problem_share">Couldn&apos;t share. Try again.</string>
     <string name="library_place_and_date">%1$s\u2003%2$s</string>
     <string name="cd_view_full_screen">View full screen</string>
-    <string name="cd_pause_audio">Pause audio</string>
-    <string name="cd_play_audio">Play audio</string>
     <string name="cd_stop_presenting">Stop presenting</string>
     <string name="cd_present">Present</string>
     <string name="library_external_display_audio">External display audio</string>

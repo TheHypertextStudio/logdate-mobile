@@ -1,6 +1,8 @@
 package app.logdate.feature.editor.ui.audio
 
 import app.logdate.client.media.audio.AudioRecordingManager
+import app.logdate.client.media.audio.LiveSoundLift
+import app.logdate.client.media.audio.SoundSample
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -25,6 +27,7 @@ internal class AudioRecordingStateObserver(
     private var recordingStateJob: Job? = null
     private var recordingStartingJob: Job? = null
     private var recordingPausedJob: Job? = null
+    private var quietStopJob: Job? = null
     private var transcriptionJob: Job? = null
 
     fun start() {
@@ -33,6 +36,10 @@ internal class AudioRecordingStateObserver(
         recordingStartingJob = scope.launch { observeRecordingStart() }
         recordingPausedJob =
             scope.launch { manager.getRecordingPausedFlow().collect { paused -> state.update { it.copy(isPaused = paused) } } }
+        quietStopJob =
+            scope.launch {
+                manager.getQuietStopCountdownFlow().collect { seconds -> state.update { it.copy(quietStopInSeconds = seconds) } }
+            }
         audioLevelJob = scope.launch { observeAudioLevels() }
         durationJob =
             scope.launch { manager.getRecordingDurationFlow().collect { duration -> state.update { it.copy(duration = duration) } } }
@@ -45,12 +52,14 @@ internal class AudioRecordingStateObserver(
         recordingStateJob?.cancel()
         recordingStartingJob?.cancel()
         recordingPausedJob?.cancel()
+        quietStopJob?.cancel()
         transcriptionJob?.cancel()
         audioLevelJob = null
         durationJob = null
         recordingStateJob = null
         recordingStartingJob = null
         recordingPausedJob = null
+        quietStopJob = null
         transcriptionJob = null
     }
 
@@ -91,8 +100,10 @@ internal class AudioRecordingStateObserver(
     private fun belongsToScreen(owner: Uuid?): Boolean = owner == null || owner == recordingOwner()
 
     private suspend fun observeAudioLevels() {
+        val lift = LiveSoundLift()
         manager.getAudioLevelFlow().collect { level ->
-            state.update { current -> current.copy(audioLevels = (current.audioLevels + level).takeLast(50)) }
+            val sample = SoundSample(level, lift.next(manager.currentPitch))
+            state.update { current -> current.copy(audioLevels = (current.audioLevels + sample).takeLast(LIVE_LEVELS)) }
         }
     }
 
@@ -103,3 +114,6 @@ internal class AudioRecordingStateObserver(
             .collect { result -> state.update { it.withTranscriptionResult(result) } }
     }
 }
+
+/** Enough recent levels to fill the live waveform across a tablet. */
+private const val LIVE_LEVELS = 160

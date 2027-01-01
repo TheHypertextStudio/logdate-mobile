@@ -170,7 +170,7 @@ class AudioRecordingE2ETest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("audio_block_duration").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("audio_block_duration").assertTextEquals("00:01")
+        composeRule.onNodeWithTag("audio_block_duration").assertTextEquals("0:01")
     }
 }
 

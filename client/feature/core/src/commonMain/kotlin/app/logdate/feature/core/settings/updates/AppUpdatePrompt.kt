@@ -23,6 +23,7 @@ import app.logdate.ui.adaptive.HingeAwareOverlay
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.app_update_prompt_available
 import logdate.client.feature.core.generated.resources.app_update_prompt_downloaded
@@ -88,16 +89,16 @@ fun AppUpdatePrompt(
                 Modifier
                     .fillMaxWidth()
                     .widthIn(max = 560.dp)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             tonalElevation = 4.dp,
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
+                horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             ) {
                 Text(
                     text = message,

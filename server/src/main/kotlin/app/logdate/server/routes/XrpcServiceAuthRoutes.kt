@@ -35,7 +35,7 @@ internal fun Route.xrpcServiceAuthRoutes(
         if (expirationValues != null && expiresAt == null) {
             return@get call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("BadExpiration", "Provide one expiration time."))
         }
-        if (!principal.mayUseServiceMethod(method)) {
+        if (!principal.mayUseServiceMethod(method, audience)) {
             return@get call.respond(
                 HttpStatusCode.Forbidden,
                 PdsErrorResponse("Forbidden", "This method is outside the session grant."),
@@ -58,11 +58,14 @@ internal fun Route.xrpcServiceAuthRoutes(
     }
 }
 
-internal fun XrpcPrincipal.mayUseServiceMethod(method: String): Boolean {
+internal fun XrpcPrincipal.mayUseServiceMethod(
+    method: String,
+    audience: String = "*",
+): Boolean {
     val name = method.lowercase()
     if (PRIVATE_SERVICE_METHOD_PREFIXES.any(name::startsWith)) return false
     if (appPassword) return name.startsWith("app.bsky.")
-    return oauth == null || (OAuthScopes.TRANSITION_GENERIC in oauth.scopes && !name.startsWith("chat.bsky."))
+    return oauth == null || OAuthScopes.allowsRpc(oauth.scopes, method, audience)
 }
 
 private val PRIVATE_SERVICE_METHOD_PREFIXES =

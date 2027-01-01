@@ -39,6 +39,7 @@ internal class AtprotoConnectionController(
     private val passkey: suspend (PasskeyAuthenticationOptions) -> PasskeyAssertionResponse,
     private val pending: AtprotoConnectionPendingStore,
     private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val expectedRpId: suspend () -> String? = { null },
 ) : AtprotoConnectionRepository {
     private val mutableState = MutableStateFlow(AccountConnectionState())
     override val state = mutableState.asStateFlow()
@@ -91,10 +92,11 @@ internal class AtprotoConnectionController(
                     if (shown.revision != confirmed.second) throw Problem(AccountConnectionProblem.CHANGED)
                     val challenge = call(owner) { client, token -> client.beginDisconnect(token, shown.revision).getOrThrow() }
                     val remaining = Instant.parse(challenge.expiresAt).toEpochMilliseconds() - nowMillis()
+                    val requiredRpId = expectedRpId()
                     if (challenge.expectedRevision != shown.revision ||
                         !IDENTIFIER.matches(challenge.decisionId) ||
                         !IDENTIFIER.matches(challenge.authenticationOptions.challenge) ||
-                        challenge.authenticationOptions.rpId != "logdate.app" ||
+                        !matchesRpId(challenge.authenticationOptions.rpId, requiredRpId) ||
                         challenge.authenticationOptions.allowCredentials.isEmpty() ||
                         remaining !in 1L..300000L
                     ) {
@@ -282,8 +284,11 @@ internal class AtprotoConnectionController(
 
     private fun problem(error: Exception): AccountConnectionProblem =
         when (error) {
-            is Problem -> error.kind
-            is AtprotoConnectionApiException ->
+            is Problem -> {
+                error.kind
+            }
+
+            is AtprotoConnectionApiException -> {
                 when (error.kind) {
                     AtprotoConnectionApiFailure.CHANGED -> AccountConnectionProblem.CHANGED
                     AtprotoConnectionApiFailure.PROOF_INVALID -> AccountConnectionProblem.PROOF_INVALID
@@ -293,7 +298,11 @@ internal class AtprotoConnectionController(
                     AtprotoConnectionApiFailure.RATE_LIMITED -> AccountConnectionProblem.RATE_LIMITED
                     else -> AccountConnectionProblem.UNAVAILABLE
                 }
-            else -> AccountConnectionProblem.UNAVAILABLE
+            }
+
+            else -> {
+                AccountConnectionProblem.UNAVAILABLE
+            }
         }
 
     private class Problem(
@@ -302,6 +311,18 @@ internal class AtprotoConnectionController(
 
     private companion object {
         val IDENTIFIER = Regex("[A-Za-z0-9_-]{43}")
+        val RP_ID = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+")
+
+        fun matchesRpId(
+            actual: String,
+            expected: String?,
+        ): Boolean {
+            val normalizedActual = actual.trim().lowercase()
+            if (normalizedActual.isEmpty() || !RP_ID.matches(normalizedActual)) return false
+            val normalizedExpected = expected?.trim()?.lowercase()?.takeIf(String::isNotEmpty) ?: return true
+            return normalizedActual == normalizedExpected
+        }
+
         val TERMINAL_PROOF_REFUSALS =
             setOf(
                 AtprotoConnectionApiFailure.PROOF_EXPIRED,

@@ -4,150 +4,254 @@ import app.logdate.client.media.audio.download.FileModelDownloadRequest
 import app.logdate.client.media.audio.download.ModelDownloadRequest
 import app.logdate.client.media.audio.download.ModelDownloadStatus
 import app.logdate.client.media.audio.download.ModelPackageInstallation
-import app.logdate.client.media.audio.download.checkedModelFilesReady
 import app.logdate.client.media.audio.download.checkedModelPackageReady
 import app.logdate.client.media.audio.download.deleteModelDirectory
 import app.logdate.client.media.audio.download.downloadModelPackage
-import app.logdate.client.media.audio.download.reconcileCompletedModelPackage
+import app.logdate.client.media.audio.models.CompiledSpeechModelManifestSource
+import app.logdate.client.media.audio.models.LegacyModelMigration
+import app.logdate.client.media.audio.models.SlotModelStore
+import app.logdate.client.media.audio.models.SpeechModelManifestSource
+import app.logdate.client.media.audio.models.SpeechModelSpec
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 
 /**
- * Desktop counterpart of `SherpaOnnxModelManager`. Resolves on-disk paths
- * for the on-demand Whisper and CED models, downloads them from the
- * Sherpa-ONNX release page on first use, and unpacks them under the user's
- * application data directory.
- *
- * Mirrors the Android model manager's contract but skips anything that
- * touches `Context` / `AssetManager` — desktop ships none of the bundled
- * assets the Android dynamic feature module does (streaming Zipformer,
- * VAD, punctuation), so for now everything desktop transcription needs is
- * downloaded on demand.
+ * Desktop counterpart of `SherpaOnnxModelManager`. Stores models under
+ * `<root>/<slot>/<model-id>/` using [SlotModelStore] and resolves specs from
+ * [SpeechModelManifestSource].
  */
 internal class DesktopSherpaModelManager(
     private val rootDirectory: File = defaultRootDirectory(),
-    private val whisperDownloadUrl: String = WHISPER_DOWNLOAD_URL,
-    private val vadDownloadUrl: String = VAD_DOWNLOAD_URL,
+    private val parakeetDownloadUrl: String? = null,
+    private val vadDownloadUrl: String? = null,
+    private val streamingDownloadUrl: String? = null,
     private val availableBytes: (File) -> Long = { it.usableSpace },
+    private val manifestSource: SpeechModelManifestSource = CompiledSpeechModelManifestSource,
 ) {
-    private val whisperModelDir = File(rootDirectory, WHISPER_MODEL_DIR_NAME)
-    private val taggingModelDir = File(rootDirectory, TAGGING_MODEL_DIR_NAME)
-    private val vadModelDir = File(rootDirectory, "silero-vad")
+    private val slotStore = SlotModelStore(rootDirectory.toOkioPath(), FileSystem.SYSTEM)
+    private var migrated = false
 
-    fun whisperDownloadRequest(): ModelDownloadRequest = FileModelDownloadRequest(File(rootDirectory, ".whisper-download-requested").path)
+    fun streamingModelSpec(): SpeechModelSpec =
+        checkNotNull(manifestSource.currentManifest().selectForSlot(SLOT_STREAMING)) {
+            "No streaming model declared in speech manifest"
+        }
 
-    fun taggingDownloadRequest(): ModelDownloadRequest = FileModelDownloadRequest(File(rootDirectory, ".tagging-download-requested").path)
+    fun refinementModelSpec(): SpeechModelSpec =
+        checkNotNull(
+            manifestSource.currentManifest().selectForSlot(SLOT_REFINEMENT, deviceRamBytes = Long.MAX_VALUE),
+        ) {
+            "No refinement model declared in speech manifest"
+        }
 
-    fun getWhisperModelPath(): String? = if (isWhisperModelReady()) whisperModelDir.absolutePath else null
+    fun vadModelSpec(): SpeechModelSpec =
+        checkNotNull(manifestSource.currentManifest().selectForSlot(SLOT_VAD)) {
+            "No VAD model declared in speech manifest"
+        }
 
-    fun checkWhisperModelReady(): Boolean = checkWhisperFilesReady() && getVadModelPath() != null
+    fun taggingModelSpec(): SpeechModelSpec =
+        checkNotNull(manifestSource.currentManifest().selectForSlot(SLOT_TAGGING)) {
+            "No tagging model declared in speech manifest"
+        }
 
-    fun isWhisperModelReady(): Boolean = modelReady { checkWhisperModelReady() }
+    fun modelDirectoryFor(spec: SpeechModelSpec): File = slotStore.modelDirectory(spec.slot, spec.id).toFile()
 
-    fun getAudioTaggingModelPath(): String? = if (isAudioTaggingModelReady()) taggingModelDir.absolutePath else null
+    fun refinementDownloadRequest(): ModelDownloadRequest {
+        ensureMigrated()
+        return FileModelDownloadRequest(slotStore.downloadMarkerPath(SLOT_REFINEMENT).toString())
+    }
 
-    fun checkAudioTaggingModelReady(): Boolean =
-        checkedModelPackageReady(taggingModelDir.path, listOf(TAGGING_MODEL_FILE_NAME, TAGGING_LABELS_FILE_NAME))
+    fun taggingDownloadRequest(): ModelDownloadRequest {
+        ensureMigrated()
+        return FileModelDownloadRequest(slotStore.downloadMarkerPath(SLOT_TAGGING).toString())
+    }
+
+    /** Migrates legacy top-level markers/directories, removes retired dirs, and prunes inactive slot entries. */
+    fun cleanupRetiredModels() {
+        migrated = false
+        ensureMigrated()
+    }
+
+    fun getRefinementModelPath(): String? = if (isRefinementModelReady()) modelDirectoryFor(refinementModelSpec()).absolutePath else null
+
+    fun checkRefinementModelReady(): Boolean = checkRefinementFilesReady() && getVadModelPath() != null
+
+    fun isRefinementModelReady(): Boolean = modelReady { checkRefinementModelReady() }
+
+    fun getStreamingModelPath(): String? = if (isStreamingModelReady()) modelDirectoryFor(streamingModelSpec()).absolutePath else null
+
+    fun isStreamingModelReady(): Boolean =
+        modelReady {
+            ensureMigrated()
+            val spec = streamingModelSpec()
+            checkedModelPackageReady(modelDirectoryFor(spec).path, spec.requiredFiles)
+        }
+
+    fun getAudioTaggingModelPath(): String? = if (isAudioTaggingModelReady()) modelDirectoryFor(taggingModelSpec()).absolutePath else null
+
+    fun checkAudioTaggingModelReady(): Boolean {
+        ensureMigrated()
+        val spec = taggingModelSpec()
+        return checkedModelPackageReady(modelDirectoryFor(spec).path, spec.requiredFiles)
+    }
 
     fun isAudioTaggingModelReady(): Boolean = modelReady { checkAudioTaggingModelReady() }
 
-    private fun checkWhisperFilesReady(): Boolean =
-        checkedModelPackageReady(
-            whisperModelDir.path,
-            listOf(WHISPER_ENCODER_NAME, WHISPER_DECODER_NAME, WHISPER_TOKENS_NAME),
-        )
+    private fun checkRefinementFilesReady(): Boolean {
+        ensureMigrated()
+        val spec = refinementModelSpec()
+        return checkedModelPackageReady(modelDirectoryFor(spec).path, spec.requiredFiles)
+    }
 
-    fun getVadModelPath(): String? =
-        when {
-            checkedModelFilesReady(rootDirectory.path, listOf(VAD_MODEL_FILE_NAME)) -> rootDirectory.resolve(VAD_MODEL_FILE_NAME).path
-            checkedModelFilesReady(vadModelDir.path, listOf(VAD_MODEL_FILE_NAME)) -> vadModelDir.resolve(VAD_MODEL_FILE_NAME).path
-            else -> null
-        }.also { if (it != null) reconcileCompletedModelPackage(vadModelDir) }
+    fun getVadModelPath(): String? {
+        ensureMigrated()
+        val spec = vadModelSpec()
+        val dir = modelDirectoryFor(spec)
+        if (!checkedModelPackageReady(dir.path, spec.requiredFiles)) return null
+        return dir.resolve(spec.requiredFiles.first()).path
+    }
 
-    fun downloadWhisperModel(): Flow<ModelDownloadStatus> =
+    fun downloadRefinementModel(): Flow<ModelDownloadStatus> =
         flow {
+            cleanupRetiredModels()
             val needsVad = getVadModelPath() == null
+            val needsStreaming = !isStreamingModelReady()
             var completedBytes = 0L
-            if (!checkWhisperFilesReady()) {
-                var installed = false
-                downloadAndExtractTarBz2(
-                    whisperDownloadUrl,
-                    whisperModelDir,
-                    ::checkWhisperFilesReady,
-                    listOf(WHISPER_ENCODER_NAME, WHISPER_DECODER_NAME, WHISPER_TOKENS_NAME),
-                ).collect { status ->
-                    when (status) {
-                        is ModelDownloadStatus.Downloading -> {
-                            completedBytes = status.bytesDownloaded
-                            emit(if (needsVad) status.copy(totalBytes = null) else status)
-                        }
-
-                        ModelDownloadStatus.Completed -> {
-                            installed = true
-                        }
-
-                        else -> {
-                            emit(status)
-                        }
-                    }
-                }
-                if (!installed) return@flow
+            if (!checkRefinementFilesReady()) {
+                val downloaded = emitRefinementDownload(hasMore = needsVad || needsStreaming) { emit(it) } ?: return@flow
+                completedBytes = downloaded
             }
             if (needsVad) {
-                downloadAndExtractTarBz2(
-                    vadDownloadUrl,
-                    vadModelDir,
-                    { getVadModelPath() != null },
-                    listOf(VAD_MODEL_FILE_NAME),
-                    VAD_MODEL_FILE_NAME,
-                ).collect { status ->
-                    emit(
-                        if (status is ModelDownloadStatus.Downloading) {
-                            status.copy(
-                                bytesDownloaded = completedBytes + status.bytesDownloaded,
-                                totalBytes = status.totalBytes?.plus(completedBytes),
-                            )
-                        } else {
-                            status
-                        },
-                    )
-                }
-            } else {
+                val downloaded = emitVadDownload(completedBytes, hasMore = needsStreaming) { emit(it) } ?: return@flow
+                completedBytes += downloaded
+            }
+            if (needsStreaming) {
+                emitStreamingDownload(completedBytes) { emit(it) }
+            } else if (!needsVad) {
                 emit(ModelDownloadStatus.Completed)
             }
         }.flowOn(Dispatchers.IO)
 
-    fun downloadAudioTaggingModel(): Flow<ModelDownloadStatus> =
-        downloadAndExtractTarBz2(
-            url = TAGGING_DOWNLOAD_URL,
-            targetDir = taggingModelDir,
-            isReady = ::checkAudioTaggingModelReady,
-            requiredNames = listOf(TAGGING_MODEL_FILE_NAME, TAGGING_LABELS_FILE_NAME),
-        )
+    private suspend fun emitRefinementDownload(
+        hasMore: Boolean,
+        emitStatus: suspend (ModelDownloadStatus) -> Unit,
+    ): Long? {
+        val spec = refinementModelSpec()
+        val url = parakeetDownloadUrl ?: spec.url
+        val expectedSha = if (parakeetDownloadUrl == null) spec.sha256 else null
+        var installed = false
+        var bytes = 0L
+        downloadSpec(spec, url, expectedSha, ::checkRefinementFilesReady)
+            .collect { status ->
+                when (status) {
+                    is ModelDownloadStatus.Downloading -> {
+                        bytes = status.bytesDownloaded
+                        emitStatus(if (hasMore) status.copy(totalBytes = null) else status)
+                    }
 
-    /**
-     * Streams a tar.bz2 archive from [url] into [targetDir], emitting
-     * progress as bytes accumulate. Mirrors the Android model manager's
-     * download path so the on-demand UX behaves identically across
-     * platforms.
-     */
-    private fun downloadAndExtractTarBz2(
+                    ModelDownloadStatus.Completed -> {
+                        installed = true
+                    }
+
+                    else -> {
+                        emitStatus(status)
+                    }
+                }
+            }
+        return if (installed) bytes else null
+    }
+
+    private suspend fun emitVadDownload(
+        completedBytes: Long,
+        hasMore: Boolean,
+        emitStatus: suspend (ModelDownloadStatus) -> Unit,
+    ): Long? {
+        val spec = vadModelSpec()
+        val url = vadDownloadUrl ?: spec.url
+        val expectedSha = if (vadDownloadUrl == null) spec.sha256 else null
+        val targetFileName = spec.requiredFiles.first()
+        var installed = false
+        downloadSpec(spec, url, expectedSha, { getVadModelPath() != null }, rawFileName = targetFileName)
+            .collect { status ->
+                when (status) {
+                    is ModelDownloadStatus.Downloading -> {
+                        emitStatus(
+                            status.copy(
+                                bytesDownloaded = completedBytes + status.bytesDownloaded,
+                                totalBytes = if (hasMore) null else status.totalBytes?.plus(completedBytes),
+                            ),
+                        )
+                    }
+
+                    ModelDownloadStatus.Completed -> {
+                        installed = true
+                        if (!hasMore) emitStatus(ModelDownloadStatus.Completed)
+                    }
+
+                    else -> {
+                        emitStatus(status)
+                    }
+                }
+            }
+        return if (installed) modelDirectoryFor(spec).resolve(targetFileName).takeIf(File::isFile)?.length() ?: 0L else null
+    }
+
+    private suspend fun emitStreamingDownload(
+        completedBytes: Long,
+        emitStatus: suspend (ModelDownloadStatus) -> Unit,
+    ) {
+        val spec = streamingModelSpec()
+        val url = streamingDownloadUrl ?: spec.url
+        val expectedSha = if (streamingDownloadUrl == null) spec.sha256 else null
+        downloadSpec(spec, url, expectedSha, ::isStreamingModelReady)
+            .collect { status ->
+                when (status) {
+                    is ModelDownloadStatus.Downloading -> {
+                        emitStatus(
+                            status.copy(
+                                bytesDownloaded = completedBytes + status.bytesDownloaded,
+                                totalBytes = status.totalBytes?.plus(completedBytes),
+                            ),
+                        )
+                    }
+
+                    is ModelDownloadStatus.Failure -> {
+                        // Live streaming is an enhancement; refinement + VAD already enable full transcription.
+                        Napier.w("Could not install optional desktop live streaming model: $status")
+                        emitStatus(ModelDownloadStatus.Completed)
+                    }
+
+                    else -> {
+                        emitStatus(status)
+                    }
+                }
+            }
+    }
+
+    fun downloadAudioTaggingModel(): Flow<ModelDownloadStatus> {
+        ensureMigrated()
+        val spec = taggingModelSpec()
+        return downloadSpec(spec, spec.url, spec.sha256, ::checkAudioTaggingModelReady)
+    }
+
+    private fun downloadSpec(
+        spec: SpeechModelSpec,
         url: String,
-        targetDir: File,
+        expectedSha256: String?,
         isReady: () -> Boolean,
-        requiredNames: List<String>,
         rawFileName: String? = null,
     ): Flow<ModelDownloadStatus> =
         downloadModelPackage(
             url,
             ModelPackageInstallation(
-                targetDir,
-                requiredNames,
-                isReady,
+                destination = modelDirectoryFor(spec),
+                requiredNames = spec.requiredFiles,
+                isReady = isReady,
                 unpackedBytes = { if (rawFileName == null) modelArchiveUnpackedBytes(it) else it.length() },
                 extract = { archive, staging ->
                     if (rawFileName == null) {
@@ -158,9 +262,28 @@ internal class DesktopSherpaModelManager(
                         archive.copyTo(staging.resolve(rawFileName))
                     }
                 },
+                expectedSha256 = expectedSha256,
             ),
             availableBytes,
         )
+
+    private fun ensureMigrated() {
+        if (migrated) return
+        migrated = true
+        slotStore.migrateLegacyLayout(
+            legacyMarkers = LEGACY_MARKERS,
+            legacyModels = LEGACY_MODELS,
+            retiredTopLevelDirs = RETIRED_MODEL_DIRS,
+        )
+        manifestSource.currentManifest().let { manifest ->
+            manifest.selectForSlot(SLOT_STREAMING)?.let { slotStore.pruneInactiveModels(SLOT_STREAMING, it.id) }
+            manifest
+                .selectForSlot(SLOT_REFINEMENT, deviceRamBytes = Long.MAX_VALUE)
+                ?.let { slotStore.pruneInactiveModels(SLOT_REFINEMENT, it.id) }
+            manifest.selectForSlot(SLOT_VAD)?.let { slotStore.pruneInactiveModels(SLOT_VAD, it.id) }
+            manifest.selectForSlot(SLOT_TAGGING)?.let { slotStore.pruneInactiveModels(SLOT_TAGGING, it.id) }
+        }
+    }
 
     private fun modelReady(check: () -> Boolean): Boolean =
         try {
@@ -171,29 +294,36 @@ internal class DesktopSherpaModelManager(
         }
 
     companion object {
+        const val SLOT_STREAMING = "streaming"
+        const val SLOT_REFINEMENT = "refinement"
+        const val SLOT_VAD = "vad"
+        const val SLOT_TAGGING = "tagging"
         const val VAD_MODEL_FILE_NAME = "silero_vad.onnx"
-        private const val VAD_DOWNLOAD_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
 
-        const val WHISPER_MODEL_DIR_NAME = "sherpa-onnx-whisper-small-en"
-        const val WHISPER_ENCODER_NAME = "small.en-encoder.int8.onnx"
-        const val WHISPER_DECODER_NAME = "small.en-decoder.int8.onnx"
-        const val WHISPER_TOKENS_NAME = "small.en-tokens.txt"
+        private val LEGACY_MARKERS =
+            mapOf(
+                ".whisper-download-requested" to SLOT_REFINEMENT,
+                ".parakeet-download-requested" to SLOT_REFINEMENT,
+                ".tagging-download-requested" to SLOT_TAGGING,
+            )
 
-        const val TAGGING_MODEL_DIR_NAME = "sherpa-onnx-ced-small"
-        const val TAGGING_MODEL_FILE_NAME = "model.onnx"
-        const val TAGGING_LABELS_FILE_NAME = "class_labels_indices.csv"
+        private val LEGACY_MODELS =
+            listOf(
+                LegacyModelMigration("sherpa-onnx-parakeet-tdt-0.6b-v3-int8", SLOT_REFINEMENT, "sherpa-onnx-parakeet-tdt-0.6b-v3-int8"),
+                LegacyModelMigration("sherpa-onnx-parakeet-tdt-110m-en-int8", SLOT_REFINEMENT, "sherpa-onnx-parakeet-tdt-110m-en-int8"),
+                LegacyModelMigration("sherpa-onnx-stt-kroko", SLOT_STREAMING, "sherpa-onnx-stt-kroko"),
+                LegacyModelMigration("sherpa-onnx-ced-small", SLOT_TAGGING, "sherpa-onnx-ced-small"),
+                LegacyModelMigration("silero-vad", SLOT_VAD, "silero-vad"),
+                LegacyModelMigration("silero_vad.onnx", SLOT_VAD, "silero-vad", targetFileName = VAD_MODEL_FILE_NAME),
+            )
 
-        private const val WHISPER_DOWNLOAD_URL =
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.en.tar.bz2"
-        private const val TAGGING_DOWNLOAD_URL =
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/audio-tagging-models/" +
-                "sherpa-onnx-ced-small-audio-tagging-2024-04-19.tar.bz2"
+        private val RETIRED_MODEL_DIRS =
+            listOf(
+                "sherpa-onnx-stt",
+                "sherpa-onnx-punct",
+                "sherpa-onnx-whisper-small-en",
+            )
 
-        /**
-         * The default root directory used when no override is supplied. Picks
-         * the platform-conventional app data location so models persist
-         * across runs without leaking into the project's working directory.
-         */
         private fun defaultRootDirectory(): File {
             val home = System.getProperty("user.home") ?: "."
             val osName = System.getProperty("os.name")?.lowercase().orEmpty()
@@ -209,7 +339,6 @@ internal class DesktopSherpaModelManager(
                     }
 
                     else -> {
-                        // Linux + everything else: XDG data home, falling back to ~/.local/share.
                         val xdg = System.getenv("XDG_DATA_HOME")?.let(::File) ?: File(home, ".local/share")
                         File(xdg, "logdate")
                     }

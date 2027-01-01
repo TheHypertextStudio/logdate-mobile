@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.logdate.client.datastore.EntryStartMode
+import app.logdate.client.media.audio.asSound
 import app.logdate.feature.editor.ui.audio.ActiveRecordingDisplay
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.feature.editor.ui.editor.AudioCaptureState
@@ -44,7 +45,7 @@ class EntryRecordingChromeTest {
                         header = {},
                     ) {
                         ActiveRecordingDisplay(
-                            listOf(0.1f, 0.4f, 0.2f),
+                            listOf(0.1f, 0.4f, 0.2f).asSound(),
                             15.seconds,
                             {},
                             {},

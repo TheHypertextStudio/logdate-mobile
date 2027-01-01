@@ -1,3 +1,249 @@
+public abstract interface class studio/hypertext/atproto/pds/ApplyWriteOp {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ApplyWriteOp$Companion;
+	public abstract fun getCollection-Ocl1Fcs ()Ljava/lang/String;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteOp$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteOp$Create : studio/hypertext/atproto/pds/ApplyWriteOp {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ApplyWriteOp$Create$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-Ocl1Fcs ()Ljava/lang/String;
+	public final fun component2-8VkW4t0 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy-AyUIt9w (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Lstudio/hypertext/atproto/pds/ApplyWriteOp$Create;
+	public static synthetic fun copy-AyUIt9w$default (Lstudio/hypertext/atproto/pds/ApplyWriteOp$Create;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/ApplyWriteOp$Create;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCollection-Ocl1Fcs ()Ljava/lang/String;
+	public final fun getRecordKey-8VkW4t0 ()Ljava/lang/String;
+	public final fun getValue ()Lkotlinx/serialization/json/JsonObject;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/ApplyWriteOp$Create$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ApplyWriteOp$Create$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/ApplyWriteOp$Create;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/ApplyWriteOp$Create;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteOp$Create$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteOp$Delete : studio/hypertext/atproto/pds/ApplyWriteOp {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ApplyWriteOp$Delete$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-Ocl1Fcs ()Ljava/lang/String;
+	public final fun component2-OLfzzfk ()Ljava/lang/String;
+	public final fun copy-LQWhehc (Ljava/lang/String;Ljava/lang/String;)Lstudio/hypertext/atproto/pds/ApplyWriteOp$Delete;
+	public static synthetic fun copy-LQWhehc$default (Lstudio/hypertext/atproto/pds/ApplyWriteOp$Delete;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/ApplyWriteOp$Delete;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCollection-Ocl1Fcs ()Ljava/lang/String;
+	public final fun getRecordKey-OLfzzfk ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/ApplyWriteOp$Delete$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ApplyWriteOp$Delete$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/ApplyWriteOp$Delete;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/ApplyWriteOp$Delete;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteOp$Delete$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteOp$Update : studio/hypertext/atproto/pds/ApplyWriteOp {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ApplyWriteOp$Update$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-Ocl1Fcs ()Ljava/lang/String;
+	public final fun component2-OLfzzfk ()Ljava/lang/String;
+	public final fun component3 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy-W-LBCXA (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Lstudio/hypertext/atproto/pds/ApplyWriteOp$Update;
+	public static synthetic fun copy-W-LBCXA$default (Lstudio/hypertext/atproto/pds/ApplyWriteOp$Update;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/ApplyWriteOp$Update;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCollection-Ocl1Fcs ()Ljava/lang/String;
+	public final fun getRecordKey-OLfzzfk ()Ljava/lang/String;
+	public final fun getValue ()Lkotlinx/serialization/json/JsonObject;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/ApplyWriteOp$Update$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ApplyWriteOp$Update$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/ApplyWriteOp$Update;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/ApplyWriteOp$Update;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteOp$Update$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class studio/hypertext/atproto/pds/ApplyWriteResult {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ApplyWriteResult$Companion;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteResult$CreateResult : studio/hypertext/atproto/pds/ApplyWriteResult {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ApplyWriteResult$CreateResult$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/hypertext/atproto/repo/RepoValidationStatus;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/hypertext/atproto/repo/RepoValidationStatus;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-rUdflOc ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstudio/hypertext/atproto/repo/RepoValidationStatus;
+	public final fun copy-YlbsfZo (Ljava/lang/String;Ljava/lang/String;Lstudio/hypertext/atproto/repo/RepoValidationStatus;)Lstudio/hypertext/atproto/pds/ApplyWriteResult$CreateResult;
+	public static synthetic fun copy-YlbsfZo$default (Lstudio/hypertext/atproto/pds/ApplyWriteResult$CreateResult;Ljava/lang/String;Ljava/lang/String;Lstudio/hypertext/atproto/repo/RepoValidationStatus;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/ApplyWriteResult$CreateResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCid ()Ljava/lang/String;
+	public final fun getUri-rUdflOc ()Ljava/lang/String;
+	public final fun getValidationStatus ()Lstudio/hypertext/atproto/repo/RepoValidationStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/ApplyWriteResult$CreateResult$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ApplyWriteResult$CreateResult$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/ApplyWriteResult$CreateResult;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/ApplyWriteResult$CreateResult;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteResult$CreateResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteResult$DeleteResult : studio/hypertext/atproto/pds/ApplyWriteResult {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ApplyWriteResult$DeleteResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult : studio/hypertext/atproto/pds/ApplyWriteResult {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/hypertext/atproto/repo/RepoValidationStatus;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/hypertext/atproto/repo/RepoValidationStatus;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-rUdflOc ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstudio/hypertext/atproto/repo/RepoValidationStatus;
+	public final fun copy-YlbsfZo (Ljava/lang/String;Ljava/lang/String;Lstudio/hypertext/atproto/repo/RepoValidationStatus;)Lstudio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult;
+	public static synthetic fun copy-YlbsfZo$default (Lstudio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult;Ljava/lang/String;Ljava/lang/String;Lstudio/hypertext/atproto/repo/RepoValidationStatus;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCid ()Ljava/lang/String;
+	public final fun getUri-rUdflOc ()Ljava/lang/String;
+	public final fun getValidationStatus ()Lstudio/hypertext/atproto/repo/RepoValidationStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWriteResult$UpdateResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWritesRequest {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ApplyWritesRequest$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-wh1GzKs ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy-NvPWWU4 (Ljava/lang/String;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;)Lstudio/hypertext/atproto/pds/ApplyWritesRequest;
+	public static synthetic fun copy-NvPWWU4$default (Lstudio/hypertext/atproto/pds/ApplyWritesRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/ApplyWritesRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRepo-wh1GzKs ()Ljava/lang/String;
+	public final fun getSwapCommit ()Ljava/lang/String;
+	public final fun getValidate ()Ljava/lang/Boolean;
+	public final fun getWrites ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/ApplyWritesRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ApplyWritesRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/ApplyWritesRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/ApplyWritesRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWritesRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWritesResponse {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ApplyWritesResponse$Companion;
+	public fun <init> ()V
+	public fun <init> (Lstudio/hypertext/atproto/pds/CommitMeta;Ljava/util/List;)V
+	public synthetic fun <init> (Lstudio/hypertext/atproto/pds/CommitMeta;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/hypertext/atproto/pds/CommitMeta;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lstudio/hypertext/atproto/pds/CommitMeta;Ljava/util/List;)Lstudio/hypertext/atproto/pds/ApplyWritesResponse;
+	public static synthetic fun copy$default (Lstudio/hypertext/atproto/pds/ApplyWritesResponse;Lstudio/hypertext/atproto/pds/CommitMeta;Ljava/util/List;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/ApplyWritesResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommit ()Lstudio/hypertext/atproto/pds/CommitMeta;
+	public final fun getResults ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/ApplyWritesResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ApplyWritesResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/ApplyWritesResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/ApplyWritesResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ApplyWritesResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/hypertext/atproto/pds/AuthorizationCodeTokenRequest {
 	public static final field Companion Lstudio/hypertext/atproto/pds/AuthorizationCodeTokenRequest$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
@@ -288,6 +534,35 @@ public final class studio/hypertext/atproto/pds/CidLink$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/hypertext/atproto/pds/CommitMeta {
+	public static final field Companion Lstudio/hypertext/atproto/pds/CommitMeta$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-6Za8ImI ()Ljava/lang/String;
+	public final fun component2-KkERo4U ()Ljava/lang/String;
+	public final fun copy-gYl7dPs (Ljava/lang/String;Ljava/lang/String;)Lstudio/hypertext/atproto/pds/CommitMeta;
+	public static synthetic fun copy-gYl7dPs$default (Lstudio/hypertext/atproto/pds/CommitMeta;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/CommitMeta;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCid-6Za8ImI ()Ljava/lang/String;
+	public final fun getRev-KkERo4U ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/CommitMeta$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/CommitMeta$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/CommitMeta;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/CommitMeta;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/CommitMeta$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/hypertext/atproto/pds/CreateAccountRequest {
 	public static final field Companion Lstudio/hypertext/atproto/pds/CreateAccountRequest$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
@@ -440,6 +715,35 @@ public final class studio/hypertext/atproto/pds/DeleteRecordRequest$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/hypertext/atproto/pds/DeleteRecordResponse {
+	public static final field Companion Lstudio/hypertext/atproto/pds/DeleteRecordResponse$Companion;
+	public fun <init> ()V
+	public fun <init> (Lstudio/hypertext/atproto/pds/CommitMeta;)V
+	public synthetic fun <init> (Lstudio/hypertext/atproto/pds/CommitMeta;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/hypertext/atproto/pds/CommitMeta;
+	public final fun copy (Lstudio/hypertext/atproto/pds/CommitMeta;)Lstudio/hypertext/atproto/pds/DeleteRecordResponse;
+	public static synthetic fun copy$default (Lstudio/hypertext/atproto/pds/DeleteRecordResponse;Lstudio/hypertext/atproto/pds/CommitMeta;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/DeleteRecordResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommit ()Lstudio/hypertext/atproto/pds/CommitMeta;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/DeleteRecordResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/DeleteRecordResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/DeleteRecordResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/DeleteRecordResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/DeleteRecordResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/hypertext/atproto/pds/DescribeRepoResponse {
 	public static final field Companion Lstudio/hypertext/atproto/pds/DescribeRepoResponse$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/hypertext/atproto/identity/DidDocument;Ljava/util/List;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -539,6 +843,35 @@ public final class studio/hypertext/atproto/pds/GetBlobRequest {
 	public final fun getDid-wh1GzKs ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/hypertext/atproto/pds/GetBlocksRequest {
+	public static final field Companion Lstudio/hypertext/atproto/pds/GetBlocksRequest$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-wh1GzKs ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy-Cd_PLBI (Ljava/lang/String;Ljava/util/List;)Lstudio/hypertext/atproto/pds/GetBlocksRequest;
+	public static synthetic fun copy-Cd_PLBI$default (Lstudio/hypertext/atproto/pds/GetBlocksRequest;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/GetBlocksRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCids ()Ljava/util/List;
+	public final fun getDid-wh1GzKs ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/GetBlocksRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/GetBlocksRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/GetBlocksRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/GetBlocksRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/GetBlocksRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class studio/hypertext/atproto/pds/GetLatestCommitRequest {
@@ -719,6 +1052,71 @@ public final synthetic class studio/hypertext/atproto/pds/GetRepoStatusResponse$
 }
 
 public final class studio/hypertext/atproto/pds/GetRepoStatusResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ListBlobsRequest {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ListBlobsRequest$Companion;
+	public static final field DEFAULT_PAGE_SIZE I
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-wh1GzKs ()Ljava/lang/String;
+	public final fun component2-PzyVFZ0 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy-eLcaHBQ (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)Lstudio/hypertext/atproto/pds/ListBlobsRequest;
+	public static synthetic fun copy-eLcaHBQ$default (Lstudio/hypertext/atproto/pds/ListBlobsRequest;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/ListBlobsRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCursor ()Ljava/lang/String;
+	public final fun getDid-wh1GzKs ()Ljava/lang/String;
+	public final fun getLimit ()I
+	public final fun getSince-PzyVFZ0 ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/ListBlobsRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ListBlobsRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/ListBlobsRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/ListBlobsRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ListBlobsRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ListBlobsResponse {
+	public static final field Companion Lstudio/hypertext/atproto/pds/ListBlobsResponse$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lstudio/hypertext/atproto/pds/ListBlobsResponse;
+	public static synthetic fun copy$default (Lstudio/hypertext/atproto/pds/ListBlobsResponse;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/ListBlobsResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCids ()Ljava/util/List;
+	public final fun getCursor ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/ListBlobsResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/ListBlobsResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/ListBlobsResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/ListBlobsResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/ListBlobsResponse$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -944,6 +1342,11 @@ public abstract interface class studio/hypertext/atproto/pds/PdsIdentityService 
 	public abstract fun describeRepo-gIAlu-s (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun didDocument-8B7oYw4 (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun resolveHandle-gIAlu-s (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun updateHandle-2WbzVTw (Ljava/lang/String;Lstudio/hypertext/atproto/pds/UpdateHandleRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class studio/hypertext/atproto/pds/PdsIdentityService$DefaultImpls {
+	public static fun updateHandle-2WbzVTw (Lstudio/hypertext/atproto/pds/PdsIdentityService;Ljava/lang/String;Lstudio/hypertext/atproto/pds/UpdateHandleRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class studio/hypertext/atproto/pds/PdsInvalidRequestException : studio/hypertext/atproto/pds/PdsException {
@@ -961,11 +1364,18 @@ public abstract interface class studio/hypertext/atproto/pds/PdsOAuthService {
 }
 
 public abstract interface class studio/hypertext/atproto/pds/PdsRepoService {
+	public fun applyWrites-gIAlu-s (Lstudio/hypertext/atproto/pds/ApplyWritesRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun createRecord-gIAlu-s (Lstudio/hypertext/atproto/pds/CreateRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteRecord-gIAlu-s (Lstudio/hypertext/atproto/pds/DeleteRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun deleteRecordWithCommit-gIAlu-s (Lstudio/hypertext/atproto/pds/DeleteRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getRecord-gIAlu-s (Lstudio/hypertext/atproto/pds/GetRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun listRecords-gIAlu-s (Lstudio/hypertext/atproto/pds/ListRecordsRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun putRecord-gIAlu-s (Lstudio/hypertext/atproto/pds/PutRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class studio/hypertext/atproto/pds/PdsRepoService$DefaultImpls {
+	public static fun applyWrites-gIAlu-s (Lstudio/hypertext/atproto/pds/PdsRepoService;Lstudio/hypertext/atproto/pds/ApplyWritesRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun deleteRecordWithCommit-gIAlu-s (Lstudio/hypertext/atproto/pds/PdsRepoService;Lstudio/hypertext/atproto/pds/DeleteRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class studio/hypertext/atproto/pds/PdsSessionService {
@@ -977,9 +1387,16 @@ public abstract interface class studio/hypertext/atproto/pds/PdsSessionService {
 }
 
 public abstract interface class studio/hypertext/atproto/pds/PdsSyncService {
+	public fun getBlocks-gIAlu-s (Lstudio/hypertext/atproto/pds/GetBlocksRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getLatestCommit-gIAlu-s (Lstudio/hypertext/atproto/pds/GetLatestCommitRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getRepo-gIAlu-s (Lstudio/hypertext/atproto/pds/GetRepoRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getRepoStatus-gIAlu-s (Lstudio/hypertext/atproto/pds/GetRepoStatusRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun listBlobs-gIAlu-s (Lstudio/hypertext/atproto/pds/ListBlobsRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class studio/hypertext/atproto/pds/PdsSyncService$DefaultImpls {
+	public static fun getBlocks-gIAlu-s (Lstudio/hypertext/atproto/pds/PdsSyncService;Lstudio/hypertext/atproto/pds/GetBlocksRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun listBlobs-gIAlu-s (Lstudio/hypertext/atproto/pds/PdsSyncService;Lstudio/hypertext/atproto/pds/ListBlobsRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class studio/hypertext/atproto/pds/PdsUnsupportedException : studio/hypertext/atproto/pds/PdsException {
@@ -1328,6 +1745,33 @@ public final synthetic class studio/hypertext/atproto/pds/SessionResponse$$seria
 }
 
 public final class studio/hypertext/atproto/pds/SessionResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/UpdateHandleRequest {
+	public static final field Companion Lstudio/hypertext/atproto/pds/UpdateHandleRequest$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-ZK6dv8E ()Ljava/lang/String;
+	public final fun copy-3jBLaoI (Ljava/lang/String;)Lstudio/hypertext/atproto/pds/UpdateHandleRequest;
+	public static synthetic fun copy-3jBLaoI$default (Lstudio/hypertext/atproto/pds/UpdateHandleRequest;Ljava/lang/String;ILjava/lang/Object;)Lstudio/hypertext/atproto/pds/UpdateHandleRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHandle-ZK6dv8E ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/hypertext/atproto/pds/UpdateHandleRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/hypertext/atproto/pds/UpdateHandleRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/hypertext/atproto/pds/UpdateHandleRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/hypertext/atproto/pds/UpdateHandleRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/hypertext/atproto/pds/UpdateHandleRequest$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

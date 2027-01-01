@@ -126,7 +126,7 @@ private fun DayOnAWideDevice() {
     }
 }
 
-/** One day as it appears in LogDate on a phone: its date, a photo, a few words and a voice note. */
+/** One day as it appears in LogDate on a phone: its date, a photo, a few words and an audio note. */
 @Composable
 private fun DayOnANarrowDevice() {
     val colors = MaterialTheme.colorScheme

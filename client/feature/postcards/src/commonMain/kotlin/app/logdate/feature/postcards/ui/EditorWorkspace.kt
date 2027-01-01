@@ -1,10 +1,8 @@
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -22,12 +20,8 @@ import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.ui.common.PlatformBackHandler
-import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.platform.rememberLogDateHaptics
-import app.logdate.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 
@@ -84,12 +78,13 @@ private val OpenControls.tool: EditorTool?
 
 /** Everything the editor's controls work on together. */
 @Stable
-private class Workspace(
+internal class Workspace(
     val state: CanvasEditorState,
     val viewModel: CanvasEditorViewModel,
     val painter: CanvasPainter,
     val viewport: CanvasViewportState,
     val draft: WordsDraft,
+    val photoColors: List<String>,
     val panel: EditorPanel?,
     val replacing: Uuid?,
     private val onPanel: (EditorPanel?) -> Unit,
@@ -197,6 +192,7 @@ internal fun EditorWorkspace(
     viewModel: CanvasEditorViewModel,
     painter: CanvasPainter,
     images: CanvasImages,
+    slides: SlidesPosition,
     panel: EditorPanel?,
     onPanel: (EditorPanel?) -> Unit,
     onClose: () -> Unit,
@@ -204,11 +200,13 @@ internal fun EditorWorkspace(
     onShare: () -> Unit,
     onOpenDay: ((LocalDate) -> Unit)?,
 ) {
-    val viewport = rememberCanvasViewportState()
+    val viewport = rememberCanvasViewportState(slides)
+    val glide = rememberCanvasGlide(state.document, state.steps, painter)
     var replacing by remember { mutableStateOf<Uuid?>(null) }
     val spot = state.document.spotForWords(state.slide, painter.contentArea(state.document))
     val draft = rememberWordsDraft(state, newColor = painter.inkOver(state.document, spot))
-    val work = Workspace(state, viewModel, painter, viewport, draft, panel, replacing, onPanel, { replacing = it }, onOpenDay)
+    val photoColors = rememberPhotoColors(state.document)
+    val work = Workspace(state, viewModel, painter, viewport, draft, photoColors, panel, replacing, onPanel, { replacing = it }, onOpenDay)
 
     fun stepBack() {
         if (!work.stepBack()) onClose()
@@ -257,6 +255,7 @@ internal fun EditorWorkspace(
             canvas = {
                 EditorCanvas(
                     state = state,
+                    glide = glide,
                     viewModel = viewModel,
                     painter = painter,
                     images = images,
@@ -265,10 +264,12 @@ internal fun EditorWorkspace(
                     onAddPhotos = { work.show(EditorPanel.MATERIAL) },
                 )
             },
-            topBar = { hasBack -> EditorTopBar(state.document.frame, topBar, isOverCanvas = viewport.isZoomed, hasBack = hasBack) },
+            topBar = { hasBack ->
+                EditorTopBar(state.document.frame, topBar, isOverCanvas = viewport.isZoomed && hasBack, hasBack = hasBack)
+            },
             backButton = { FloatingBackButton(onClose) },
-            sideBar = { EditorSideBar(topBar, Modifier.fillMaxHeight()) },
-            strip = { use -> work.Strip(images, use) },
+            sideBar = { EditorSideBar(topBar, SurfaceChange(SurfaceEdge.END, isMain = work.open == null), Modifier.fillMaxHeight()) },
+            strip = { use -> work.Strip(glide, images, use) },
             toolbar = { modifier, isVertical, place -> work.Tools(place, modifier, isVertical) },
             toolbarOrPanel = { modifier -> work.ToolsOrControls(modifier) },
             panel = { modifier, place -> work.SidePanel(place, modifier) },
@@ -279,6 +280,7 @@ internal fun EditorWorkspace(
 
 @Composable
 private fun Workspace.Strip(
+    glide: CanvasGlide,
     images: CanvasImages,
     use: StripUse,
 ) {
@@ -289,9 +291,14 @@ private fun Workspace.Strip(
             StripUse.BETWEEN_TOOLS -> open == null || isArranging
             StripUse.ARRANGING_SLIDES -> isArranging
         }
-    Presence(visible = isShown && state.document.frame.format == CanvasFormat.CAROUSEL) {
+    // It fades where it is. The layout moves the slides into its place, so it never has to shrink or be cut off.
+    // It leaves with the slides it had, also when it leaves because they became one postcard.
+    val slides = glide.scene.takeIf { isShown && state.document.frame.format == CanvasFormat.CAROUSEL }
+    Presence(value = slides?.let { it to state.document.frame.imageCount }, axis = PresenceAxis.None) { (scene, count) ->
         SlideStrip(
-            document = state.document,
+            scene = scene,
+            count = count,
+            isReshaping = glide.isReshaping,
             slide = state.slide,
             painter = painter,
             images = images,
@@ -304,153 +311,69 @@ private fun Workspace.Strip(
     }
 }
 
+/** What the surface under the canvas holds. */
+internal sealed interface Held {
+    /** The tools, or what can be done with [selected]. */
+    data class Bar(
+        val selected: CanvasElement?,
+    ) : Held
+
+    data class Controls(
+        val open: OpenControls,
+    ) : Held
+}
+
+/** What makes two things on the surface different ones. Another photo changes nothing in the toolbar. */
+internal val Held.kind: Any
+    get() =
+        when (this) {
+            is Held.Bar -> selected?.let { it::class } ?: Held.Bar::class
+            is Held.Controls -> open
+        }
+
+@Composable
+internal fun Held.look(): SurfaceLook =
+    when (this) {
+        is Held.Bar -> toolbarLook(isForSelection = selected != null)
+        is Held.Controls -> panelLook()
+    }
+
+/** The main toolbar. It holds the tools, and while something is selected what can be done with that instead. */
 @Composable
 private fun Workspace.Tools(
     material: MaterialPlace,
     modifier: Modifier = Modifier,
     isVertical: Boolean = false,
-) = CanvasToolbar(
-    selected = state.selectedElement,
-    tools =
-        toolActions(
-            state = state,
-            openTool = open?.tool,
-            isMaterialOpen = material == MaterialPlace.ALWAYS,
-            onTool = ::toggle,
-            onArrange = viewModel::arrangeAgain,
-        ),
-    selectionActions = ::actionsFor,
-    modifier = modifier,
+) = Box(modifier, contentAlignment = Alignment.Center) {
+    val change = SurfaceChange(if (isVertical) SurfaceEdge.START else SurfaceEdge.BOTTOM)
+    HeldSurface(Held.Bar(state.selectedElement), Modifier, change, material = material, isVertical = isVertical)
+}
+
+@Composable
+internal fun Workspace.ToolbarFor(
+    bar: Held.Bar,
+    material: MaterialPlace,
+    isVertical: Boolean = false,
+) = ToolbarActions(
+    actions =
+        bar.selected?.let { actionsFor(it).toolbarActions(it) }
+            ?: toolActions(
+                state = state,
+                openTool = open?.tool,
+                isMaterialOpen = material == MaterialPlace.ALWAYS,
+                onTool = ::toggle,
+                onArrange = viewModel::arrangeAgain,
+            ),
     isVertical = isVertical,
+    isForSelection = bar.selected != null,
 )
 
-/** The toolbar, or in its place what the open tool needs. */
+/** The toolbar, which grows into what the open tool needs. */
 @Composable
 private fun Workspace.ToolsOrControls(modifier: Modifier) {
-    Controls(open, Modifier.fillMaxHeight(MATERIAL_SHARE), modifier, Alignment.BottomCenter) { Tools(MaterialPlace.WITH_TOOLS) }
+    val held = open?.let(Held::Controls) ?: Held.Bar(state.selectedElement)
+    HeldSurface(held, Modifier.fillMaxHeight(MATERIAL_SHARE), SurfaceChange(SurfaceEdge.BOTTOM, isMain = true), modifier)
 }
-
-/** What the open tool needs, beside the canvas. Photos and words to add take the rest of the height where they always show. */
-@Composable
-private fun Workspace.SidePanel(
-    material: MaterialPlace,
-    modifier: Modifier,
-) {
-    val isMaterialOpen = material == MaterialPlace.ALWAYS
-    val shown = open?.takeUnless { isMaterialOpen && it == OpenControls.Panel(EditorPanel.MATERIAL) }
-    Presence(visible = isMaterialOpen || shown != null, axis = PresenceAxis.Horizontal) {
-        Column(modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
-            Presence(value = shown) { controls ->
-                Controls(controls, Modifier.fillMaxSize())
-            }
-            Presence(visible = isMaterialOpen, modifier = Modifier.weight(1f, fill = isMaterialOpen)) {
-                Material(Modifier.fillMaxSize(), onClose = null)
-            }
-        }
-    }
-}
-
-/**
- * What the open tool needs, fading over as another one opens.
- *
- * @param materialModifier sizes the photos and words to add, which would take all the room there is
- * @param whenClosed shows while no tool is open
- */
-@Composable
-private fun Workspace.Controls(
-    open: OpenControls?,
-    materialModifier: Modifier,
-    modifier: Modifier = Modifier,
-    alignment: Alignment = Alignment.TopStart,
-    whenClosed: @Composable () -> Unit = {},
-) {
-    val haptics = rememberLogDateHaptics()
-    ContentSwap(open, modifier, contentAlignment = alignment) { controls ->
-        when (controls) {
-            null -> {
-                whenClosed()
-            }
-
-            is OpenControls.Words -> {
-                WordsPanel(draft, isCaption = controls.editing is TextEditing.Caption, fonts = painter.fonts, onDone = ::finishWords)
-            }
-
-            OpenControls.Drawing -> {
-                DrawPanel(state, drawing, onDone = ::closeTools)
-            }
-
-            OpenControls.Panel(EditorPanel.SIZE) -> {
-                SizePanel(
-                    document = state.document,
-                    onFormat = { viewModel.setFormat(it, content) },
-                    onSize = { viewModel.setSize(it, content) },
-                    onTitle = viewModel::setTitle,
-                    guides = state.guides,
-                    onGuide = viewModel::setGuide,
-                    onDone = ::closeTools,
-                )
-            }
-
-            OpenControls.Panel(EditorPanel.SLIDES) -> {
-                SlidesPanel(
-                    frame = state.document.frame,
-                    slide = state.slide,
-                    onMove = {
-                        haptics.detentTick()
-                        viewModel.moveSlide(state.slide, it, painter::size)
-                    },
-                    onRemove = { viewModel.removeSlide(state.slide, painter::size) },
-                    onArrangeAgain = viewModel::arrangeAgain,
-                    onDone = ::closeTools,
-                )
-            }
-
-            OpenControls.Panel(EditorPanel.BACKGROUND) -> {
-                BackgroundPanel(
-                    state,
-                    BackgroundActions(
-                        onBackground = viewModel::setBackground,
-                        onAdjust = viewModel::adjustBackground,
-                        onLetGo = viewModel::endContinuousEdit,
-                        onDrawing = { isDrawing ->
-                            show(EditorPanel.BACKGROUND)
-                            if (isDrawing) viewModel.startDrawing(DrawingLayer.BACKGROUND) else viewModel.setActiveTool(CanvasTool.SELECT)
-                        },
-                        onClearDrawing = viewModel::clearBackgroundDrawing,
-                        drawing = drawing,
-                    ),
-                    onDone = ::closeTools,
-                )
-            }
-
-            else -> {
-                Material(materialModifier.fillMaxWidth(), onClose = ::closeTools)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Workspace.Material(
-    modifier: Modifier,
-    onClose: (() -> Unit)?,
-) = MaterialPanel(
-    day = state.day,
-    allPhotos = state.allPhotos,
-    stickers = state.shelfStickers,
-    usedUris =
-        remember(state.document.elements) {
-            state.document.elements
-                .filterIsInstance<CanvasElement.Photo>()
-                .mapTo(mutableSetOf()) { it.mediaUri }
-        },
-    isReplacing = replacing != null,
-    onPhoto = ::placePhoto,
-    onWords = { viewModel.addWords(it, painter.inkOver(state.document, wordsSpot), wordsSpot.x, wordsSpot.y) },
-    onSticker = { viewModel.addSticker(it.id, viewport.center.x, viewport.center.y) },
-    onClose = onClose,
-    modifier = modifier,
-)
 
 /** How much of the height under the canvas the photos and words to add take. */
 private const val MATERIAL_SHARE = 0.8f

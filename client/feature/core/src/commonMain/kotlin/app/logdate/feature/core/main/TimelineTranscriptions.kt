@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
 
 /**
- * Transcripts for the voice notes a timeline surface shows: it watches only the visible notes,
+ * Transcripts for the audio notes a timeline surface shows: it watches only the visible notes,
  * starts transcription for any that have none, and gives the cards one stable lookup holder.
  * The home timeline and an opened day each own one.
  */

@@ -35,7 +35,12 @@ public class SealedRecordException(
  * anywhere else makes it fail to open.
  */
 public object SealedRecordCodec {
-    private const val VERSION = 1L
+    /** Legacy envelope version binding `at://{did}/space/{type}/{skey}` in AES-GCM AAD. */
+    public const val LEGACY_VERSION: Long = 1L
+
+    /** Current envelope version binding `at:space/{did}/{type}/{skey}` in AES-GCM AAD. */
+    public const val CURRENT_VERSION: Long = 2L
+
     private const val NONCE = 12
     private const val TAG = 16
     private const val SEALED_RKEY_LENGTH = 26
@@ -50,13 +55,14 @@ public object SealedRecordCodec {
         rkey: String,
     ): String = Base32.encode(SealingKeys.hmac(keys.indexKey, "$collection/$rkey".encodeToByteArray())).take(SEALED_RKEY_LENGTH)
 
-    /** Seals [payload] for [space], written by [author]. */
+    /** Seals [payload] for [space], written by [author], using envelope [version]. */
     public suspend fun seal(
         keys: SealingKeys,
         space: SpaceRef,
         author: String,
         payload: SealedPayload,
-    ): SealedWrite = sealWithNonce(keys, space, author, payload, CryptographyRandom.nextBytes(NONCE))
+        version: Long = CURRENT_VERSION,
+    ): SealedWrite = sealWithNonce(keys, space, author, payload, CryptographyRandom.nextBytes(NONCE), version)
 
     /**
      * Seals [payload] under the given [nonce]. Only known-answer tests choose the nonce: reusing one
@@ -68,6 +74,7 @@ public object SealedRecordCodec {
         author: String,
         payload: SealedPayload,
         nonce: ByteArray,
+        version: Long = CURRENT_VERSION,
     ): SealedWrite {
         val rkey = sealedRkey(keys, payload.collection, payload.rkey)
         val encoded =
@@ -79,11 +86,12 @@ public object SealedRecordCodec {
                 // The cause would quote the offending value, so it isn't attached.
                 throw SealedRecordException("The record holds a value a sealed record can't encode (${e::class.simpleName})")
             }
-        return SealedWrite(rkey, encrypt(keys, space, author, rkey, SealedPadding.pad(encoded), nonce))
+        return SealedWrite(rkey, encrypt(keys, space, author, rkey, SealedPadding.pad(encoded), nonce, version))
     }
 
     /**
-     * Opens [record], stored under [sealedRkey] in [space] by [author]. Throws
+     * Opens [record], stored under [sealedRkey] in [space] by [author]. Accepts both version 1
+     * (`at://...` AAD) and version 2 (`at:space/...` AAD) envelopes. Throws
      * [SealedRecordException] when the envelope's version or key is unknown, it fails
      * authentication, its padding or payload is malformed, or [sealedRkey] isn't the key its
      * payload derives.
@@ -122,14 +130,17 @@ public object SealedRecordCodec {
         sealedRkey: String,
         record: Sealed,
     ): ByteArray {
-        if (record.version != VERSION) throw SealedRecordException("Envelope version ${record.version} isn't supported")
+        val version = record.version
+        if (version != LEGACY_VERSION && version != CURRENT_VERSION) {
+            throw SealedRecordException("Envelope version $version isn't supported")
+        }
         if (record.keyId != keys.keyId) throw SealedRecordException("The record was sealed with another key")
         if (record.nonce.size != NONCE) throw SealedRecordException("The envelope's nonce isn't $NONCE bytes")
         if (!SealedPadding.isPaddedSize(record.ciphertext.size - TAG)) {
             throw SealedRecordException("The envelope's ciphertext isn't a sealed size")
         }
         return try {
-            cipher(keys).decryptWithIv(record.nonce.toByteArray(), record.ciphertext.toByteArray(), aad(space, author, sealedRkey))
+            cipher(keys).decryptWithIv(record.nonce.toByteArray(), record.ciphertext.toByteArray(), aad(space, author, sealedRkey, version))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -146,17 +157,28 @@ public object SealedRecordCodec {
         sealedRkey: String,
         plaintext: ByteArray,
         nonce: ByteArray = CryptographyRandom.nextBytes(NONCE),
+        version: Long = CURRENT_VERSION,
     ): Sealed {
+        require(version == LEGACY_VERSION || version == CURRENT_VERSION) { "Envelope version $version isn't supported" }
         require(nonce.size == NONCE) { "The nonce must be $NONCE bytes" }
-        val ciphertext = cipher(keys).encryptWithIv(nonce, plaintext, aad(space, author, sealedRkey))
-        return Sealed(ciphertext = Bytes(ciphertext), keyId = keys.keyId, nonce = Bytes(nonce), version = VERSION)
+        val ciphertext = cipher(keys).encryptWithIv(nonce, plaintext, aad(space, author, sealedRkey, version))
+        return Sealed(ciphertext = Bytes(ciphertext), keyId = keys.keyId, nonce = Bytes(nonce), version = version)
     }
 
-    private fun aad(
+    internal fun aad(
         space: SpaceRef,
         author: String,
         rkey: String,
-    ): ByteArray = "app.logdate.crypto.sealed|$VERSION|${space.uri}|$author|$rkey".encodeToByteArray()
+        version: Long,
+    ): ByteArray {
+        val spaceUri =
+            when (version) {
+                LEGACY_VERSION -> space.legacyUri
+                CURRENT_VERSION -> space.uri
+                else -> throw SealedRecordException("Envelope version $version isn't supported")
+            }
+        return "app.logdate.crypto.sealed|$version|$spaceUri|$author|$rkey".encodeToByteArray()
+    }
 
     private suspend fun cipher(keys: SealingKeys): IvAuthenticatedCipher =
         CryptographyProvider.Default

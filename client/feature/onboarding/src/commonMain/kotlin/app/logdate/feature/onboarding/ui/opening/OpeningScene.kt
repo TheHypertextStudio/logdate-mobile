@@ -338,7 +338,7 @@ private fun TablePiece(
                         val thrown = speed.calculateVelocity()
                         table.letGo(nowPlaced, motion, Offset(thrown.x, thrown.y), nowTidied)
                     }
-                    // A touch that hardly moved is a tap, which plays a voice note.
+                    // A touch that hardly moved is a tap, which plays an audio note.
                     if (furthest * density < viewConfiguration.touchSlop) onTap(piece)
                 }
             }

@@ -5,6 +5,8 @@
 
 package app.logdate.ui.audio.extraction
 
+import app.logdate.client.media.audio.SoundSample
+import app.logdate.client.media.audio.asSound
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.fileUrl
 import io.github.aakira.napier.Napier
@@ -43,7 +45,7 @@ class IosAmplitudeExtractor(
     override suspend fun extractAmplitudes(
         uri: String,
         targetSampleCount: Int,
-    ): List<Float> =
+    ): List<SoundSample> =
         withContext(Dispatchers.Default) {
             val url =
                 mediaFiles.fileUrl(uri) ?: run {
@@ -88,36 +90,43 @@ class IosAmplitudeExtractor(
                     return@withContext emptyList()
                 }
 
-                val samples = mutableListOf<Float>()
-                while (reader.status == AVAssetReaderStatusReading) {
-                    val sampleBuffer = output.copyNextSampleBuffer() ?: break
-                    val blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer)
-                    if (blockBuffer != null) {
-                        val length = CMBlockBufferGetDataLength(blockBuffer).toInt()
-                        if (length > 0) {
-                            val buffer = ByteArray(length)
-                            buffer.usePinned { pinned ->
-                                CMBlockBufferCopyDataBytes(
-                                    blockBuffer,
-                                    0uL,
-                                    length.toULong(),
-                                    pinned.addressOf(0),
-                                )
-                            }
-                            samples.addAll(unpackFloatSamples(buffer))
-                        }
-                    }
-                    CMSampleBufferInvalidate(sampleBuffer)
-                }
-
+                val samples = readSamples(reader, output)
                 if (samples.isEmpty()) {
                     return@withContext emptyList()
                 }
 
                 val downsampled = downsampleToTarget(samples, targetSampleCount)
-                normalizeAmplitudes(downsampled)
+                normalizeAmplitudes(downsampled).asSound()
             }
         }
+
+    private fun readSamples(
+        reader: AVAssetReader,
+        output: AVAssetReaderTrackOutput,
+    ): List<Float> {
+        val samples = mutableListOf<Float>()
+        while (reader.status == AVAssetReaderStatusReading) {
+            val sampleBuffer = output.copyNextSampleBuffer() ?: break
+            val blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer)
+            if (blockBuffer != null) {
+                val length = CMBlockBufferGetDataLength(blockBuffer).toInt()
+                if (length > 0) {
+                    val buffer = ByteArray(length)
+                    buffer.usePinned { pinned ->
+                        CMBlockBufferCopyDataBytes(
+                            blockBuffer,
+                            0uL,
+                            length.toULong(),
+                            pinned.addressOf(0),
+                        )
+                    }
+                    samples.addAll(unpackFloatSamples(buffer))
+                }
+            }
+            CMSampleBufferInvalidate(sampleBuffer)
+        }
+        return samples
+    }
 
     private fun unpackFloatSamples(bytes: ByteArray): List<Float> {
         val count = bytes.size / 4

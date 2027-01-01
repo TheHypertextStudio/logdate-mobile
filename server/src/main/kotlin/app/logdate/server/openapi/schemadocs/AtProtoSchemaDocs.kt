@@ -390,9 +390,114 @@ internal object AtProtoSchemaDocs {
                     mapOf(
                         "uri" to "The record's `at://` URI.",
                         "cid" to "Content hash of the written record.",
+                        "commit" to "Commit CID and revision produced by the write, when available.",
                         "validationStatus" to "Whether the record was validated against its lexicon.",
                     ),
                 ),
+            "DeleteRecordResponse" to
+                SchemaDoc(
+                    "Result of `com.atproto.repo.deleteRecord`.",
+                    mapOf(
+                        "commit" to "Commit CID and revision produced by the delete, when available.",
+                    ),
+                ),
+            "UpdateHandleInput" to
+                SchemaDoc(
+                    "Body of `com.atproto.identity.updateHandle`.",
+                    mapOf(
+                        "handle" to "New AT Protocol handle to assign to the account.",
+                    ),
+                ),
+            "ListBlobsResponse" to
+                SchemaDoc(
+                    "One page of blob CIDs stored for a repository.",
+                    mapOf(
+                        "cids" to "Blob CIDs on this page.",
+                        "cursor" to "Opaque pagination cursor for the next page, omitted at the end.",
+                    ),
+                ),
+            "ApplyWritesInput" to
+                SchemaDoc(
+                    "Body of `com.atproto.repo.applyWrites`.",
+                    mapOf(
+                        "repo" to "Your DID or handle.",
+                        "writes" to "Ordered list of create, update, and delete operations to apply atomically.",
+                        "validate" to "Whether to validate each record against its lexicon.",
+                        "swapCommit" to "Only commit if the repository's current commit CID equals this; otherwise `InvalidSwap`.",
+                    ),
+                ),
+            "ApplyWritesResponse" to
+                SchemaDoc(
+                    "Result of `com.atproto.repo.applyWrites`.",
+                    mapOf(
+                        "commit" to "Commit CID and revision produced by the batch, when available.",
+                        "results" to "Per-operation results matching the order of `writes`.",
+                    ),
+                ),
+            "RepoCommitMeta" to
+                SchemaDoc(
+                    "Commit identifier and revision returned by the repository engine.",
+                    mapOf(
+                        "cid" to "CID of the repository commit block.",
+                        "rev" to "Monotonic TID revision of the commit.",
+                    ),
+                ),
+            "CommitMeta" to
+                SchemaDoc(
+                    "Commit identifier and revision returned on write responses.",
+                    mapOf(
+                        "cid" to "CID of the repository commit block.",
+                        "rev" to "Monotonic TID revision of the commit.",
+                    ),
+                ),
+            "ApplyWriteOp" to SchemaDoc("One create, update, or delete operation in `com.atproto.repo.applyWrites`."),
+            "ApplyWriteResult" to SchemaDoc("Outcome of one operation in `com.atproto.repo.applyWrites`."),
+            "com.atproto.repo.applyWrites#create" to
+                SchemaDoc(
+                    "Create a new record inside `com.atproto.repo.applyWrites`.",
+                    mapOf(
+                        "collection" to "Lexicon ID of the collection to write into.",
+                        "rkey" to "Optional record key; omit to let the server generate a TID.",
+                        "value" to "The record's JSON object, including `\$type`.",
+                    ),
+                ),
+            "com.atproto.repo.applyWrites#update" to
+                SchemaDoc(
+                    "Replace an existing record inside `com.atproto.repo.applyWrites`.",
+                    mapOf(
+                        "collection" to "Lexicon ID of the collection to write into.",
+                        "rkey" to "Record key of the record to replace.",
+                        "value" to "The replacement record JSON object, including `\$type`.",
+                    ),
+                ),
+            "com.atproto.repo.applyWrites#delete" to
+                SchemaDoc(
+                    "Delete a record inside `com.atproto.repo.applyWrites`.",
+                    mapOf(
+                        "collection" to "Lexicon ID of the collection.",
+                        "rkey" to "Record key of the record to delete.",
+                    ),
+                ),
+            "com.atproto.repo.applyWrites#createResult" to
+                SchemaDoc(
+                    "Outcome of a create operation in `com.atproto.repo.applyWrites`.",
+                    mapOf(
+                        "uri" to "The created record's `at://` URI.",
+                        "cid" to "Content hash of the created record.",
+                        "validationStatus" to "Whether the record was validated against its lexicon.",
+                    ),
+                ),
+            "com.atproto.repo.applyWrites#updateResult" to
+                SchemaDoc(
+                    "Outcome of an update operation in `com.atproto.repo.applyWrites`.",
+                    mapOf(
+                        "uri" to "The updated record's `at://` URI.",
+                        "cid" to "Content hash of the updated record.",
+                        "validationStatus" to "Whether the record was validated against its lexicon.",
+                    ),
+                ),
+            "com.atproto.repo.applyWrites#deleteResult" to
+                SchemaDoc("Outcome of a delete operation in `com.atproto.repo.applyWrites`."),
             "RepoValidationStatus" to
                 SchemaDoc(
                     "How much lexicon validation a write received.",

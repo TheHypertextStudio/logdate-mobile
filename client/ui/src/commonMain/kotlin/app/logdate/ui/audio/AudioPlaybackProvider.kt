@@ -21,6 +21,7 @@ import app.logdate.client.media.device.AudioRouteRepository
 import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.systemControlledSelection
+import app.logdate.client.repository.audio.AudioTagRepository
 import org.koin.compose.koinInject
 import kotlin.time.Duration
 import kotlin.uuid.Uuid
@@ -31,7 +32,6 @@ import kotlin.uuid.Uuid
 data class AudioPlaybackDisplayInfo(
     val title: String? = null,
     val subtitle: String? = null,
-    val accentColor: Long? = null,
 )
 
 /**
@@ -74,6 +74,7 @@ fun AudioPlaybackProvider(
     val audioPlaybackManager: AudioPlaybackManager = koinInject()
     val audioContextProcessor: AudioContextProcessor = koinInject()
     val audioRouteRepository: AudioRouteRepository = koinInject()
+    val audioTagRepository: AudioTagRepository = koinInject()
     val statusProvider = audioPlaybackManager as? AudioPlaybackStatusProvider
 
     // State that will be managed at this level
@@ -105,7 +106,6 @@ fun AudioPlaybackProvider(
                     AudioPlaybackDisplayInfo(
                         title = metadata.title,
                         subtitle = metadata.subtitle,
-                        accentColor = metadata.accentColor,
                     )
             }
 
@@ -136,7 +136,6 @@ fun AudioPlaybackProvider(
                     title = info?.title,
                     subtitle = info?.subtitle,
                     noteId = id,
-                    accentColor = info?.accentColor,
                 ),
             onProgressUpdated = { newProgress ->
                 progress = newProgress
@@ -204,6 +203,7 @@ fun AudioPlaybackProvider(
         LocalAudioPlaybackState provides playbackState,
         LocalPlaybackHandoff provides handoff,
         LocalAudioContextProcessor provides audioContextProcessor,
+        LocalAudioTagRepository provides audioTagRepository,
     ) {
         content()
     }

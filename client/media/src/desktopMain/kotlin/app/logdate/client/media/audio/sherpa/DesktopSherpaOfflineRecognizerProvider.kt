@@ -1,27 +1,28 @@
 package app.logdate.client.media.audio.sherpa
 
+import app.logdate.client.media.audio.models.SpeechModelArchitecture
+import app.logdate.client.media.audio.models.SpeechModelSpec
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineMoonshineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizerResult
+import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Desktop counterpart of `SherpaOnnxOfflineRecognizerProvider`. Wraps the
- * JVM Sherpa-ONNX Whisper small.en recognizer for the post-recording
- * refinement pass on desktop.
- *
- * The JVM API uses the Builder pattern instead of Kotlin data classes for
- * config — that's the only meaningful surface difference from the Android
- * provider.
+ * Desktop JVM wrapper around an offline Sherpa-ONNX recognizer dispatched on
+ * [SpeechModelSpec.architecture].
  */
 internal class DesktopSherpaOfflineRecognizerProvider(
     private val modelManager: DesktopSherpaModelManager,
@@ -32,7 +33,7 @@ internal class DesktopSherpaOfflineRecognizerProvider(
     private var lifecycleGeneration = 0L
 
     val isAvailable: Boolean
-        get() = modelManager.isWhisperModelReady()
+        get() = modelManager.isRefinementModelReady()
 
     suspend fun ensureInitialized(): Boolean =
         initMutex.withLock {
@@ -40,48 +41,12 @@ internal class DesktopSherpaOfflineRecognizerProvider(
                 lifecycleLock.withLock {
                     if (recognizer != null) null else lifecycleGeneration
                 } ?: return@withLock true
-            val modelPath = modelManager.getWhisperModelPath() ?: return@withLock false
+            val modelPath = modelManager.getRefinementModelPath() ?: return@withLock false
+            val spec = modelManager.refinementModelSpec()
+            Napier.d("Desktop offline model '${spec.id}' path: $modelPath")
 
-            Napier.d("Desktop Whisper model path: $modelPath")
-
-            val whisperConfig =
-                OfflineWhisperModelConfig
-                    .builder()
-                    .setEncoder("$modelPath/${DesktopSherpaModelManager.WHISPER_ENCODER_NAME}")
-                    .setDecoder("$modelPath/${DesktopSherpaModelManager.WHISPER_DECODER_NAME}")
-                    .setLanguage("en")
-                    .setTask("transcribe")
-                    .build()
-
-            val modelConfig =
-                OfflineModelConfig
-                    .builder()
-                    .setWhisper(whisperConfig)
-                    .setTokens("$modelPath/${DesktopSherpaModelManager.WHISPER_TOKENS_NAME}")
-                    // Desktop has more cores to spare than mobile; four
-                    // threads keeps a single inference fast without
-                    // saturating the box.
-                    .setNumThreads(4)
-                    .setProvider("cpu")
-                    .build()
-
-            val config =
-                OfflineRecognizerConfig
-                    .builder()
-                    .setFeatureConfig(
-                        FeatureConfig
-                            .builder()
-                            .setSampleRate(SAMPLE_RATE)
-                            .setFeatureDim(80)
-                            .build(),
-                    ).setOfflineModelConfig(modelConfig)
-                    .setDecodingMethod("greedy_search")
-                    .build()
-
-            val created =
-                withContext(Dispatchers.IO) {
-                    OfflineRecognizer(config)
-                }
+            val config = buildRecognizerConfig(spec, File(modelPath))
+            val created = withContext(Dispatchers.IO) { OfflineRecognizer(config) }
             val published =
                 lifecycleLock.withLock {
                     if (lifecycleGeneration != generation) {
@@ -95,19 +60,127 @@ internal class DesktopSherpaOfflineRecognizerProvider(
                 try {
                     created.release()
                 } catch (e: Exception) {
-                    Napier.e("Error releasing discarded desktop Whisper recognizer", e)
+                    Napier.e("Error releasing discarded desktop offline recognizer", e)
                 }
                 return@withLock false
             }
-            Napier.d("Desktop Whisper recognizer loaded")
+            Napier.d("Desktop offline recognizer loaded for model '${spec.id}'")
             true
         }
 
-    /**
-     * Transcribes a single audio chunk. The chunk should be at most ~30
-     * seconds long — Whisper's context window. Longer audio is segmented by
-     * the caller through the VAD before reaching this function.
-     */
+    internal fun buildRecognizerConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OfflineRecognizerConfig {
+        val modelConfig =
+            when (val architecture = spec.architecture) {
+                SpeechModelArchitecture.NemoTransducer -> {
+                    buildNemoTransducerConfig(spec, modelDir)
+                }
+
+                SpeechModelArchitecture.Whisper -> {
+                    buildWhisperConfig(spec, modelDir)
+                }
+
+                SpeechModelArchitecture.SenseVoice -> {
+                    buildSenseVoiceConfig(spec, modelDir)
+                }
+
+                SpeechModelArchitecture.Moonshine -> {
+                    buildMoonshineConfig(spec, modelDir)
+                }
+
+                else -> {
+                    throw IllegalArgumentException(
+                        "Unsupported offline speech model architecture '$architecture' for model '${spec.id}'",
+                    )
+                }
+            }
+        return OfflineRecognizerConfig
+            .builder()
+            .setFeatureConfig(
+                FeatureConfig
+                    .builder()
+                    .setSampleRate(SAMPLE_RATE)
+                    .setFeatureDim(80)
+                    .build(),
+            ).setOfflineModelConfig(modelConfig)
+            .setDecodingMethod("greedy_search")
+            .build()
+    }
+
+    private fun buildNemoTransducerConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OfflineModelConfig =
+        OfflineModelConfig
+            .builder()
+            .setTransducer(
+                OfflineTransducerModelConfig
+                    .builder()
+                    .setEncoder(resolveModelFile(modelDir, spec.requiredFiles, "encoder"))
+                    .setDecoder(resolveModelFile(modelDir, spec.requiredFiles, "decoder"))
+                    .setJoiner(resolveModelFile(modelDir, spec.requiredFiles, "joiner"))
+                    .build(),
+            ).setTokens(resolveTokensFile(modelDir, spec.requiredFiles))
+            .setModelType("nemo_transducer")
+            .setNumThreads(4)
+            .setProvider("cpu")
+            .build()
+
+    private fun buildWhisperConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OfflineModelConfig =
+        OfflineModelConfig
+            .builder()
+            .setWhisper(
+                OfflineWhisperModelConfig
+                    .builder()
+                    .setEncoder(resolveModelFile(modelDir, spec.requiredFiles, "encoder"))
+                    .setDecoder(resolveModelFile(modelDir, spec.requiredFiles, "decoder"))
+                    .build(),
+            ).setTokens(resolveTokensFile(modelDir, spec.requiredFiles))
+            .setNumThreads(4)
+            .setProvider("cpu")
+            .build()
+
+    private fun buildSenseVoiceConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OfflineModelConfig =
+        OfflineModelConfig
+            .builder()
+            .setSenseVoice(
+                OfflineSenseVoiceModelConfig
+                    .builder()
+                    .setModel(resolveModelFile(modelDir, spec.requiredFiles, "model"))
+                    .setInverseTextNormalization(true)
+                    .build(),
+            ).setTokens(resolveTokensFile(modelDir, spec.requiredFiles))
+            .setNumThreads(4)
+            .setProvider("cpu")
+            .build()
+
+    private fun buildMoonshineConfig(
+        spec: SpeechModelSpec,
+        modelDir: File,
+    ): OfflineModelConfig =
+        OfflineModelConfig
+            .builder()
+            .setMoonshine(
+                OfflineMoonshineModelConfig
+                    .builder()
+                    .setPreprocessor(resolveModelFile(modelDir, spec.requiredFiles, "preprocess"))
+                    .setEncoder(resolveModelFile(modelDir, spec.requiredFiles, "encode"))
+                    .setUncachedDecoder(resolveModelFile(modelDir, spec.requiredFiles, "uncached_decode"))
+                    .setCachedDecoder(resolveModelFile(modelDir, spec.requiredFiles, "cached_decode"))
+                    .build(),
+            ).setTokens(resolveTokensFile(modelDir, spec.requiredFiles))
+            .setNumThreads(4)
+            .setProvider("cpu")
+            .build()
+
     suspend fun transcribe(samples: FloatArray): OfflineRecognizerResult? {
         if (samples.isEmpty()) return null
         return withContext(Dispatchers.Default) {
@@ -133,7 +206,7 @@ internal class DesktopSherpaOfflineRecognizerProvider(
             try {
                 old?.release()
             } catch (e: Exception) {
-                Napier.e("Error releasing desktop Whisper recognizer", e)
+                Napier.e("Error releasing desktop offline recognizer", e)
             }
         }
     }
@@ -141,4 +214,25 @@ internal class DesktopSherpaOfflineRecognizerProvider(
     companion object {
         const val SAMPLE_RATE = 16_000
     }
+}
+
+internal fun resolveModelFile(
+    dir: File,
+    requiredFiles: List<String>,
+    token: String,
+): String {
+    val match =
+        requiredFiles.firstOrNull { it.contains(token) && it.endsWith(".onnx") }?.let(dir::resolve)?.takeIf(File::isFile)
+            ?: dir.listFiles()?.firstOrNull { it.isFile && it.name.contains(token) && it.extension == "onnx" }
+    return requireNotNull(match) { "Missing '$token' ONNX file in ${dir.absolutePath}" }.absolutePath
+}
+
+internal fun resolveTokensFile(
+    dir: File,
+    requiredFiles: List<String>,
+): String {
+    val match =
+        requiredFiles.firstOrNull { it.endsWith("tokens.txt") }?.let(dir::resolve)?.takeIf(File::isFile)
+            ?: dir.listFiles()?.firstOrNull { it.isFile && it.name.endsWith("tokens.txt") }
+    return requireNotNull(match) { "Missing tokens.txt file in ${dir.absolutePath}" }.absolutePath
 }

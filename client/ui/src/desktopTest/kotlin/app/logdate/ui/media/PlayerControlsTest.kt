@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -25,7 +24,6 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.theme.LogDateTheme
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -45,18 +43,6 @@ class PlayerControlsTest {
             setContent { LogDateTheme { PlaybackSlider(progress = 1f / 60, durationMs = 60_000, onSeek = {}) } }
 
             onNodeWithContentDescription("Playback position").assertState("1 second of 1 minute")
-        }
-
-    @Test fun aDraggableWaveformCanBeMovedWithoutDragging() =
-        runDesktopComposeUiTest {
-            var position = 0.25f
-            setContent { LogDateTheme { Box(Modifier.size(100.dp).seekable(position, 60_000) { position = it }) } }
-
-            onNodeWithContentDescription("Playback position")
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(0.25f, 0f..1f)))
-                .performSemanticsAction(SemanticsActions.SetProgress) { it(0.75f) }
-
-            assertEquals(0.75f, position)
         }
 
     @Test fun controlsHideWhilePlayingAndComeBackAsANamedButton() =

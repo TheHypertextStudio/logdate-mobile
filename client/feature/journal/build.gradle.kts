@@ -1,4 +1,5 @@
 plugins {
+    id("app.logdate.settings-ui")
     alias(libs.plugins.app.logdate.compose.feature)
 }
 
