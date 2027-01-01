@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Photographs the real app on a Pixel 9 Pro with Android 17: the running MainActivity with the
+# Photographs the real app on a Pixel 9 Pro, or a Pixel Tablet, with Android 17: the running MainActivity with the
 # system's own status bar and gesture bar, filled with a made-up journal. Use these anywhere LogDate
 # is shown on a device, inside the frame for the same phone.
 #
@@ -10,6 +10,7 @@
 # Usage:
 #   scripts/marketing-screenshots.sh               # every screen
 #   MARKETING_TEST=library scripts/marketing-screenshots.sh
+#   MARKETING_DEVICE=largeScreenTabletApi37 scripts/marketing-screenshots.sh
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,9 +43,30 @@ autumn-path:923:1600:1200
 fog-forest:634:1600:1067
 camera:250:1600:1200
 bridge:944:1600:1067
+lights:195:1600:1067
+sparkler:407:1600:1067
+snow-path:559:1600:1067
+piano:1082:1600:1067
+reunion:822:1200:1500
+bar:395:1600:1067
+bed-book:1010:1600:1200
+candy:488:1200:1200
+umbrella:797:1600:1067
+leaves:167:1600:1067
+grapes:674:1200:1200
+bike:839:1600:1067
+concert:452:1600:1067
+bus:655:1600:1067
+picnic:686:1600:1200
+bench:129:1600:1067
+ferris-wheel:639:1200:1500
+dandelion:239:1200:1500
+rainbow:703:1600:1067
+puppy:237:1200:1500
+tea:326:1200:1500
 PHOTOS
 
-device="flagshipPhoneApi37"
+device="${MARKETING_DEVICE:-flagshipPhoneApi37}"
 test_class="app.logdate.client.e2e.osintegration.MarketingScreenshotsTest"
 [[ -n "${MARKETING_TEST:-}" ]] && test_class="$test_class#$MARKETING_TEST"
 
