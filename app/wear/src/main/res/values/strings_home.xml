@@ -23,9 +23,9 @@
         <item quantity="other">From your %d-minute trip</item>
     </plurals>
     <string name="wear_today_morning_title">Good morning</string>
-    <string name="wear_today_morning_body">Start the day with a voice note</string>
+    <string name="wear_today_morning_body">Start the day with an audio note</string>
     <string name="wear_today_activity_dismiss">Not now</string>
-    <string name="wear_today_voice_first">Record a voice note</string>
+    <string name="wear_today_voice_first">Record an audio note</string>
     <string name="wear_today_setup_phone_title">Finish setup on phone</string>
     <string name="wear_today_phone_not_reachable">Phone not reachable</string>
     <string name="wear_today_record">Record</string>
@@ -36,7 +36,7 @@
 
     <!-- Moments, in the new watch app -->
     <string name="wear_moment_text">Note</string>
-    <string name="wear_moment_voice">Voice note\u2003%1$s</string>
+    <string name="wear_moment_voice">Audio note\u2003%1$s</string>
     <string name="wear_moment_photo">Photo</string>
     <string name="wear_moment_video">Video</string>
 

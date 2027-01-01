@@ -12,7 +12,7 @@
     <string name="wear_home_quick_text">Quick Text</string>
     <string name="wear_home_timeline">Timeline</string>
     <string name="wear_home_settings">Settings</string>
-    <string name="wear_home_memories">Voice memories</string>
+    <string name="wear_home_memories">Audio notes</string>
     <string name="wear_home_more">More</string>
 
     <!-- Quick Capture Tile -->
@@ -40,7 +40,7 @@
 
     <!-- Quick Capture Complication -->
     <string name="wear_complication_quick_capture_label">Quick Capture</string>
-    <string name="wear_complication_quick_capture_description">Record a voice note</string>
+    <string name="wear_complication_quick_capture_description">Record an audio note</string>
 
     <!-- Today's Summary Tile -->
     <string name="wear_tile_summary_label">Today\'s Summary</string>
@@ -48,7 +48,7 @@
     <string name="wear_tile_summary_open">Open LogDate</string>
     <string name="wear_tile_summary_mood">%1$s %2$s</string>
     <string name="wear_tile_summary_latest">"%1$s"</string>
-    <string name="wear_tile_summary_voice_note">Voice note</string>
+    <string name="wear_tile_summary_voice_note">Audio note</string>
     <string name="wear_tile_summary_photo">Photo</string>
     <string name="wear_tile_summary_video">Video</string>
 
@@ -66,16 +66,16 @@
     <!-- Day detail -->
     <string name="wear_day_detail_header">%1$s %2$d, %3$d</string>
     <string name="wear_day_detail_empty">No entries</string>
-    <string name="wear_day_detail_voice_note">Voice note %1$s</string>
+    <string name="wear_day_detail_voice_note">Audio note %1$s</string>
     <string name="wear_day_detail_photo">Photo</string>
     <string name="wear_day_detail_video">Video</string>
     <string name="wear_text_entry_title">Text entry</string>
     <string name="wear_text_entry_missing">This entry is no longer on your watch</string>
     <string name="wear_text_entry_back">Back to day</string>
 
-    <!-- Voice memories -->
-    <string name="wear_memories_title">Voice memories</string>
-    <string name="wear_memories_empty">No voice memories yet</string>
+    <!-- Audio notes -->
+    <string name="wear_memories_title">Audio notes</string>
+    <string name="wear_memories_empty">No audio notes yet</string>
     <string name="wear_memories_empty_hint">Record one on the home screen</string>
     <string name="wear_memories_older">Older</string>
     <string name="wear_memory_not_found">Memory not found</string>
@@ -86,7 +86,7 @@
     <string name="wear_player_position">%1$s / %2$s</string>
 
     <!-- Audio playback -->
-    <string name="wear_playback_play">Play voice note</string>
+    <string name="wear_playback_play">Play audio note</string>
     <string name="wear_playback_stop">Stop</string>
     <string name="wear_playback_preparing_audio">Preparing audio…</string>
     <string name="wear_playback_retry_download">Couldn’t load audio. Tap to retry</string>
@@ -157,10 +157,10 @@
 
     <!-- Onboarding -->
     <string name="wear_onboarding_welcome_title">LogDate</string>
-    <string name="wear_onboarding_welcome_subtitle">Capture thoughts, moods, and voice notes from your wrist. Everything syncs to your phone.</string>
+    <string name="wear_onboarding_welcome_subtitle">Capture thoughts, moods, and audio notes from your wrist. Everything syncs to your phone.</string>
     <string name="wear_onboarding_welcome_button">Get Started</string>
     <string name="wear_onboarding_permissions_title">Permissions</string>
-    <string name="wear_onboarding_permissions_mic">Microphone access lets you capture voice notes</string>
+    <string name="wear_onboarding_permissions_mic">Microphone access lets you capture audio notes</string>
     <string name="wear_onboarding_permissions_location">Location access tags entries from the watch</string>
     <string name="wear_onboarding_permissions_allow">Allow</string>
     <string name="wear_onboarding_permissions_skip">Maybe later</string>
@@ -182,7 +182,7 @@
     <string name="wear_onboarding_phone_check_again">Check again</string>
     <string name="wear_onboarding_phone_continue_watch">Continue on watch</string>
     <string name="wear_onboarding_done_title">You\'re ready</string>
-    <string name="wear_onboarding_done_subtitle">Start with a voice note or mood check-in</string>
+    <string name="wear_onboarding_done_subtitle">Start with an audio note or mood check-in</string>
     <string name="wear_onboarding_done_button">Start Journaling</string>
 
     <!-- Home sync status -->

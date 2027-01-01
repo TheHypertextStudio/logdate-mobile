@@ -18,7 +18,7 @@ import kotlinx.datetime.LocalDate
 val WATCH_RECALL_TYPES: Set<WidgetContentType> = setOf(WidgetContentType.TEXT, WidgetContentType.AUDIO)
 
 /**
- * A day from a past year to revisit. [leadMoment] opens it: the day's first voice note, or its
+ * A day from a past year to revisit. [leadMoment] opens it: the day's first audio note, or its
  * first text when it has none. [summary] is empty when the recall has no words to show.
  */
 data class OnThisDay(

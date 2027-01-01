@@ -26,7 +26,7 @@ data class MemoryPlayerUiState(
 )
 
 /**
- * Opens one voice memory at a time, starts playing it, and drives play or pause and the 10 second
+ * Opens one audio note at a time, starts playing it, and drives play or pause and the 10 second
  * skips. There is one instance for the whole app, like the timeline's, so the screen calls [open]
  * when it appears and [close] when it leaves, and playback never outlives the screen.
  */

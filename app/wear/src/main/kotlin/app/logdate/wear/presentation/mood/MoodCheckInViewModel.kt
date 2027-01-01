@@ -97,7 +97,7 @@ class MoodCheckInViewModel(
         }
     }
 
-    /** Saves the mood, then opens the recorder so a voice note can follow it. */
+    /** Saves the mood, then opens the recorder so an audio note can follow it. */
     fun attachVoice() {
         val mood = _uiState.value.selectedMood ?: return
         if (_uiState.value.isSaving) return

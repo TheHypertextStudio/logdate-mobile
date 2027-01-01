@@ -22,7 +22,7 @@ class OnThisDayFinderTest {
     private val notesRepository = mockk<JournalNotesRepository>()
 
     @Test
-    fun `the first voice note of the day opens it`() =
+    fun `the first audio note of the day opens it`() =
         runTest {
             val breakfast = text("Breakfast by the window", at(8))
             val walk = voice(at(12))
@@ -35,7 +35,7 @@ class OnThisDayFinderTest {
         }
 
     @Test
-    fun `without a voice note the first text opens it`() =
+    fun `without an audio note the first text opens it`() =
         runTest {
             val breakfast = text("Breakfast by the window", at(8))
             val dinner = text("Dinner with Sam", at(19))

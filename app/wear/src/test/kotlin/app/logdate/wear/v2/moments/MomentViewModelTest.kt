@@ -65,7 +65,7 @@ class MomentViewModelTest {
     }
 
     @Test
-    fun `a voice note opens ready to play`() =
+    fun `an audio note opens ready to play`() =
         runTest(UnconfinedTestDispatcher()) {
             viewModel(player()).uiState.test {
                 assertEquals(

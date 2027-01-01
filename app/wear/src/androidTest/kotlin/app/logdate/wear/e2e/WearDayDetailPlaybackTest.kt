@@ -27,7 +27,7 @@ import kotlin.uuid.Uuid
  * Instrumented UI tests for audio playback interaction within the Wear OS Day Detail screen.
  *
  * This suite validates the rendering and behavior of the [WearDayDetailContent] when
- * interacting with voice notes. It ensures that the UI correctly transitions between
+ * interacting with audio notes. It ensures that the UI correctly transitions between
  * idle, playing, and blocked states (e.g., when no audio output device is connected),
  * verifying that appropriate icons, progress indicators, and instructional prompts
  * are visible and functional.
@@ -83,7 +83,7 @@ class WearDayDetailPlaybackTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Play voice note").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Play audio note").assertIsDisplayed()
     }
 
     @Test
@@ -100,7 +100,7 @@ class WearDayDetailPlaybackTest {
             }
         }
 
-        composeRule.onNodeWithText("Voice note 0:15").assertIsDisplayed()
+        composeRule.onNodeWithText("Audio note 0:15").assertIsDisplayed()
     }
 
     @Test
@@ -118,7 +118,7 @@ class WearDayDetailPlaybackTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Play voice note").performClick()
+        composeRule.onNodeWithContentDescription("Play audio note").performClick()
         assertTrue("Tapping audio card should trigger toggle", toggled)
     }
 
@@ -292,7 +292,7 @@ class WearDayDetailPlaybackTest {
         }
 
         composeRule.onNodeWithText("Hello world").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Play voice note").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Play audio note").assertIsDisplayed()
     }
 
     @Test
@@ -336,6 +336,6 @@ class WearDayDetailPlaybackTest {
         }
 
         // This note is NOT the active one, so it should show play, not stop
-        composeRule.onNodeWithContentDescription("Play voice note").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Play audio note").assertIsDisplayed()
     }
 }

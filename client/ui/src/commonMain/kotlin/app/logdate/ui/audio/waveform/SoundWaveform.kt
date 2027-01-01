@@ -2,13 +2,10 @@
 
 package app.logdate.ui.audio.waveform
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,7 +34,6 @@ import app.logdate.client.media.audio.SoundSample
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.media.playbackPosition
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.exp
 
 /**
@@ -61,6 +57,12 @@ object SoundWaveformDefaults {
 
     /** Beads where the recording is the whole screen. */
     val LargeBeadWidth: Dp = 8.dp
+
+    /** How far the loudest bead of a [LiveSoundRing] comes in from the edge of the screen. */
+    val RingReach: Dp = 10.dp
+
+    /** The space between a [LiveSoundRing] and the edge of the screen, which some watches cover with a bezel. */
+    val RingInset: Dp = 3.dp
 
     /** Colors for a waveform drawn on [ink]'s background, such as a tinted container. */
     @Composable
@@ -187,42 +189,24 @@ fun LiveSoundWaveform(
     beadWidth: Dp = SoundWaveformDefaults.BeadWidth,
     colors: SoundWaveformColors = SoundWaveformDefaults.colors(),
 ) {
-    val arrival = remember { Animatable(1f) }
-    LaunchedEffect(levels, isRecording) {
-        if (!isRecording || levels.isEmpty()) {
-            arrival.animateTo(1f, tween(LEVEL_INTERVAL_MS))
-        } else {
-            arrival.snapTo(0f)
-            arrival.animateTo(1f, tween(LEVEL_INTERVAL_MS, easing = LinearEasing))
-        }
-    }
-    val settled by animateColorAsState(if (isRecording) colors.played else colors.unplayed, label = "WaveformPaused")
-    val newestSwell by animateFloatAsState(if (isRecording) 1f else 0f, label = "WaveformNewestSwell")
-    val newest by animateColorAsState(if (isRecording) colors.playhead else colors.unplayed, label = "WaveformNewest")
-
+    val motion = rememberLiveBeadMotion(levels, isRecording, colors)
     Canvas(modifier) {
         val bead = beadWidth.toPx()
         val count = beadCount(size.width, bead)
         // One extra bead leaves at the start while the newest arrives at the end.
         val visible = levels.takeLast(count + 1)
         for (back in 0..count) {
-            val sample = visible.getOrNull(visible.lastIndex - back) ?: Silence
-            val hasSound = back < visible.size
-            val age = back + arrival.value
-            val pop = 1f - exp(-1.6f * age) * cos(2.2f * age)
-            val edge = ((count - age) / (count * EDGE_FADE)).coerceIn(0f, 1f)
-            val color = if (hasSound) lerp(newest, settled, (age / 4f).coerceIn(0f, 1f)) else colors.unplayed
+            val look = motion.look(back, count, visible, colors)
             drawBead(
                 index = count - 1 - back,
                 count = count,
                 bead = bead,
-                level = beadLevel(sample.level) * pop,
-                lift = sample.lift,
-                // A new bead lands wide and settles as the next ones arrive.
-                widen = 1f + .35f * exp(-.5f * age) * newestSwell,
+                level = look.level,
+                lift = look.lift,
+                widen = look.widen,
                 grow = 1f,
-                color = color.copy(alpha = color.alpha * edge),
-                shift = if (visible.isEmpty()) 0f else 1f - arrival.value,
+                color = look.color,
+                shift = if (visible.isEmpty()) 0f else 1f - (look.age - back),
             )
         }
     }
@@ -360,12 +344,9 @@ private fun mix(
     fraction: Float,
 ): Float = from + (to - from) * fraction
 
-private val Silence = SoundSample(0f)
 private const val BEAD_PITCH = 1.62f
-private const val PAUSE_DOT = .6f
-private const val PAUSE_LEVEL = .12f
+internal const val PAUSE_DOT = .6f
+internal const val PAUSE_LEVEL = .12f
 private const val RESTING_HEIGHT = .66f
 private const val LIFT_REACH = .17f
 private const val SPEECH_LEVEL = .3f
-private const val EDGE_FADE = .3f
-private const val LEVEL_INTERVAL_MS = 100

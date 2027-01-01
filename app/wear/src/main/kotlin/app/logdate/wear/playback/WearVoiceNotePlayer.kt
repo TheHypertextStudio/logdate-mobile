@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Plays one voice note at a time on the watch, with pause, resume and skip.
+ * Plays one audio note at a time on the watch, with pause, resume and skip.
  *
  * A note the watch does not hold is fetched from the phone first. Nothing starts when the watch
  * has no way to play sound, and playback the system suppresses for an unsuitable output stops and

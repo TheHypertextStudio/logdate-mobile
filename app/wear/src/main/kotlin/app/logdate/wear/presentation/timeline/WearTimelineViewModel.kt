@@ -45,7 +45,7 @@ data class WearDayDetailUiState(
 )
 
 /**
- * Playback state for voice note inline controls.
+ * Playback state for audio note inline controls.
  */
 sealed interface WearPlaybackUiState {
     data object Idle : WearPlaybackUiState

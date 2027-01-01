@@ -94,7 +94,7 @@ import java.text.NumberFormat
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * One moment. A voice note opens on its player, where turning the crown moves through the
+ * One moment. An audio note opens on its player, where turning the crown moves through the
  * recording; swiping up shows its transcript, place and actions. Any other moment opens on those
  * details.
  */
@@ -127,7 +127,7 @@ fun MomentScreen(
 }
 
 /**
- * A moment's details: when, its words, its place, Play on for a voice note when [onPlayOn] is set,
+ * A moment's details: when, its words, its place, Play on for an audio note when [onPlayOn] is set,
  * and Delete when [onDelete] is set.
  */
 @Composable

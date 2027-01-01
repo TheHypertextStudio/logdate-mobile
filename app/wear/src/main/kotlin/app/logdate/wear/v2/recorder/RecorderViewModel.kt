@@ -563,7 +563,9 @@ class RecorderViewModel(
     companion object {
         const val TOO_SHORT_DISPLAY_MS = 1_200L
         const val DISCARD_CONFIRM_MS = 3_000L
-        private const val MAX_LEVEL_SAMPLES = 50
+
+        /** More than the ring holds on the largest watch. */
+        private const val MAX_LEVEL_SAMPLES = 100
         private val NEAR_LIMIT = WearAudioRecordingManager.MAX_RECORDING_DURATION - 1.minutes
     }
 }

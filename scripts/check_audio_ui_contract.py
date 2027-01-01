@@ -4,7 +4,7 @@
 LogDate once had eight waveforms, three time formats, and a palette per time of day. The shared pieces are
 listed in docs/reference/architecture/audio-presentation.md:
 
-- `SoundWaveform`, `SoundScrubber` and `LiveSoundWaveform` draw every recording.
+- `SoundWaveform`, `SoundScrubber`, `LiveSoundWaveform` and, on a round watch, `LiveSoundRing` draw every recording.
 - Audio screens take every color from `MaterialTheme.colorScheme`.
 """
 
@@ -29,8 +29,6 @@ COLOR = "Take audio colors from MaterialTheme.colorScheme."
 # The shared waveforms, and files with a reason to differ.
 WAVEFORM_OWNERS = {
     "client/ui/src/commonMain/kotlin/app/logdate/ui/audio/waveform/SoundWaveform.kt",
-    # The watch does not depend on client/ui. It moves to beads in its own change.
-    "app/wear/src/main/kotlin/app/logdate/wear/presentation/audio/components/AudioWaveform.kt",
 }
 COLOR_OWNERS = {
     # An always-on display has to be black with white text.
