@@ -121,6 +121,29 @@ class AtmosphereIdentityControllerTest {
         }
 
     @Test
+    fun `a review that fails waits for the person to try again`() =
+        runTest(StandardTestDispatcher()) {
+            val repo =
+                FakeAtmosphereIdentityRepository(
+                    publicationResult = PublicationStatusResult.Available(PublicationStatus("alice.logdate.app", PublicationState.PRIVATE)),
+                    connectedAppsResult = ConnectedAppsResult.Available(emptyList()),
+                    reviewFailure = IllegalStateException("offline"),
+                )
+            val controller = AtmosphereIdentityController(repo, AtmospherePasskeyConfirmer { Result.success(assertion) }, this)
+            assertFalse(controller.state.value.shouldBeginPublicationReview, "Nothing has loaded yet")
+            controller.refresh()
+            advanceUntilIdle()
+            assertTrue(controller.state.value.shouldBeginPublicationReview)
+
+            controller.beginPublicationReview()
+            advanceUntilIdle()
+
+            assertEquals(AtmosphereFeedback.ActionFailed, controller.state.value.feedback)
+            assertFalse(controller.state.value.isBusy)
+            assertFalse(controller.state.value.shouldBeginPublicationReview)
+        }
+
+    @Test
     fun `public identity loads connected apps and app passwords and revokes individually and in bulk`() =
         runTest(StandardTestDispatcher()) {
             val repo =
@@ -219,6 +242,7 @@ class AtmosphereIdentityControllerTest {
         private val connectedAppsResult: ConnectedAppsResult,
         private val appPasswordsResult: AppPasswordsResult = AppPasswordsResult.Unavailable,
         private val reviewResult: PublicationReviewResult = PublicationReviewResult.Unavailable,
+        private val reviewFailure: Throwable? = null,
         private val createdPassword: String = "secret-one-time",
     ) : AtmosphereIdentityRepository {
         var lastConfirmedReviewId: String? = null
@@ -227,7 +251,8 @@ class AtmosphereIdentityControllerTest {
 
         override suspend fun getPublicationStatus(): Result<PublicationStatusResult> = Result.success(publicationResult)
 
-        override suspend fun beginPublicationReview(): Result<PublicationReviewResult> = Result.success(reviewResult)
+        override suspend fun beginPublicationReview(): Result<PublicationReviewResult> =
+            reviewFailure?.let { Result.failure(it) } ?: Result.success(reviewResult)
 
         override suspend fun confirmPublication(
             reviewId: String,
