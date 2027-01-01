@@ -115,7 +115,7 @@ class WatchPairingSettingsE2ETest {
         composeRule.onNodeWithText("Allow the connection").assertIsDisplayed()
         composeRule
             .onNodeWithText(
-                "Tap Allow on the prompt. Your watch connects right after.",
+                "Your watch connects right after.",
             ).assertIsDisplayed()
     }
 

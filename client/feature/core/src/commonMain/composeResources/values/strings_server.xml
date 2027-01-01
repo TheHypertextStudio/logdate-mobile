@@ -9,7 +9,6 @@
 
     <!-- Custom server setup -->
     <string name="custom_server">Custom server</string>
-    <string name="double_click_to_use_a_custom_server">Double-click to use a custom server</string>
     <string name="use_custom_server">Use your own server</string>
     <!-- LogDate Cloud welcome -->
     <string name="cloud_welcome_title">Keep it all safe</string>

@@ -150,7 +150,7 @@
     <string name="history_try_again">Try again</string>
     <string name="history_save_failed">That change could not be saved. Try again.</string>
     <string name="history_partial_load_failed">Some details couldn’t be loaded. Your available history is still here.</string>
-    <string name="history_conflicts_banner">Some changes differ across your devices. Tap Review changes to choose what to keep.</string>
+    <string name="history_conflicts_banner">Some changes differ across your devices.</string>
     <string name="history_recording_off_banner">Location history is off. You can still browse memories with a saved place.</string>
     <string name="history_recording_paused_banner">Location history is paused. Your saved days are still here.</string>
     <string name="history_recording_interrupted_banner">Recording was interrupted. Your saved history is still here, but part of your day may be missing.</string>

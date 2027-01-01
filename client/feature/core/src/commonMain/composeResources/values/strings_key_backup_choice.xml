@@ -9,5 +9,5 @@
   >If you lose this phone, you need your recovery phrase or LogDate account to open your entries on a new one. Moving directly to a new phone still works.</string>
     <string
     name="key_backup_choice_failed"
-  >Google Play services didn't confirm this change, so your phone's backup may not match it yet. Switch it again to retry.</string>
+  >Google Play services didn't confirm this change, so your phone's backup may not match it yet.</string>
 </resources>

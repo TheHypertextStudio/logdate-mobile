@@ -15,7 +15,7 @@
     <string name="watch_association_pending">Allow the connection</string>
     <string
     name="watch_association_pending_description"
-  >Tap Allow on the prompt. Your watch connects right after.</string>
+  >Your watch connects right after.</string>
     <string name="watch_pair_watch">Pair Watch</string>
     <string name="watch_app_not_installed">Install LogDate on your watch</string>
     <string
@@ -45,7 +45,7 @@
     name="watch_linking_device_limit_description"
   >Remove a device you don&apos;t use anymore, then try again.</string>
     <string name="watch_linking_set_up_again_title">%1$s didn&apos;t finish setting up</string>
-    <string name="watch_linking_set_up_again_description">Open LogDate on your watch, then tap Try again.</string>
+    <string name="watch_linking_set_up_again_description">Open LogDate on your watch first.</string>
     <string name="watch_linking_removed_title">%1$s isn&apos;t set up</string>
     <string
     name="watch_linking_removed_description"
@@ -348,14 +348,14 @@
     >%d years ago</item></plurals>
     <string
     name="watch_v2_campfire_provider"
-  >Your recording rhythm, with the current Campfire state. Tap to open LogDate.</string>
+  >Your recording rhythm, with the current Campfire state. Opens LogDate.</string>
     <string
     name="watch_v2_record_provider"
-  >A microphone shortcut. Tap to start recording.</string>
+  >A microphone shortcut. Starts recording.</string>
     <string name="watch_v2_mark_provider">Save the current moment without opening LogDate.</string>
     <string
     name="watch_v2_memory_provider"
-  >A memory from a past year. Tap to open its moment.</string>
+  >A memory from a past year. Opens its moment.</string>
     <string name="watch_v2_prompt_section">Reminders and alerts</string>
     <string name="watch_system_setup">Set up your watch</string>
     <string name="watch_system_setup_choose">Which watch do you have?</string>

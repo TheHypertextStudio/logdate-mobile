@@ -76,7 +76,7 @@
         <item quantity="other">Journal, %1$d entries</item>
     </plurals>
     <string name="print_no_sources">Add a few photos or entries first. A book is made from them.</string>
-    <string name="print_tap_page">Tap a page to edit it.</string>
+    <string name="print_tap_page">Every page can be edited.</string>
     <plurals name="print_left_out">
         <item quantity="one">The book is full. %1$d entry didn’t fit.</item>
         <item quantity="other">The book is full. %1$d entries didn’t fit.</item>
@@ -166,10 +166,10 @@
     <string name="print_declined">Your bank declined %1$s.</string>
     <string name="print_declined_detail">You weren’t charged. Choose another card.</string>
     <string name="print_not_sent">The order didn’t go through.</string>
-    <string name="print_not_sent_detail">You weren’t charged. Tap Pay to try again.</string>
+    <string name="print_not_sent_detail">You weren’t charged.</string>
     <string name="print_save_file">Save print file</string>
     <string name="print_saved">Saved</string>
-    <string name="print_not_saved">The file wasn’t saved. Tap Save print file and choose another folder.</string>
+    <string name="print_not_saved">The file couldn’t be saved in that folder.</string>
     <string name="print_file_name">Postcard.pdf</string>
 
     <!-- After ordering -->

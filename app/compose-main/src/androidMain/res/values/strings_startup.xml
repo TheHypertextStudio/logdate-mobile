@@ -11,10 +11,10 @@
   >Android’s transfer did not finish. LogDate has kept the received files untouched and has not opened the journal. Finish device setup, then try again.</string>
     <string
     name="native_media_quarantine_pending_message"
-  >LogDate kept your restored journal. It couldn’t finish checking transferred media, so it hasn’t opened the journal. Tap Try again to safely continue recovery.</string>
+  >LogDate kept your restored journal. It couldn’t finish checking transferred media, so it hasn’t opened the journal.</string>
     <string
     name="native_media_quarantine_storage_message"
-  >LogDate needs more free space to finish opening your journal. Free some space, then tap Try again.</string>
+  >LogDate needs more free space to finish opening your journal.</string>
     <string name="application_startup_retry">Try again</string>
     <string
     name="database_update_required_title"
@@ -34,7 +34,7 @@
   >Your journal is protected, but LogDate can’t open it yet. If Android transfer just finished, try again. To sign in or use an archive, LogDate first saves this encrypted journal in a protected recovery copy and opens separate recovery options.</string>
     <string
     name="native_privacy_metadata_recovery_message"
-  >Your journal is here, but its privacy settings weren’t restored. LogDate has kept it protected. Update LogDate on your original device, then repeat the Android transfer or restore a complete device backup. When it finishes, tap Try again.</string>
+  >Your journal is here, but its privacy settings weren’t restored. LogDate has kept it protected. Update LogDate on your original device, then repeat the Android transfer or restore a complete device backup.</string>
     <string
     name="database_key_recovery_open_options_action"
   >Open recovery options</string>
