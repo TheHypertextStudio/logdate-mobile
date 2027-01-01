@@ -42,7 +42,7 @@ class DesktopStartupWindowTest {
                 state.value = DesktopStartupState.Blocked(DesktopStartupProblem.KEY_UNAVAILABLE, retrying = true)
             }
 
-            onNodeWithText("couldn’t read the key", substring = true).assertIsDisplayed()
+            onNodeWithText("couldn’t unlock your entries", substring = true).assertIsDisplayed()
             onNodeWithText("Trying again…").assertIsNotEnabled()
         }
 

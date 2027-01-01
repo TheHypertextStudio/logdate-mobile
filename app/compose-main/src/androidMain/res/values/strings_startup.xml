@@ -21,7 +21,7 @@
   >Your journal needs an update</string>
     <string
     name="database_update_required_message"
-  >This journal was saved by a newer version of LogDate. Update LogDate on this device to open it. Your journal and encryption key have been kept safe.</string>
+  >Your entries were saved by a newer version of LogDate. Update LogDate on this device to open them. They’re safe in the meantime.</string>
     <string name="database_update_required_action">Update LogDate</string>
     <string
     name="database_update_link_copied"

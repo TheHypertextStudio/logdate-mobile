@@ -9,7 +9,7 @@
   >Your journal is protected</string>
     <string
     name="retained_journal_recovery_message"
-  >A restored journal is waiting for its key. Your encrypted data is safe while you choose how to recover access.</string>
+  >Your restored entries are still locked. They’re safe while you choose how to open them.</string>
     <string
     name="retained_journal_recovery_action"
   >Open recovery options</string>
@@ -380,7 +380,7 @@
     <string name="bluesky_connecting">Connecting your account</string>
     <string name="bluesky_unavailable_title">Bluesky sign-in is unavailable</string>
     <string name="bluesky_unavailable_body">Bluesky sign-in is not available on this device and server. Choose another sign-in method.</string>
-    <string name="bluesky_approval_title">This device needs your journal keys</string>
+    <string name="bluesky_approval_title">Approve this device</string>
     <string name="bluesky_approval_body">Approve this device from a signed-in LogDate device, then start a new sign-in.</string>
     <string name="bluesky_consent_title">Add this device’s entries?</string>
     <string name="bluesky_consent_body">The entries on this device will become part of the LogDate account you are signing into.</string>

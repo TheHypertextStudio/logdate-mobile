@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onStart
 
 /**
- * Applies the "Keep my key on this device only" choice to both Android backup paths: the key files
+ * Applies the "Keep phone backups from opening my entries" choice to both Android backup paths: the key files
  * move out of Auto Backup's directory, and the Block Store entry is written again without cloud
  * backup. The choice lives with the files, so a device-to-device transfer keeps it.
  */

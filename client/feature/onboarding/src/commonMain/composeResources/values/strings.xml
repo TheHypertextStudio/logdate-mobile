@@ -26,12 +26,12 @@
     <string name="continue_without_cloud_sync">Continue without cloud sync</string>
     <string name="continue_without_notifications">Continue without notifications</string>
     <string name="create_account">Create Account</string>
-    <string name="deriving_encryption_keys">Deriving encryption keys...</string>
+    <string name="preparing_recovery_phrase">Getting your recovery phrase ready…</string>
     <string name="enable">Enable</string>
     <string name="enter_recovery_phrase">Enter Recovery Phrase</string>
     <string
-    name="enter_your_12_word_recovery_phrase_to_restore_your_encryption_keys_and_decrypt_your_data"
-  >Enter your 12-word recovery phrase to restore your encryption keys and decrypt your data.</string>
+    name="enter_recovery_phrase_description"
+  >Enter your 12-word recovery phrase to open your entries on this device.</string>
     <string
     name="i_love_coffee_hiking_and_terrible_movies"
   >I love coffee, hiking, and terrible movies...</string>
@@ -327,4 +327,5 @@
     <string name="onboarding_scene_note_nana">Nana turned 80.</string>
     <string name="onboarding_scene_note_long_way">Took the long way home.</string>
     <string name="onboarding_scene_voice_wish">“Make a wish!”</string>
+    <string name="unlocking_entries">Unlocking your entries…</string>
 </resources>

@@ -30,7 +30,7 @@ import logdate.client.feature.core.generated.resources.key_backup_choice_title
 import org.jetbrains.compose.resources.stringResource
 import kotlin.coroutines.cancellation.CancellationException
 
-/** The "Keep my key on this device only" row, where the platform can honor it. */
+/** The "Keep phone backups from opening my entries" row, where the platform can honor it. */
 data class KeyBackupChoiceState(
     val keptOnDevice: Boolean,
     val updating: Boolean = false,
