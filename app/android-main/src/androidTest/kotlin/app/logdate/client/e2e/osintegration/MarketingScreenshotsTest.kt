@@ -84,10 +84,11 @@ class MarketingScreenshotsTest {
         OsSurfaceCapture.waitForText("Play Rewind", timeoutMs = REWIND_WAIT_MS)
         photograph("rewind")
         OsSurfaceCapture.waitForText("Play Rewind").click()
-        // A Rewind moves on by itself, so its pages are photographed while it plays.
+        // It waits on its first page, so each page is photographed and then turned.
         repeat(REWIND_PAGES) { page ->
             Thread.sleep(REWIND_PAGE_MS)
             OsSurfaceCapture.capture(SURFACE, "rewind-playing-${page + 1}")
+            device.findObject(By.desc("Next memory"))?.click() ?: device.click(device.displayWidth * 9 / 10, device.displayHeight / 2)
         }
     }
 
@@ -345,7 +346,7 @@ class MarketingScreenshotsTest {
         const val STILL_CHECKS = 12
         const val STILL_MS = 800L
         const val REWIND_WAIT_MS = 90_000L
-        const val REWIND_PAGES = 4
+        const val REWIND_PAGES = 7
         const val REWIND_PAGE_MS = 2_500L
         const val PLAYING_MS = 1_800L
         const val STARTED_MS = 4_000L

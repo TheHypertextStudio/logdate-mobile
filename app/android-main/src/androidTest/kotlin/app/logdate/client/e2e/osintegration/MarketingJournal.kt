@@ -9,6 +9,8 @@ import app.logdate.client.repository.journals.JournalContentRepository
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.JournalRepository
+import app.logdate.client.repository.transcription.TranscriptionRepository
+import app.logdate.client.repository.transcription.TranscriptionStatus
 import app.logdate.shared.model.Journal
 import app.logdate.shared.model.location.SemanticPlace
 import kotlinx.coroutines.flow.first
@@ -61,6 +63,8 @@ internal object MarketingJournal {
                 add(notes = listOf(note), captureCurrentLocation = false)
                 journals[journal]?.let { contents.addContentToJournal(note.uid, it) }
             }
+            // Saved with its words, or the timeline would say it is still transcribing.
+            koin.get<TranscriptionRepository>().updateTranscription(AUDIO_NOTE, SPOKEN, TranscriptionStatus.COMPLETED)
             for ((place, from, to) in VISITS) koin.get<LocationHistoryService>().addVisit(at(0, from), at(0, to), place)
         }
     }

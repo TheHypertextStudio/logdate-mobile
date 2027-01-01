@@ -179,10 +179,14 @@ object OsSurfaceCapture {
         demo("notifications -e visible false")
     }
 
-    /** Shows Wi-Fi and a mobile network that both reach the internet, without the "!" and "3G" an emulator has. */
+    /**
+     * Shows Wi-Fi that reaches the internet, without the "!" an emulator has, and no mobile network. The
+     * emulator's own is always 3G, and demo mode draws it white on a light screen.
+     */
     fun showFullSignal() {
+        shell("svc data disable")
         demo("network -e wifi show -e level 4 -e fully true")
-        demo("network -e mobile show -e datatype 5g -e level 4 -e fully true")
+        demo("network -e mobile hide")
     }
 
     /**
