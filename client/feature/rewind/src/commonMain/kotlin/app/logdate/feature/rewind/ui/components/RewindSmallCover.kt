@@ -65,10 +65,10 @@ private fun RewindPreviewUiState.smallCoverArt(): SmallCoverArt? =
 /** The week's dates, with the year only when it isn't this year. */
 @Composable
 internal fun rewindDateLabel(rewind: RewindPreviewUiState): String {
-    val thisYear = LocalToday.current.year
-    val showYear = rewind.start.year != thisYear || rewind.end.year != thisYear
-    val start = if (showYear) formatDateLocalized(rewind.start) else rewind.start.toReadableDateShort()
-    val end = if (showYear) formatDateLocalized(rewind.end) else rewind.end.toReadableDateShort()
+    val today = LocalToday.current
+    val showYear = rewind.start.year != today.year || rewind.end.year != today.year
+    val start = if (showYear) formatDateLocalized(rewind.start) else rewind.start.toReadableDateShort(today)
+    val end = if (showYear) formatDateLocalized(rewind.end) else rewind.end.toReadableDateShort(today)
     return if (start == end) start else "$start – $end"
 }
 
