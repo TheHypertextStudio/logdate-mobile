@@ -163,6 +163,33 @@ class RewindViewportCaptureTest {
             assertEquals(Color.White.toArgb(), pixels[x + 30, y].toArgb(), "The bitmap must still reach the flat part of the lower edge")
         }
 
+    @Test fun uncaptionedPhotoTakesThePicturesOwnShape() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            setContent {
+                val handler = remember { AsyncImagePreviewHandler { ColorImage(Color.White.toArgb(), 600, 600) } }
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f, 1f),
+                    LocalInspectionMode provides true,
+                    LocalAsyncImagePreviewHandler provides handler,
+                ) {
+                    LogDateTheme(dynamicColor = false) {
+                        ImageNotePanel("fixture://square-photo", null, "Tuesday", memoryId = "square-photo")
+                    }
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) {
+                onNodeWithTag("rewind_memory_square-photo").fetchSemanticsNode().config[SemanticsProperties.StateDescription] ==
+                    "Memory loaded"
+            }
+            waitForIdle()
+            val frame = onNodeWithTag("rewind_memory_square-photo").fetchSemanticsNode().boundsInRoot
+            assertEquals(1f, frame.width / frame.height, 0.01f)
+            val pixels = onRoot().captureToImage().toPixelMap()
+            for (x in listOf(frame.left.toInt() + 2, frame.center.x.toInt(), frame.right.toInt() - 3)) {
+                assertEquals(Color.White.toArgb(), pixels[x, frame.center.y.toInt()].toArgb(), "The picture reaches the frame's edge at $x")
+            }
+        }
+
     @Test fun delayedPortraitKeepsTheActualFrameStable() =
         runDesktopComposeUiTest(width = 1280, height = 800) {
             val gate = CompletableDeferred<Unit>()

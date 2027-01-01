@@ -51,8 +51,13 @@ internal actual fun RewindSystemBars() {
         val navLeft = minOf(left, navigationInsets?.left ?: 0)
         val navRight = minOf(right, navigationInsets?.right ?: 0)
         val touchesNavigation = navBottom > 0 || navLeft > 0 || navRight > 0
-        if (touchesStatus) window.statusBarColor = Color.TRANSPARENT
+        // The stage is always dark, so the icons start out light. Sampling only changes them for a bright picture.
+        if (touchesStatus) {
+            window.statusBarColor = Color.TRANSPARENT
+            controller.isAppearanceLightStatusBars = false
+        }
         if (touchesNavigation) {
+            controller.isAppearanceLightNavigationBars = false
             window.navigationBarColor = Color.TRANSPARENT
             window.navigationBarDividerColor = Color.TRANSPARENT
         }

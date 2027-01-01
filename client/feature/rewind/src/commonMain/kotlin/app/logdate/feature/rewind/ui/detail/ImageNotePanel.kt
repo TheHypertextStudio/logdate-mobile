@@ -2,6 +2,8 @@
 
 package app.logdate.feature.rewind.ui.detail
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +47,7 @@ import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.platform.rememberSystemReduceMotion
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.cd_rewind_journal_photo
@@ -54,13 +59,16 @@ import kotlin.math.roundToInt
 private val InstantPrintPaper = Color(0xFFF9F1E5)
 private val InstantPrintInk = Color(0xFF2B1A24)
 private val InstantPrintMetaInk = Color(0xFF6B505E)
+private const val PRINT_ASPECT_RATIO = 1.5f
+
+private fun Size.aspectRatioOrNull(): Float? = if (isSpecified && width > 0f && height > 0f) width / height else null
 
 /**
  * Panel for displaying an image note within a rewind story.
  *
  * Captioned photos render as instant-print frames on `#F9F1E5` paper with `3.dp` outer corners,
  * a square-cut (`0.dp`) inner photo, and a generous bottom chin carrying the `18.sp` caption.
- * Uncaptioned photos render unframed and bare inside `24.dp` outer corners.
+ * Uncaptioned photos render unframed and bare inside `24.dp` outer corners, in the picture's own shape.
  *
  * @param altText What the picture shows, read aloud before the caption and never drawn
  */
@@ -77,9 +85,18 @@ fun ImageNotePanel(
     var loadState by remember(imageUri) { mutableStateOf<RewindMemoryLoadState>(RewindMemoryLoadState.Loading) }
     val previewPainter = if (LocalInspectionMode.current) LocalRewindPreviewPainters.current[imageUri] else null
     val displayedLoadState = if (previewPainter != null) RewindMemoryLoadState.Ready else loadState
-    // Stored Rewind media has no dimensions. Keep its 3:2 viewport stable while Fit preserves the decoded bitmap's aspect.
-    val preferredAspectRatio = 1.5f
     val hasCaption = !caption.isNullOrBlank()
+    // Stored Rewind media has no dimensions. A print keeps its 3:2 window and fits the picture on its paper. Without a
+    // caption the frame takes the picture's own shape as soon as it has loaded.
+    var loadedAspectRatio by remember(imageUri) { mutableStateOf<Float?>(null) }
+    val pictureAspectRatio = (previewPainter?.intrinsicSize?.aspectRatioOrNull() ?: loadedAspectRatio).takeIf { !hasCaption }
+    val reduceMotion by rememberSystemReduceMotion()
+    val preferredAspectRatio by animateFloatAsState(
+        targetValue = pictureAspectRatio ?: PRINT_ASPECT_RATIO,
+        animationSpec = if (reduceMotion) snap() else MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "RewindPictureShape",
+    )
+    val contentScale = if (hasCaption) ContentScale.Fit else ContentScale.Crop
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val captionStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp)
@@ -160,17 +177,20 @@ fun ImageNotePanel(
                                 painter = previewPainter,
                                 contentDescription = description,
                                 modifier = imageModifier,
-                                contentScale = ContentScale.Fit,
+                                contentScale = contentScale,
                             )
                         } else {
                             AsyncImage(
                                 model = imageUri,
                                 contentDescription = description,
                                 modifier = imageModifier,
-                                contentScale = ContentScale.Fit,
+                                contentScale = contentScale,
                                 onLoading = { loadState = RewindMemoryLoadState.Loading },
                                 onError = { loadState = RewindMemoryLoadState.Unavailable },
-                                onSuccess = { loadState = RewindMemoryLoadState.Ready },
+                                onSuccess = {
+                                    loadedAspectRatio = it.painter.intrinsicSize.aspectRatioOrNull()
+                                    loadState = RewindMemoryLoadState.Ready
+                                },
                             )
                         }
                         Presence(value = caption?.takeIf { it.isNotBlank() }) { shownCaption ->

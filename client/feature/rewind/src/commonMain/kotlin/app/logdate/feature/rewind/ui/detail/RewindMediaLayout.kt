@@ -26,6 +26,7 @@ internal fun resolveRewindMediaLayout(
     val heightLimit = availableHeight.coerceAtLeast(1f)
     val header = headerHeight.coerceIn(0f, heightLimit)
     val aspect = preferredMediaAspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1.5f
+    if (!hasCaption) return resolveBarePictureLayout(availableWidth.coerceAtLeast(1f), heightLimit, header, aspect)
     val minimumWidth = minOf(availableWidth.coerceAtLeast(1f), minimumReadableWidth.coerceAtLeast(1f))
     var width = availableWidth.coerceAtLeast(1f)
     var frameInset = 0f
@@ -69,5 +70,25 @@ internal fun resolveRewindMediaLayout(
         mediaWidth = mediaWidth,
         mediaHeight = media.coerceAtMost((heightLimit - header - frameInset - caption).coerceAtLeast(0f)),
         captionHeight = caption,
+    )
+}
+
+/** Only the picture shows, so its own shape decides the size and nothing is left over beside it. */
+private fun resolveBarePictureLayout(
+    availableWidth: Float,
+    heightLimit: Float,
+    header: Float,
+    aspect: Float,
+): RewindMediaLayout {
+    val width = minOf(availableWidth, (heightLimit - header).coerceAtLeast(0f) * aspect)
+    val height = width / aspect
+    return RewindMediaLayout(
+        width = width,
+        height = header + height,
+        headerHeight = header,
+        frameInset = 0f,
+        mediaWidth = width,
+        mediaHeight = height,
+        captionHeight = 0f,
     )
 }
