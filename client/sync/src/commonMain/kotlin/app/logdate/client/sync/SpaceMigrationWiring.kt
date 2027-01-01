@@ -161,11 +161,13 @@ private suspend fun historyItems(
 ): Map<EntityType, Set<String>> {
     val items = mutableMapOf<EntityType, MutableSet<String>>()
     val hours = mutableSetOf<Pair<String, Instant>>()
-    for (record in history.records) {
-        when (val route = HistoryRecordRoutes.routeOf(record)) {
-            is HistoryRoute.Hour -> hours += route.device to route.hourStart
-            is HistoryRoute.Item -> if (!record.deleted) items.getOrPut(route.type) { mutableSetOf() } += route.id
-            else -> Unit
+    history.forEachPage { page ->
+        for (record in page) {
+            when (val route = HistoryRecordRoutes.routeOf(record)) {
+                is HistoryRoute.Hour -> hours += route.device to route.hourStart
+                is HistoryRoute.Item -> if (!record.deleted) items.getOrPut(route.type) { mutableSetOf() } += route.id
+                else -> Unit
+            }
         }
     }
     items.getOrPut(EntityType.PLACE) { mutableSetOf() } += history.savedPlaceIds
@@ -214,33 +216,9 @@ private fun DefaultSyncManager.legacyChecks(
         LegacyKindCheck(
             legacyKind = LegacyRecordKinds.LOCATION_HISTORY,
             dataKind = EntityType.PLACE.dataKind(),
-            localIds = {
-                historyEngine
-                    ?.recordsForMove()
-                    ?.records
-                    ?.filter { !it.deleted }
-                    ?.map { it.id }
-                    ?.toSet()
-                    .orEmpty()
-            },
-            waitingCreates = {
-                historyEngine
-                    ?.recordsForMove()
-                    ?.records
-                    ?.filter { it.dirty && !it.deleted }
-                    ?.map { it.id }
-                    ?.toSet()
-                    .orEmpty()
-            },
-            waitingDeletes = {
-                historyEngine
-                    ?.recordsForMove()
-                    ?.records
-                    ?.filter { it.dirty && it.deleted }
-                    ?.map { it.id }
-                    ?.toSet()
-                    .orEmpty()
-            },
+            localIds = { historyEngine?.recordsForMove()?.ids { !it.deleted }.orEmpty() },
+            waitingCreates = { historyEngine?.recordsForMove()?.ids { it.dirty && !it.deleted }.orEmpty() },
+            waitingDeletes = { historyEngine?.recordsForMove()?.ids { it.dirty && it.deleted }.orEmpty() },
             syncedHere = { historyEngine?.isEnabled() == true && registered(EntityType.LOCATION_SAMPLES) },
         ),
     )

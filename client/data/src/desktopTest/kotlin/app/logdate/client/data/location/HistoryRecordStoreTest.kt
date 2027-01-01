@@ -8,6 +8,7 @@ import app.logdate.client.database.entities.HistoryRecordEntity
 import app.logdate.client.database.getRoomDatabase
 import app.logdate.client.repository.location.HistoryRecord
 import app.logdate.client.repository.location.LocationLogRecord
+import app.logdate.client.repository.location.forEachPage
 import app.logdate.shared.model.AltitudeUnit
 import app.logdate.shared.model.Location
 import app.logdate.shared.model.LocationAltitude
@@ -351,6 +352,26 @@ class HistoryRecordStoreTest {
                 store.put(owner, origin, HistoryRecord("three", "place", "p", "phone"))
 
                 assertEquals(setOf("one", "two"), store.recordsOfType(owner, origin, "correction").map { it.id }.toSet())
+            }
+        }
+
+    @Test
+    fun pagesHandOutEveryRecordOfOneAccountOnceWhileTheyAreRewritten() =
+        runTest {
+            withStore { _, store ->
+                val ids = (1..7).map { "observation:$it" }
+                store.putBatch(owner, origin, ids.map { HistoryRecord(it, "observation", null, "phone", deleted = it.endsWith("3")) })
+                store.put("someone-else", origin, HistoryRecord("observation:8", "observation", null, "phone"))
+
+                val pages = mutableListOf<List<String>>()
+                store.forEachPage(owner, origin, pageSize = 3) { page ->
+                    pages += page.map { it.id }
+                    store.putBatch(owner, origin, page.map { it.copy(deviceVersion = it.deviceVersion + 1) })
+                }
+
+                assertEquals(listOf(3, 3, 1), pages.map { it.size })
+                assertEquals(ids, pages.flatten())
+                assertTrue(store.records(owner, origin).all { it.deviceVersion == 2L })
             }
         }
 

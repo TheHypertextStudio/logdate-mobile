@@ -138,6 +138,19 @@ class LocationHistoryMutationsTest {
         }
 
     @Test
+    fun editingPlacesNeverLoadsTheWholeHistory() =
+        runTest {
+            val fixture = HistoryServiceTestFixture()
+            fixture.service.addVisit(start + 1.hours, start + 2.hours, historyTestPlace("old"))
+            fixture.service.savePlace(historyTestPlace("old").copy(name = "My cafe", userConfirmed = true))
+            fixture.service.correct("place:old", HistoryField.LABEL, "Corner cafe")
+            fixture.service.linkMemory("visit", Uuid.random())
+            fixture.service.mergePlaces("old", historyTestPlace("new"))
+
+            assertEquals(0, fixture.wholeHistoryReads)
+        }
+
+    @Test
     fun concurrentPlaceLabelsRemainConflictedUntilExplicitResolution() =
         runTest {
             val fixture = HistoryServiceTestFixture()

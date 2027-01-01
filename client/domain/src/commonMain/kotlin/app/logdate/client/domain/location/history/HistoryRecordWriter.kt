@@ -39,15 +39,13 @@ internal class HistoryRecordWriter(
     private val json: Json,
 ) {
     suspend fun savePlace(place: SemanticPlace) {
-        val (ownerId, origin) = scope()
-        val payloads = store.records(ownerId, origin).filterNot { it.deleted }.mapNotNull(::decode)
-        val previous = resolveExistingPlace(payloads, place.id)
+        val previous = resolveExistingPlace(place.id)
         if (previous == null) {
             put(place.id, "place", HistoryPayload.Place(place))
             placeResolutionCache?.invalidateNear(place.latitude, place.longitude)
             return
         }
-        val edits = payloads.filterIsInstance<HistoryPayload.Correction>().map { it.value }
+        val edits = livePayloads("correction").filterIsInstance<HistoryPayload.Correction>().map { it.value }
         val effective = applyPlaceLabels(listOf(previous), edits).single()
         val hasUserLabel = edits.any { it.field == HistoryField.LABEL && it.targetEvidenceId == "place:${place.id}" }
         if (!place.userConfirmed && (effective.userConfirmed || hasUserLabel)) return
@@ -59,11 +57,8 @@ internal class HistoryRecordWriter(
         placeResolutionCache?.invalidateNear(retained.latitude, retained.longitude)
     }
 
-    private suspend fun resolveExistingPlace(
-        payloads: List<HistoryPayload>,
-        placeId: String,
-    ): SemanticPlace? =
-        payloads.filterIsInstance<HistoryPayload.Place>().firstOrNull { it.value.id == placeId }?.value
+    private suspend fun resolveExistingPlace(placeId: String): SemanticPlace? =
+        livePayloads("place").filterIsInstance<HistoryPayload.Place>().firstOrNull { it.value.id == placeId }?.value
             ?: userPlaces
                 .observeAllPlaces()
                 .first()
@@ -87,11 +82,8 @@ internal class HistoryRecordWriter(
         field: HistoryField,
         value: String,
     ) {
-        val (ownerId, origin) = scope()
         val old =
-            store
-                .records(ownerId, origin)
-                .mapNotNull(::decode)
+            livePayloads("correction")
                 .filterIsInstance<HistoryPayload.Correction>()
                 .map { it.value }
                 .filter { it.targetEvidenceId == evidenceId && it.field == field }
@@ -104,9 +96,8 @@ internal class HistoryRecordWriter(
         evidenceId: String,
         noteId: Uuid,
     ) {
-        val (ownerId, origin) = scope()
         val link = VisitMemoryLink(noteId.toString(), evidenceId)
-        val existing = store.records(ownerId, origin).any { !it.deleted && (decode(it) as? HistoryPayload.MemoryLink)?.value == link }
+        val existing = livePayloads("memory-link").any { (it as? HistoryPayload.MemoryLink)?.value == link }
         if (!existing) put(Uuid.random().toString(), "memory-link", HistoryPayload.MemoryLink(link))
     }
 
@@ -179,17 +170,15 @@ internal class HistoryRecordWriter(
         placeResolutionCache?.invalidateNear(into.latitude, into.longitude)
         if (fromId == into.id) return
         val (ownerId, origin) = scope()
-        val records = store.records(ownerId, origin)
-        val payloads = records.filterNot { it.deleted }.mapNotNull(::decode)
-        payloads.filterIsInstance<HistoryPayload.Manual>().filter { it.value.placeId == fromId }.forEach {
+        livePayloads("manual").filterIsInstance<HistoryPayload.Manual>().filter { it.value.placeId == fromId }.forEach {
             put(it.value.id, "manual", HistoryPayload.Manual(it.value.copy(placeId = into.id)))
         }
-        payloads
+        livePayloads("correction")
             .filterIsInstance<HistoryPayload.Correction>()
             .filter { it.value.field == HistoryField.PLACE && it.value.value == fromId }
             .forEach { correct(it.value.targetEvidenceId, HistoryField.PLACE, into.id) }
         correct("place:$fromId", HistoryField.PLACE, into.id)
-        val previous = records.firstOrNull { it.id == fromId }
+        val previous = store.record(ownerId, origin, fromId)
         store.put(
             ownerId,
             origin,
@@ -204,6 +193,15 @@ internal class HistoryRecordWriter(
                 dirty = true,
             ),
         )
+    }
+
+    /**
+     * What the undeleted [recordType] records hold. Places are saved while visits are recorded in the
+     * background, so this must not read the location samples, which outnumber every other record.
+     */
+    private suspend fun livePayloads(recordType: String): List<HistoryPayload> {
+        val (ownerId, origin) = scope()
+        return store.recordsOfType(ownerId, origin, recordType).filterNot { it.deleted }.mapNotNull(::decode)
     }
 
     private suspend fun put(

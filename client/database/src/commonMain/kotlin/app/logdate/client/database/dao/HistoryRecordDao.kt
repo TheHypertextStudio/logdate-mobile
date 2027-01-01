@@ -38,6 +38,17 @@ abstract class HistoryRecordDao {
         origin: String,
     ): List<HistoryRecordEntity>
 
+    @Query(
+        "SELECT * FROM history_records WHERE ownerId = :owner AND origin = :origin AND id > :afterId " +
+            "ORDER BY id LIMIT :limit",
+    )
+    abstract suspend fun recordsAfter(
+        owner: String,
+        origin: String,
+        afterId: String,
+        limit: Int,
+    ): List<HistoryRecordEntity>
+
     @Query("SELECT * FROM history_records WHERE ownerId = :owner AND origin = :origin AND id = :id")
     abstract suspend fun record(
         owner: String,

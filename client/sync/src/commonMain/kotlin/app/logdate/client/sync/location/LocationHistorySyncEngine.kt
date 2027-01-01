@@ -7,6 +7,7 @@ import app.logdate.client.networking.LocationHistoryApiClientContract
 import app.logdate.client.networking.LocationHistoryTransportException
 import app.logdate.client.repository.location.HistoryRecord
 import app.logdate.client.repository.location.HistoryRecordStore
+import app.logdate.client.repository.location.forEachPage
 import app.logdate.client.sync.SyncError
 import app.logdate.client.sync.SyncErrorType
 import app.logdate.client.sync.SyncResult
@@ -175,7 +176,7 @@ class LocationHistorySyncEngine(
         val namespace = captureNamespace(session.accessToken)
         return MovedHistory(
             HistoryScope(namespace.owner, namespace.origin),
-            store.records(namespace.owner, namespace.origin),
+            store,
             savedPlaceIds(),
         )
     }
@@ -197,12 +198,14 @@ class LocationHistorySyncEngine(
                 check(!page.hasMore || page.nextCursor > cursor)
                 cursor = page.nextCursor
             } while (page.hasMore)
-            val adjusted =
-                store.records(namespace.owner, namespace.origin).mapNotNull { record ->
-                    val version = versions[record.id] ?: 0L
-                    record.takeIf { it.serverVersion != version }?.copy(serverVersion = version)
-                }
-            if (adjusted.isNotEmpty()) store.putBatch(namespace.owner, namespace.origin, adjusted)
+            store.forEachPage(namespace.owner, namespace.origin) { page ->
+                val adjusted =
+                    page.mapNotNull { record ->
+                        val version = versions[record.id] ?: 0L
+                        record.takeIf { it.serverVersion != version }?.copy(serverVersion = version)
+                    }
+                if (adjusted.isNotEmpty()) store.putBatch(namespace.owner, namespace.origin, adjusted)
+            }
             SyncResult(success = true)
         }
 
@@ -212,9 +215,10 @@ class LocationHistorySyncEngine(
      */
     internal suspend fun requeueForLegacy() {
         val moved = recordsForMove() ?: return
-        if (moved.records.isEmpty()) return
-        val requeued = moved.records.map { it.copy(deviceVersion = it.deviceVersion + 1, dirty = true) }
-        store.putBatch(moved.scope.owner, moved.scope.origin, requeued)
+        moved.forEachPage { page ->
+            val requeued = page.map { it.copy(deviceVersion = it.deviceVersion + 1, dirty = true) }
+            store.putBatch(moved.scope.owner, moved.scope.origin, requeued)
+        }
     }
 
     /** Whether local location records are waiting to upload for the signed-in account. */
@@ -316,6 +320,13 @@ class LocationHistorySyncEngine(
 /** The location history a device keeps for one account, as the move into a personal space reads it. */
 internal class MovedHistory(
     val scope: HistoryScope,
-    val records: List<HistoryRecord>,
+    private val store: HistoryRecordStore,
     val savedPlaceIds: List<String>,
-)
+) {
+    /** Every record, deleted ones included, a page at a time. */
+    suspend fun forEachPage(block: suspend (List<HistoryRecord>) -> Unit) = store.forEachPage(scope.owner, scope.origin, block = block)
+
+    /** The ids of the records that match [predicate]. */
+    suspend fun ids(predicate: (HistoryRecord) -> Boolean): Set<String> =
+        buildSet { forEachPage { page -> page.filter(predicate).mapTo(this) { it.id } } }
+}

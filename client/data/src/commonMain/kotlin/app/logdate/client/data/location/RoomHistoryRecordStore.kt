@@ -29,6 +29,13 @@ class RoomHistoryRecordStore(
         origin: String,
     ): List<HistoryRecord> = dao.records(ownerId, origin).map { it.toRecord() }
 
+    override suspend fun recordsAfter(
+        ownerId: String,
+        origin: String,
+        afterId: String,
+        limit: Int,
+    ): List<HistoryRecord> = dao.recordsAfter(ownerId, origin, afterId, limit).map { it.toRecord() }
+
     override suspend fun record(
         ownerId: String,
         origin: String,
