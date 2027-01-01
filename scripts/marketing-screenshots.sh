@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Photographs the real app on a Pixel 9 Pro with Android 17: the running MainActivity with the
+# system's own status bar and gesture bar, filled with a made-up journal. Use these anywhere LogDate
+# is shown on a device, inside the frame for the same phone.
+#
+# The pictures come from MarketingScreenshotsTest on a Gradle Managed Device and are copied into
+# build/marketing-screenshots. The stand-in photos are from Unsplash through picsum.photos and are
+# downloaded here, not kept in the repository.
+#
+# Usage:
+#   scripts/marketing-screenshots.sh               # every screen
+#   MARKETING_TEST=library scripts/marketing-screenshots.sh
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
+photos="app/android-main/src/androidTest/assets/marketing"
+# name:picsum id:width:height
+while IFS=: read -r name id width height; do
+    [[ -s "$photos/$name.jpg" ]] && continue
+    curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
+        --output "$photos/$name.jpg" "https://picsum.photos/id/$id/$width/$height"
+done <<'PHOTOS'
+milo-blanket:1025:1600:1200
+milo-bed:1062:1200:1500
+latte:431:1600:1200
+raspberries:429:1200:1200
+canoe:1011:1600:1200
+cookies:835:1600:1067
+rain-window:680:1200:1500
+mittens:755:1600:1200
+city:1067:1600:900
+honey:312:1200:1500
+snow-road:964:1600:1067
+petunias:152:1600:1200
+lake-canoe:469:1600:1067
+strawberries:1080:1200:1200
+golden-field:777:1600:1067
+sunset:399:1200:1500
+autumn-path:923:1600:1200
+fog-forest:634:1600:1067
+camera:250:1600:1200
+bridge:944:1600:1067
+PHOTOS
+
+device="flagshipPhoneApi37"
+test_class="app.logdate.client.e2e.osintegration.MarketingScreenshotsTest"
+[[ -n "${MARKETING_TEST:-}" ]] && test_class="$test_class#$MARKETING_TEST"
+
+# Keep going when a screen fails: the others are still worth having.
+gradle_status=0
+./gradlew ":app:android-main:${device}DebugAndroidTest" \
+    -Plogdate.androidTestClass="$test_class" \
+    -Plogdate.androidTestOrchestrator=false \
+    -Plogdate.skipPasskeyTestProvider=true \
+    -Pandroid.testInstrumentationRunnerArguments.logdate.osSurfaceTimeoutMs="${MARKETING_TIMEOUT_MS:-30000}" \
+    --max-workers=2 --continue --console=plain || gradle_status=$?
+
+destination="build/marketing-screenshots"
+mkdir -p "$destination"
+# A passing run publishes its pictures under outputs/; a failing one leaves them under intermediates/.
+find app/android-main/build/outputs app/android-main/build/intermediates \
+    -path "*managed_device_android_test_additional_output*os-integration/*" -type f \
+    \( -path '*/marketing/*' -o -path '*/failures/*' \) -exec cp {} "$destination/" \; 2>/dev/null || true
+ls -1 "$destination"
+exit "$gradle_status"

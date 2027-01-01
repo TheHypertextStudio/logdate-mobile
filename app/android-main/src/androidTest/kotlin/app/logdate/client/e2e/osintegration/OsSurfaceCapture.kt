@@ -163,8 +163,8 @@ object OsSurfaceCapture {
         return ParcelFileDescriptor.AutoCloseInputStream(output).bufferedReader().use { it.readText() }
     }
 
-    /** Pins the status bar to 9:41, full battery, and full signal, with no notification icons. */
-    fun enterDemoMode() {
+    /** Pins the status bar to [clock], full battery, and full signal, with no notification icons. */
+    fun enterDemoMode(clock: String = "0941") {
         shell("settings put global sysui_demo_allowed 1")
         // SystemUI reads that setting asynchronously and ignores demo commands until it has, which a
         // freshly booted device hits, so enter is repeated until SystemUI reports demo mode on.
@@ -173,10 +173,33 @@ object OsSurfaceCapture {
             if (shell("settings get global sysui_tuner_demo_on").trim() == "1") break
             Thread.sleep(500L)
         }
-        demo("clock -e hhmm 0941")
+        demo("clock -e hhmm $clock")
         demo("battery -e level 100 -e plugged false")
         demo("network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4")
         demo("notifications -e visible false")
+    }
+
+    /** Shows Wi-Fi and a mobile network that both reach the internet, without the "!" and "3G" an emulator has. */
+    fun showFullSignal() {
+        demo("network -e wifi show -e level 4 -e fully true")
+        demo("network -e mobile show -e datatype 5g -e level 4 -e fully true")
+    }
+
+    /**
+     * Gives the screen the camera cutout, rounded corners and status bar height of [phone], such as
+     * `pixel_9_pro`. A managed device starts without them, and its status bar then sits too high for
+     * the phone's camera. Returns the overlays turned on, which is none when the image has none for it.
+     */
+    fun shapeScreenLike(phone: String): List<String> {
+        val overlays =
+            shell("cmd overlay list")
+                .lines()
+                .map { it.substringAfterLast(' ') }
+                .filter { it.endsWith("emulation.$phone") }
+        overlays.forEach { shell("cmd overlay enable --user 0 $it") }
+        device.waitForIdle()
+        Thread.sleep(SETTING_PROPAGATION_MS)
+        return overlays
     }
 
     fun exitDemoMode() {

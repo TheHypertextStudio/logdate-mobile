@@ -1,0 +1,317 @@
+package app.logdate.client.e2e.osintegration
+
+import android.content.Context
+import android.net.Uri
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import app.logdate.client.datastore.featureflags.FeatureFlag
+import app.logdate.client.domain.notes.AddNoteUseCase
+import app.logdate.client.media.audio.AudioRecordingManager
+import app.logdate.client.media.audio.HeardPitch
+import app.logdate.client.media.audio.SoundSample
+import app.logdate.client.media.audio.transcription.TranscriptionResult
+import app.logdate.client.repository.journals.JournalNote
+import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.ui.audio.extraction.AmplitudeExtractor
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+import org.koin.dsl.module
+import java.io.File
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.uuid.Uuid
+
+/**
+ * Photographs the running app for the website and store pages, with Android's own status bar and
+ * gesture bar, so each picture fits the screen of a real Pixel 9 Pro and its camera.
+ *
+ * The journal is made up: a year of stand-in photos and a dog named Milo. Everything on screen is the
+ * app opened the way a person opens it. Run with `scripts/marketing-screenshots.sh`, which downloads
+ * the photos first.
+ */
+@RunWith(AndroidJUnit4::class)
+class MarketingScreenshotsTest {
+    private val device = OsSurfaceCapture.device
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before fun openHome() {
+        OsSurfaceCapture.prepareOnboardedApp()
+        OsSurfaceCapture.enableFlags(FeatureFlag.CANVAS_EDITOR)
+        OsSurfaceCapture.shellScript("settings put secure theme_customization_overlay_packages '$WARM_COLORS'")
+        val shape = OsSurfaceCapture.shapeScreenLike("pixel_9_pro") + OsSurfaceCapture.shell("cmd overlay list")
+        OsSurfaceCapture.writeEvidence(SURFACE, "screen-shape", shape.joinToString("\n"))
+        keepJournal()
+        OsSurfaceCapture.openMainActivity()
+        OsSurfaceCapture.enterDemoMode(clock = CLOCK)
+        OsSurfaceCapture.showFullSignal()
+    }
+
+    @After fun leave() {
+        OsSurfaceCapture.stopRecording()
+        OsSurfaceCapture.exitDemoMode()
+        OsSurfaceCapture.shell("am start -n ${OsSurfaceCapture.packageName}/app.logdate.client.MainActivity -f $CLEARED_TASK")
+        Thread.sleep(2_000L)
+    }
+
+    @Test fun timeline() {
+        photograph("timeline")
+    }
+
+    @Test fun library() {
+        OsSurfaceCapture.waitForText("Library").click()
+        photograph("library")
+    }
+
+    @Test fun rewind() {
+        OsSurfaceCapture.waitForText("Rewind").click()
+        OsSurfaceCapture.waitForText("Play Rewind", timeoutMs = REWIND_WAIT_MS)
+        photograph("rewind")
+        OsSurfaceCapture.waitForText("Play Rewind").click()
+        // A Rewind moves on by itself, so its pages are photographed while it plays.
+        repeat(REWIND_PAGES) { page ->
+            Thread.sleep(REWIND_PAGE_MS)
+            OsSurfaceCapture.capture(SURFACE, "rewind-playing-${page + 1}")
+        }
+    }
+
+    /** The year's carousel, which Rewind offers in December and January. Otherwise one made from today. */
+    @Test fun carousel() {
+        OsSurfaceCapture.waitForText("Rewind").click()
+        val year = device.wait(Until.findObject(By.textStartsWith("Your 20")), REWIND_WAIT_MS)
+        if (year != null) {
+            year.click()
+        } else {
+            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+            open("logdate://day/$today")
+            OsSurfaceCapture.waitForText("Make a carousel").click()
+        }
+        OsSurfaceCapture.waitForText("Share")
+        photograph("carousel-editor")
+        device.findObject(By.desc("Preview"))?.let {
+            it.click()
+            photograph("carousel-preview")
+        }
+    }
+
+    @Test fun audioNote() {
+        open("logdate://note/$AUDIO_NOTE")
+        val play = OsSurfaceCapture.waitForText("Play")
+        photograph("audio-note")
+        play.click()
+        // The controls leave the screen a few seconds into playback.
+        Thread.sleep(PLAYING_MS)
+        OsSurfaceCapture.capture(SURFACE, "audio-note-playing")
+    }
+
+    /**
+     * A recording as it is made. The emulator has no microphone to speak into, so the running
+     * recorder is given the loudness, pitch and words of the audio note above.
+     */
+    @Test fun recording() {
+        val koin = GlobalContext.get()
+        val recorder = koin.get<AudioRecordingManager>()
+        val sound = runBlocking { koin.get<AmplitudeExtractor>().extractAmplitudes(recordedNote().uri(), HEARD_SAMPLES) }
+        koin.loadModules(listOf(module { single<AudioRecordingManager> { HearingRecorder(recorder, sound) } }), allowOverride = true)
+        try {
+            OsSurfaceCapture.openCapture("voice")
+            OsSurfaceCapture.waitForText("Finish")
+            for ((name, wait) in listOf("recording-started" to STARTED_MS, "recording" to SPEAKING_MS)) {
+                Thread.sleep(wait)
+                // The clock and the mic chip come from Android, which hides its own icons for the chip.
+                OsSurfaceCapture.capture(SURFACE, name)
+            }
+        } finally {
+            koin.loadModules(listOf(module { single<AudioRecordingManager> { recorder } }), allowOverride = true)
+        }
+    }
+
+    private fun open(link: String) {
+        OsSurfaceCapture.shell("am start -a android.intent.action.VIEW -d $link -f 0x10000000 ${OsSurfaceCapture.packageName}")
+        device.waitForIdle()
+    }
+
+    /** Saves the screen once it has stopped changing, which is when its photos have loaded. */
+    private fun photograph(name: String) {
+        val shot = File(context.cacheDir, "still.png")
+        var before = ByteArray(0)
+        for (check in 1..STILL_CHECKS) {
+            Thread.sleep(STILL_MS)
+            device.takeScreenshot(shot)
+            val now = shot.readBytes()
+            if (check > 2 && now.contentEquals(before)) break
+            before = now
+        }
+        OsSurfaceCapture.capture(SURFACE, name)
+    }
+
+    /** Fills the journal once. Tests in one run share it. */
+    private fun keepJournal() {
+        val notes = GlobalContext.get().get<JournalNotesRepository>()
+        if (runBlocking { notes.allNotesObserved.first() }.any { it.uid == AUDIO_NOTE }) return
+        val now = Clock.System.now()
+        val zone = TimeZone.currentSystemDefault().id
+        val photos =
+            PHOTOS.map { (name, age, caption) ->
+                val at = now - age
+                JournalNote.Image(
+                    creationTimestamp = at,
+                    lastUpdated = at,
+                    mediaRef = asset("$name.jpg").uri(),
+                    caption = caption,
+                    timeZoneId = zone,
+                )
+            }
+        val words =
+            WORDS.map { (age, text) ->
+                JournalNote.Text(creationTimestamp = now - age, lastUpdated = now - age, content = text, timeZoneId = zone)
+            }
+        val spokenAt = now - 40.minutes
+        val spoken =
+            JournalNote.Audio(
+                mediaRef = recordedNote().uri(),
+                durationMs = AUDIO_NOTE_MS,
+                uid = AUDIO_NOTE,
+                creationTimestamp = spokenAt,
+                lastUpdated = spokenAt,
+                timeZoneId = zone,
+                transcription = SPOKEN,
+            )
+        val add = GlobalContext.get().get<AddNoteUseCase>()
+        runBlocking { (photos + words + spoken).forEach { add(notes = listOf(it), captureCurrentLocation = false) } }
+    }
+
+    private fun recordedNote(): File = asset("milo-audio-note.m4a")
+
+    private fun asset(name: String): File {
+        val file = File(context.filesDir, "marketing-$name")
+        if (!file.exists()) {
+            InstrumentationRegistry.getInstrumentation().context.assets.open("marketing/$name").use { input ->
+                file.outputStream().use(input::copyTo)
+            }
+        }
+        return file
+    }
+
+    private fun File.uri(): String = Uri.fromFile(this).toString()
+
+    private data class Photo(
+        val name: String,
+        val age: Duration,
+        val caption: String = "",
+    )
+
+    private companion object {
+        const val SURFACE = "marketing"
+
+        /** The time Android's own product pictures show. */
+        const val CLOCK = "0930"
+        const val CLEARED_TASK = "0x10008000"
+
+        /** Material You colors for someone whose wallpaper is warm, close to logdate.app's clay. */
+        const val WARM_COLORS =
+            """{"android.theme.customization.system_palette":"A85F4E","android.theme.customization.accent_color":"A85F4E",""" +
+                """"android.theme.customization.color_source":"preset","android.theme.customization.theme_style":"TONAL_SPOT"}"""
+        const val STILL_CHECKS = 20
+        const val STILL_MS = 800L
+        const val REWIND_WAIT_MS = 90_000L
+        const val REWIND_PAGES = 4
+        const val REWIND_PAGE_MS = 2_500L
+        const val PLAYING_MS = 1_800L
+        const val STARTED_MS = 4_000L
+        const val SPEAKING_MS = 20_000L
+        const val AUDIO_NOTE_MS = 38_528L
+
+        /** Ten a second, as often as the recorder reports its level. */
+        const val HEARD_SAMPLES = 385
+        val AUDIO_NOTE = Uuid.parse("00000000-0000-0000-0000-00000000a0d1")
+        const val SPOKEN =
+            "So Milo would not come out of the blanket this morning. I tried, I really did. I ended up carrying the " +
+                "whole thing outside with him still in it. He sat in the leaves like a tiny king, and this lady walked past " +
+                "and said, good morning, your majesty! And he just looked at her."
+
+        val WORDS =
+            listOf(
+                1.hours to "Milo would not come out of the blanket, so the blanket came on the walk.",
+                27.hours to "Dinner ran long and nobody minded.",
+            )
+
+        val PHOTOS =
+            listOf(
+                Photo("milo-blanket", 2.hours, "Good morning, your majesty"),
+                Photo("latte", 3.hours, "Keeping this cup"),
+                Photo("milo-bed", 20.hours),
+                Photo("raspberries", 26.hours),
+                Photo("cookies", 28.hours, "Second batch. First one is gone."),
+                Photo("city", 2.days),
+                Photo("rain-window", 3.days),
+                Photo("mittens", 5.days),
+                Photo("honey", 9.days),
+                Photo("camera", 13.days),
+                Photo("bridge", 17.days),
+                Photo("fog-forest", 48.days),
+                Photo("autumn-path", 78.days),
+                Photo("sunset", 105.days),
+                Photo("golden-field", 140.days),
+                Photo("canoe", 170.days),
+                Photo("strawberries", 200.days),
+                Photo("lake-canoe", 232.days),
+                Photo("petunias", 262.days),
+                Photo("snow-road", 330.days),
+            )
+    }
+
+    /** The app's [recorder], hearing [sound] and [SPOKEN] instead of a silent microphone. */
+    private class HearingRecorder(
+        private val recorder: AudioRecordingManager,
+        private val sound: List<SoundSample>,
+    ) : AudioRecordingManager by recorder {
+        override var currentPitch: HeardPitch? = null
+            private set
+
+        override fun getAudioLevelFlow(): Flow<Float> =
+            flow {
+                var next = 0
+                while (true) {
+                    val sample = sound[next++ % sound.size]
+                    currentPitch = HeardPitch(semitones = MIDDLE_OF_A_VOICE + sample.lift * VOICE_RANGE, isVoice = true)
+                    emit(sample.level)
+                    delay(HEARD_EVERY_MS)
+                }
+            }
+
+        override fun getTranscriptionFlow(): Flow<String?> = flow { emit(null) }
+
+        override fun getStructuredTranscriptionFlow(): Flow<TranscriptionResult> =
+            flow {
+                val words = SPOKEN.split(' ')
+                delay(FIRST_WORD_MS)
+                for (count in 1..words.size) {
+                    emit(TranscriptionResult.Success(words.take(count).joinToString(" ")))
+                    delay(WORD_MS)
+                }
+            }
+
+        private companion object {
+            const val MIDDLE_OF_A_VOICE = 9f
+            const val VOICE_RANGE = 7f
+            const val HEARD_EVERY_MS = 100L
+            const val FIRST_WORD_MS = 6_000L
+            const val WORD_MS = 420L
+        }
+    }
+}
