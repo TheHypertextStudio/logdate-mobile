@@ -30,7 +30,8 @@ fun LocalDateTime.toReadableDateShort(): String = date.toReadableDateShort()
  * Formats this date's month and day in the default locale, adding the year when it is not the
  * current year. For example, "March 13", "13 mars", or "March 13, 2024".
  */
-fun LocalDate.toReadableDateShort(): String = platformFormatMonthDay(this, includeYear = year != LocalDate.now().year)
+fun LocalDate.toReadableDateShort(today: LocalDate = LocalDate.now()): String =
+    platformFormatMonthDay(this, includeYear = year != today.year)
 
 /**
  * Converts an [Instant] into a short readable form
