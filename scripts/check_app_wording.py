@@ -31,6 +31,16 @@ BANNED = [
         "say what the person can or can't do, such as \"This phone can't open your entries yet\"; "
         "people don't know LogDate uses a key, and it belongs to no single journal",
     ),
+    (
+        re.compile(
+            r"\b(?:tap|click|select|choose|press) "
+            r"(?:try again|retry|reconnect|review changes|allow on|pay|save print|continue)\b"
+            r"|\btap to (?:try|retry|open|watch|capture|return|resume|add|enable)\b",
+            re.IGNORECASE,
+        ),
+        "say what happened and let the button or notification speak for itself; "
+        "don't use text to explain how to use the controls beside it",
+    ),
 ]
 TEXT = re.compile(r"<(string|item)\b[^>]*>(.*?)</\1>", re.DOTALL)
 

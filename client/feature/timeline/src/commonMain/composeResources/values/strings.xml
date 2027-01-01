@@ -39,7 +39,7 @@
     <string name="transcription_failed">Transcription failed</string>
 
     <!-- Timeline list -->
-    <string name="timeline_details_empty_placeholder">Select something on your timeline to see more.</string>
+    <string name="timeline_details_empty_placeholder">Your entries open here.</string>
     <string name="cd_back_to_your_days">Back to your days</string>
 
     <!-- Special sections -->

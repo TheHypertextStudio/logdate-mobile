@@ -28,7 +28,7 @@ class WatchNoteArrivalNotifierTest {
             every { getString(NotificationResources.string.notification_watch_note_text_title) } returns "Note from your watch"
             every { getString(NotificationResources.string.notification_watch_note_photo_title) } returns "Photo from your watch"
             every { getString(NotificationResources.string.notification_watch_note_video_title) } returns "Video from your watch"
-            every { getString(NotificationResources.string.notification_watch_note_open_body) } returns "Tap to open it in the editor"
+            every { getString(NotificationResources.string.notification_watch_note_open_body) } returns "Ready to edit"
         }
     private val posted = mutableListOf<Pair<Uuid, WatchNoteArrivalContent>>()
     private val settings = FakeWatchSettingsRepository()
@@ -57,7 +57,7 @@ class WatchNoteArrivalNotifierTest {
 
             notifier.noteReceived(note)
 
-            assertEquals(listOf(note.uid to WatchNoteArrivalContent("Audio note from your watch", "Tap to open it in the editor")), posted)
+            assertEquals(listOf(note.uid to WatchNoteArrivalContent("Audio note from your watch", "Ready to edit")), posted)
         }
 
     @Test
@@ -72,8 +72,8 @@ class WatchNoteArrivalNotifierTest {
 
             assertEquals(
                 listOf(
-                    WatchNoteArrivalContent("Photo from your watch", "Tap to open it in the editor"),
-                    WatchNoteArrivalContent("Video from your watch", "Tap to open it in the editor"),
+                    WatchNoteArrivalContent("Photo from your watch", "Ready to edit"),
+                    WatchNoteArrivalContent("Video from your watch", "Ready to edit"),
                 ),
                 posted.map { it.second },
             )

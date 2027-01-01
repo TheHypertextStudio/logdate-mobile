@@ -89,7 +89,7 @@
     <string name="wear_playback_play">Play audio note</string>
     <string name="wear_playback_stop">Stop</string>
     <string name="wear_playback_preparing_audio">Preparing audio…</string>
-    <string name="wear_playback_retry_download">Couldn’t load audio. Tap to retry</string>
+    <string name="wear_playback_retry_download">Couldn’t load audio. Try again</string>
     <string name="wear_audio_output">Audio output</string>
     <string name="wear_audio_output_action">Choose where to listen</string>
     <string name="wear_playback_choose_output">Choose an output to listen</string>

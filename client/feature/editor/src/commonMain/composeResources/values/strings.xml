@@ -114,7 +114,7 @@
     <string name="switch_camera_short">Switch</string>
     <string name="take_a_photo">Take a photo</string>
     <string name="take_photo">Take Photo</string>
-    <string name="tap_to_enable_camera">Tap to enable camera</string>
+    <string name="tap_to_enable_camera">Turn on camera</string>
     <string name="text_00_00">00:00</string>
     <string name="transcription_improving">Improving transcript</string>
     <string
@@ -149,7 +149,7 @@
     <string name="unsaved_changes">Unsaved Changes</string>
     <string name="video">Video</string>
     <string name="video_captions">Captions for speech</string>
-    <string name="video_captions_failed">Couldn&apos;t write captions. Tap to try again</string>
+    <string name="video_captions_failed">Couldn&apos;t write captions. Try again</string>
     <string name="video_captions_no_speech">No speech in this video</string>
     <string name="video_captions_writing">Writing captions…</string>
     <string name="video_not_available_on_desktop">Video not available on Desktop</string>

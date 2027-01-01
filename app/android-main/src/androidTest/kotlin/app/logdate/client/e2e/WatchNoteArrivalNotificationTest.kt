@@ -53,7 +53,7 @@ class WatchNoteArrivalNotificationTest {
     fun `a watch note notification stays on the phone and opens the editor`() {
         AndroidWatchNoteNotificationPoster(context).post(
             noteId,
-            WatchNoteArrivalContent(title = "Audio note from your watch", body = "Tap to open it in the editor"),
+            WatchNoteArrivalContent(title = "Audio note from your watch", body = "Ready to edit"),
         )
 
         val posted = postedNotification()

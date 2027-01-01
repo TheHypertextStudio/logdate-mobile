@@ -17,7 +17,6 @@
     <string name="history_change_not_saved">That change could not be saved. Try again.</string>
     <string name="history_load_failed">Your history couldn’t be loaded. Try again.</string>
     <string name="history_sections_failed">Some details couldn’t be loaded. Your available history is still here.</string>
-    <string name="history_conflicts_message">Some changes differ across your devices. Tap Review changes to choose what to keep.</string>
     <string name="history_recording_off">Location history is off. You can still browse memories with a saved place.</string>
     <string name="history_recording_paused">Location history is paused. Your saved days are still here.</string>
 

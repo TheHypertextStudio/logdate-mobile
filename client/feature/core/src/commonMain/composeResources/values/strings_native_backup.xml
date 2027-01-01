@@ -17,7 +17,7 @@
     <string name="native_backup_recovering_title">Finishing device transfer</string>
     <string
     name="native_backup_recovering_detail"
-  >LogDate is checking the files Android delivered. Tap to try again.</string>
+  >LogDate is checking the files Android delivered.</string>
     <string name="native_backup_recovery_title">Recover missing files</string>
     <string
     name="native_backup_recovery_detail"

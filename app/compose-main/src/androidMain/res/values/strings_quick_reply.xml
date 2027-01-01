@@ -14,5 +14,5 @@
     <!-- Title when a quick reply could not be saved. -->
     <string name="quick_reply_failed_title">Entry not saved</string>
     <!-- Body when a quick reply could not be saved; %1$s is the reply, so it is not lost. -->
-    <string name="quick_reply_failed_body">Retry, or tap to add it in LogDate: “%1$s”</string>
+    <string name="quick_reply_failed_body">“%1$s”</string>
 </resources>

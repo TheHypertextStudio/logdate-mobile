@@ -25,8 +25,6 @@
 
     <!-- Navigation -->
     <string name="new_entry">New Entry</string>
-    <string name="select_a_setting_to_configure">Select a setting to configure</string>
-    <string name="select_an_entry_to_view_details">Select an entry to view details</string>
 
     <!-- Desktop windows -->
     <string name="desktop_window_title">LogDate</string>

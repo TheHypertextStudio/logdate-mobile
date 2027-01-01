@@ -30,7 +30,7 @@
     <string name="account_connection_retry_confirm">Retry disconnect</string>
     <string
     name="account_connection_browser_unavailable"
-  >The browser could not be opened. Choose Reconnect to start a new request.</string>
+  >The browser couldn’t be opened.</string>
     <string
     name="account_connection_observation_failed"
   >The connection could not be checked.</string>
