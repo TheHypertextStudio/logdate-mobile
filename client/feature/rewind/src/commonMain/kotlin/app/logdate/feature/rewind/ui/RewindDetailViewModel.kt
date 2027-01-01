@@ -463,7 +463,7 @@ class RewindDetailViewModel(
 
         // 2. Transform content items to panels
         val contentPanels =
-            visibleContent.mapNotNull { content ->
+            visibleContent.filter { it.fillsAPage() }.mapNotNull { content ->
                 when (content) {
                     is RewindContent.TextNote -> {
                         TextNoteRewindPanelUiState(
@@ -544,13 +544,7 @@ class RewindDetailViewModel(
                     }
 
                     is RewindContent.PersonalityCard -> {
-                        BigStatisticRewindPanelUiState(
-                            title = rewind.title,
-                            statistic = content.stats.totalCount.toString(),
-                            units = "".toUiText(),
-                            description = "".toUiText(),
-                            backdrop = PanelBackdrop.SolidColor(0xFF4CAF50),
-                        )
+                        null
                     }
 
                     is RewindContent.TopList -> {
@@ -882,9 +876,6 @@ class RewindDetailViewModel(
                 },
             avgTempCelsius = avgTempCelsius,
         )
-
-    private val app.logdate.shared.model.WeekStatsSnapshot.totalCount: Int
-        get() = photoCount + textNoteCount + distinctLocations + distinctPeople + newPlaces
 
     private companion object {
         // Per-panel-type offsets keep quote and prompt accent seeds from colliding when both

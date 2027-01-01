@@ -174,7 +174,7 @@ class RewindSequencerTest {
         }
 
     @Test
-    fun `sequence creates transitions between beats`() =
+    fun `sequence adds a transition only when it says something about the week`() =
         runTest {
             val textEntry1 =
                 JournalNote.Text(
@@ -212,21 +212,28 @@ class RewindSequencerTest {
                     overallNarrative = "A perfect day. From hiking to tacos.",
                 )
 
-            val result =
-                sequencer.sequence(
-                    narrative = narrative,
-                    curation = CurationResult.EMPTY,
-                    textEntries = listOf(textEntry1, textEntry2),
-                    people = emptyList(),
-                    weather = null,
-                    locationPath = emptyList(),
-                    stats = emptyStats,
-                    activities = emptyList(),
-                )
+            suspend fun transitionsIn(narrative: WeekNarrative) =
+                sequencer
+                    .sequence(
+                        narrative = narrative,
+                        curation = CurationResult.EMPTY,
+                        textEntries = listOf(textEntry1, textEntry2),
+                        people = emptyList(),
+                        weather = null,
+                        locationPath = emptyList(),
+                        stats = emptyStats,
+                        activities = emptyList(),
+                    ).filterIsInstance<RewindContent.Transition>()
+                    .map { it.transitionText }
 
-            val transitions = result.filterIsInstance<RewindContent.Transition>()
-            assertTrue(transitions.isNotEmpty(), "Should have at least one transition between beats")
-            assertEquals("rewind_transition_and_then()", transitions.single().transitionText)
+            assertEquals(emptyList(), transitionsIn(narrative))
+
+            val (hike, tacos) = narrative.storyBeats
+            val lowThenHigh =
+                narrative.copy(
+                    storyBeats = listOf(hike.copy(emotionalWeight = "exhausted"), tacos.copy(emotionalWeight = "triumphant")),
+                )
+            assertEquals(listOf("rewind_transition_breakthrough()"), transitionsIn(lowThenHigh))
         }
 
     @Test
@@ -282,9 +289,6 @@ class RewindSequencerTest {
 
             val textPanels = result.filterIsInstance<RewindContent.TextNote>()
             assertEquals(3, textPanels.size)
-
-            val transitions = result.filterIsInstance<RewindContent.Transition>()
-            assertEquals(2, transitions.size)
         }
 
     @Test
