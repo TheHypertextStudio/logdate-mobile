@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -365,8 +366,17 @@ class PlacesBetaSettingsE2ETest {
         // With room for two panes, a Settings page scrolls beside the list, so scroll the list itself.
         val overviewList = hasScrollAction() and hasAnyAncestor(hasTestTag(SETTINGS_OVERVIEW_TAG))
         compose.onNode(overviewList).performScrollToNode(hasText("About LogDate"))
-        compose.onNode(hasText("About LogDate") and hasAnyAncestor(overviewList)).performClick()
-        compose.waitUntil(10_000) { current == AdvancedSettingsRoute }
+        // Scrolling to a row stops once its first pixels show, so bring all of it in before the tap.
+        val about = compose.onNode(hasText("About LogDate") and hasAnyAncestor(overviewList)).performScrollTo()
+        val tapped =
+            "About LogDate at ${about.fetchSemanticsNode().boundsInRoot}, list at " +
+                "${compose.onNode(overviewList).fetchSemanticsNode().boundsInRoot}"
+        about.performClick()
+        try {
+            compose.waitUntil(10_000) { current == AdvancedSettingsRoute }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("About LogDate did not open. Tapped $tapped. Open page: $current", timeout)
+        }
         compose.onNodeWithText("Labs").performScrollTo().performClick()
         compose.waitUntil(10_000) { current == LabsSettingsRoute }
     }
