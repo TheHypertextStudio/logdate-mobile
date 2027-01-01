@@ -213,8 +213,8 @@ class MarketingScreenshotsTest {
                 checkNotNull(device.wait(Until.findObject(By.clazz("android.widget.EditText")), REWIND_WAIT_MS / 3)) { "No search field" }
             field.text = word
             device.waitForIdle()
-            // The keyboard covers half the results.
-            device.pressBack()
+            // The keyboard covers half the results. Without one, Back would leave the search.
+            if ("mInputShown=true" in OsSurfaceCapture.shell("dumpsys input_method")) device.pressBack()
             photograph("search-$word")
         }
     }
@@ -224,12 +224,20 @@ class MarketingScreenshotsTest {
         for (access in listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION")) {
             OsSurfaceCapture.shell("pm grant ${OsSurfaceCapture.packageName} android.permission.$access")
         }
-        OsSurfaceCapture.shell("cmd location set-location-enabled false")
+        // The phone is standing in the middle of the day's visits, not where emulators start.
+        OsSurfaceCapture.shell("cmd location set-location-enabled true")
+        OsSurfaceCapture.shell("appops set com.android.shell android:mock_location allow")
+        for (provider in listOf("gps", "network", "fused")) {
+            OsSurfaceCapture.shell("cmd location providers add-test-provider $provider")
+            OsSurfaceCapture.shell("cmd location providers set-test-provider-enabled $provider true")
+            OsSurfaceCapture.shell("cmd location providers set-test-provider-location $provider --location $PARK")
+        }
         runBlocking {
             val settings = GlobalContext.get().get<LocationTrackingSettingsRepository>()
             settings.updateSettings(settings.getSettings().copy(backgroundTrackingEnabled = true))
         }
-        open("logdate://location")
+        // From Home, so the picture has the search bar and the navigation around the map.
+        OsSurfaceCapture.waitForText("Places").click()
         // Map tiles come from the network and keep arriving after the screen first holds still.
         Thread.sleep(MAP_MS)
         device.wait(Until.gone(By.text("Map is taking longer to load")), REWIND_WAIT_MS)
@@ -271,17 +279,25 @@ class MarketingScreenshotsTest {
 
     @Test fun homeScreenWidget() {
         val widgets = GlobalContext.get().get<MemoriesWidgetInstallController>()
-        for (kind in listOf(HomeWidgetKind.RECALL, HomeWidgetKind.NEW_ENTRY)) {
+        for (kind in listOf(HomeWidgetKind.NEW_ENTRY, HomeWidgetKind.RECALL)) {
             runBlocking { widgets.requestAddToHomeScreen(kind) }
             val add = device.wait(Until.findObject(By.text(Pattern.compile("(?i)add( to home screen| automatically)"))), ADD_WIDGET_MS)
             checkNotNull(add) { "The launcher did not offer to add the $kind widget" }.click()
             Thread.sleep(ADD_WIDGET_MS / 4)
-            OsSurfaceCapture.capture(SURFACE, "widget-added-${kind.name.lowercase()}")
         }
+        // The Memories widget asks what to show first, on a screen Android keeps out of pictures.
+        val done = device.wait(Until.findObject(By.text("Done")), REWIND_WAIT_MS)
+        checkNotNull(done) { "The Memories widget did not open its setup" }.click()
+        device.wait(Until.gone(By.text("Done")), ADD_WIDGET_MS)
         // The widgets fill themselves in from background work, which a busy emulator puts off.
         runBlocking { TestListenableWorkerBuilder<OnThisDayWidgetRefreshWorker>(context).build().doWork() }
-        Thread.sleep(ADD_WIDGET_MS * 2)
+        Thread.sleep(ADD_WIDGET_MS * 3)
+        device.pressHome()
         photograph("home-screen")
+        // The launcher puts new widgets on the page after the one it opens on.
+        val (width, middle) = device.displayWidth to device.displayHeight / 2
+        device.swipe(width * 4 / 5, middle, width / 5, middle, HOME_PAGE_STEPS)
+        photograph("home-screen-widgets")
     }
 
     /** The evening reminder in the notification shade, with its two answers. */
@@ -370,9 +386,13 @@ class MarketingScreenshotsTest {
         const val HOURS = 24
         const val ZONE_WAIT_MS = 10_000L
         const val MAP_MS = 12_000L
+
+        /** The made-up journal's park, as `cmd location` reads it. */
+        const val PARK = "45.5212,-122.6263"
         const val STICKER_MS = 150_000L
         const val ADD_WIDGET_MS = 12_000L
         const val SCROLL_STEPS = 40
+        const val HOME_PAGE_STEPS = 12
         const val STILL_CHECKS = 12
         const val STILL_MS = 800L
         const val REWIND_WAIT_MS = 90_000L
