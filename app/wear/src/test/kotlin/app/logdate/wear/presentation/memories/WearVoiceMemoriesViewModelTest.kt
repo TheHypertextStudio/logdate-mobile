@@ -28,7 +28,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * Tests [WearVoiceMemoriesViewModel]: the newest-first list of voice memories on the watch, the way
+ * Tests [WearVoiceMemoriesViewModel]: the newest-first list of audio notes on the watch, the way
  * the list widens a page at a time, and the request that asks the phone for any it has not sent yet.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-/** One voice memory in the list. */
+/** One audio note in the list. */
 data class VoiceMemoryItem(
     val noteId: Uuid,
     val createdAt: Instant,
@@ -36,7 +36,7 @@ data class VoiceMemoriesUiState(
 )
 
 /**
- * The watch's newest-first list of voice memories. The whole list is one live query that widens by
+ * The watch's newest-first list of audio notes. The whole list is one live query that widens by
  * [PAGE_SIZE] on request, so a recording that arrives or is deleted anywhere in it shows up at once.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -75,7 +75,7 @@ class WearVoiceMemoriesViewModel(
     init {
         viewModelScope.launch {
             if (!dataLayerClient.sendMessage(WearAudioRequestPaths.SYNC_REQUEST_PATH)) {
-                Napier.w { "Failed to ask the phone for voice memories" }
+                Napier.w { "Failed to ask the phone for audio notes" }
             }
         }
     }

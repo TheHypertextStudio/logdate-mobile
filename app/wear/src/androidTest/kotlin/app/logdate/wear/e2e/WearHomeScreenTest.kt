@@ -59,7 +59,7 @@ class WearHomeScreenTest {
         composeRule.setContent { MaterialTheme { WearHomeContent(homeState = home) } }
 
         composeRule.onNodeWithContentDescription("Record Audio").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Voice memories").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Audio notes").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Mood Check-in").assertIsDisplayed()
         composeRule.onNodeWithText("More").assertIsDisplayed()
     }
@@ -84,9 +84,9 @@ class WearHomeScreenTest {
             MaterialTheme { WearHomeContent(homeState = home, onNavigateToMemories = { navigated = true }) }
         }
 
-        composeRule.onNodeWithContentDescription("Voice memories").performClick()
+        composeRule.onNodeWithContentDescription("Audio notes").performClick()
 
-        assertTrue("Voice memories should trigger navigation", navigated)
+        assertTrue("Audio notes should trigger navigation", navigated)
     }
 
     @Test
@@ -179,7 +179,7 @@ class WearHomeScreenTest {
         composeRule.onNodeWithContentDescription("Discard recording").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Stop recording").assertIsDisplayed()
         composeRule.onNodeWithText("0:12").assertIsDisplayed()
-        composeRule.onAllNodes(hasContentDescription("Voice memories")).assertCountEquals(0)
+        composeRule.onAllNodes(hasContentDescription("Audio notes")).assertCountEquals(0)
     }
 
     @Test

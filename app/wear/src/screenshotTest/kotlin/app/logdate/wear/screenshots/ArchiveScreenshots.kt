@@ -115,7 +115,7 @@ private fun ArchiveScene(
     }
 }
 
-/** The voice note's row: after the title, each day's header and the moments before it. */
+/** The audio note's row: after the title, each day's header and the moments before it. */
 private const val ARCHIVE_VOICE_ROW_ITEM = 5
 
 /** A fixed clock reading, so the time text renders the same on every run. */

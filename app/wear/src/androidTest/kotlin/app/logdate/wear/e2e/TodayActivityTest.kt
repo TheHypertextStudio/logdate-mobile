@@ -72,7 +72,7 @@ class TodayActivityTest {
 
         scrollTo(TodayTags.MORNING_START)
         composeRule.onNodeWithText("Good morning").assertIsDisplayed()
-        composeRule.onNodeWithText("Start the day with a voice note").assertIsDisplayed()
+        composeRule.onNodeWithText("Start the day with an audio note").assertIsDisplayed()
     }
 
     @Test

@@ -14,13 +14,13 @@ class MomentRowPlaybackTest {
     private val text = JournalNote.Text(creationTimestamp = NOTE_TIME, lastUpdated = NOTE_TIME, content = "Lunch")
 
     @Test
-    fun `only voice notes with a handler play from their row`() {
+    fun `only audio notes with a handler play from their row`() {
         assertNull(rowPlayback(text, PlaybackState.Idle) {})
         assertNull(rowPlayback(voice, PlaybackState.Idle, onPlayPause = null))
     }
 
     @Test
-    fun `an idle voice note shows play and no progress`() {
+    fun `an idle audio note shows play and no progress`() {
         val row = rowPlayback(voice, PlaybackState.Idle) {}
 
         assertEquals(false, row?.isPlaying)

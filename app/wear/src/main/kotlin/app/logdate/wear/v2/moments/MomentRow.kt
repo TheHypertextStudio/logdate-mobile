@@ -37,7 +37,7 @@ object MomentRowTags {
     const val FAILURE = "moment_row_failure"
 }
 
-/** How a voice note's row shows and controls its playback, and why it did not play when it failed. */
+/** How an audio note's row shows and controls its playback, and why it did not play when it failed. */
 data class MomentRowPlayback(
     val isPlaying: Boolean,
     val fraction: Float?,
@@ -47,7 +47,7 @@ data class MomentRowPlayback(
 
 /**
  * The playback [note]'s row shows while the player is in [playback], or null for anything but a
- * voice note, and for any row when there is no [onPlayPause].
+ * audio note, and for any row when there is no [onPlayPause].
  */
 fun rowPlayback(
     note: JournalNote,
@@ -67,7 +67,7 @@ fun rowPlayback(
 
 /**
  * A moment in a list: when it was, and what it is in a few words. With [onOpen] the row opens it;
- * with [playback] a voice note plays from the row, with a progress line while it plays.
+ * with [playback] an audio note plays from the row, with a progress line while it plays.
  */
 @Composable
 fun MomentRow(

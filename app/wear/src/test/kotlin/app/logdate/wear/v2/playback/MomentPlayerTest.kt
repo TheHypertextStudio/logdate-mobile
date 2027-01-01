@@ -62,7 +62,7 @@ class MomentPlayerTest {
         }
 
     @Test
-    fun `a voice note plays at the saved speed and skip silence`() =
+    fun `an audio note plays at the saved speed and skip silence`() =
         runTest(UnconfinedTestDispatcher()) {
             preferences.speed.value = PlaybackSpeed.FASTER
             preferences.skipSilence.value = true

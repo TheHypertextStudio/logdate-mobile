@@ -2,6 +2,7 @@ package app.logdate.wear.v2.today
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewTimeline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -157,10 +160,15 @@ fun TodayPage(
         AmbientRecordingFace(elapsed = recorderState.elapsed, burnInProtection = ambient.isBurnInProtectionRequired, modifier = modifier)
         return
     }
-    val timeText: @Composable () -> Unit = { TodayTimeText(state = state, timeSource = timeSource) }
+    // The ring of sound takes the edge of the screen while a recording runs, so the clock steps aside for it.
+    val timeText: @Composable () -> Unit = {
+        Presence(visible = recorderState !is RecorderState.Live, axis = PresenceAxis.Fade) {
+            TodayTimeText(state = state, timeSource = timeSource)
+        }
+    }
     TodayScaffold(listState = listState, timeText = timeText, recorder = controls.recorder) { contentPadding ->
         Presence(value = recorderState as? RecorderState.Live, axis = PresenceAxis.None) { live ->
-            RecordingRing(levels = live.levels, modifier = Modifier.fillMaxSize())
+            RecordingRing(levels = live.levels, paused = live.paused, modifier = Modifier.fillMaxSize())
         }
         TodayList(
             state = state,
@@ -238,15 +246,18 @@ private fun TodayList(
     val spec = rememberTransformationSpec()
     val recorder = controls.recorder?.takeIf { it.state.replacesSummary }
     val voiceFirst = controls.recorder?.takeIf { recorder == null && leadsWithVoice(state, it) }
-    val padding =
-        if (recorder == null &&
-            voiceFirst == null &&
-            startsWithCampfire(state)
-        ) {
-            contentPadding
-        } else {
-            contentPadding.belowTimeText()
+    val neededClearance =
+        when {
+            recorder?.state is RecorderState.Live -> RECORDING_CLEARANCE
+            recorder == null && voiceFirst == null && startsWithCampfire(state) -> 0.dp
+            else -> TIME_TEXT_CLEARANCE
         }
+    val clearance by animateDpAsState(
+        targetValue = neededClearance,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "time text clearance",
+    )
+    val padding = contentPadding.belowTimeText(clearance.coerceAtLeast(0.dp))
     TransformingLazyColumn(state = listState, contentPadding = padding, modifier = modifier.testTag(TodayTags.PAGE)) {
         if (recorder != null) {
             recorderItems(recorder)
@@ -354,11 +365,11 @@ private fun VoiceFirstButton(
 
 /** Text is wider than the campfire, so a list that starts with text clears the curve of the time text. */
 @Composable
-private fun PaddingValues.belowTimeText(): PaddingValues {
+private fun PaddingValues.belowTimeText(clearance: Dp): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues(
         start = calculateStartPadding(direction),
-        top = calculateTopPadding() + TIME_TEXT_CLEARANCE,
+        top = calculateTopPadding() + clearance,
         end = calculateEndPadding(direction),
         bottom = calculateBottomPadding(),
     )
@@ -529,4 +540,7 @@ private fun todayDateText(date: LocalDate): String {
 
 private const val DATE_SKELETON = "EEEMMMd"
 private val TIME_TEXT_CLEARANCE = 28.dp
+
+/** Centers the recorder in its ring of sound, where no time text shows. */
+private val RECORDING_CLEARANCE = 10.dp
 private val LOADING_HEIGHT = 48.dp

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlin.uuid.Uuid
 
-/** The parts of audio playback the watch's voice note player drives. */
+/** The parts of audio playback the watch's audio note player drives. */
 interface WearPlaybackEngine {
     /** True while the system refuses to play on the current output, such as no speaker and no headphones. */
     val suppressedForUnsuitableOutput: StateFlow<Boolean>

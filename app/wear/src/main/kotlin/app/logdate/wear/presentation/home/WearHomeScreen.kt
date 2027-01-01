@@ -68,12 +68,14 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import app.logdate.client.media.audio.asSound
+import app.logdate.ui.audio.waveform.LiveSoundWaveform
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.wear.R
-import app.logdate.wear.presentation.audio.components.AudioWaveform
+import app.logdate.wear.presentation.audio.components.recordingBeadColors
 import app.logdate.wear.presentation.common.SaveFeedback
 import app.logdate.wear.presentation.recording.RecordingError
 import app.logdate.wear.presentation.recording.RecordingPhase
@@ -321,9 +323,11 @@ private fun RecordingStatus(recordingState: RecordingUiState) {
             if (confirming) {
                 DiscardQuestion()
             } else {
-                AudioWaveform(
-                    audioLevels = recordingState.audioLevels,
-                    modifier = Modifier.width(96.dp),
+                LiveSoundWaveform(
+                    levels = remember(recordingState.audioLevels) { recordingState.audioLevels.asSound() },
+                    isRecording = recordingState.phase == RecordingPhase.RECORDING,
+                    modifier = Modifier.size(width = 96.dp, height = 24.dp),
+                    colors = recordingBeadColors(),
                 )
             }
         }

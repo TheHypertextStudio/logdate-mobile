@@ -31,7 +31,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * Tests [WearMemoryPlayerViewModel], which opens one voice memory, starts playing it, and offers
+ * Tests [WearMemoryPlayerViewModel], which opens one audio note, starts playing it, and offers
  * play or pause and 10 second skips.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

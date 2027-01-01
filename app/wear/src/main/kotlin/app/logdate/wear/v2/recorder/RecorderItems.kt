@@ -312,7 +312,7 @@ private fun LockedControls(
     val pauseIcon = if (live.paused) R.drawable.ic_recorder_resume else R.drawable.ic_recorder_pause
     val stopLabel = stringResource(R.string.wear_today_recorder_stop)
     val discardLabel = stringResource(R.string.wear_today_recorder_discard)
-    ButtonGroup(modifier = Modifier.fillMaxWidth()) {
+    ButtonGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = RING_CLEARANCE)) {
         FilledTonalIconButton(
             onClick = actions::togglePause,
             modifier = Modifier.weight(1f).testTag(RecorderTags.PAUSE),
@@ -401,6 +401,8 @@ private fun RecorderMessage(
     )
 }
 
+/** Keeps the outer buttons off the loudest beads of the ring. */
+private val RING_CLEARANCE = 4.dp
 private val LOCK_GLYPH_SIZE = 20.dp
 private const val LOCK_MIN_ALPHA = 0.4f
 private val FEELING_BUTTON_SIZE = 48.dp

@@ -40,7 +40,7 @@ import kotlin.uuid.Uuid
  * of journal note presentation on Wear. Key responsibilities tested include:
  * - Grouping and sorting notes into a chronological day-based hierarchy.
  * - Extracting and summarizing mood data and preview text for the timeline list.
- * - Toggling playback of a day's voice notes through the shared [WearVoiceNotePlayer], which owns
+ * - Toggling playback of a day's audio notes through the shared [WearVoiceNotePlayer], which owns
  *   the output check, phone fetch, and suppression handling.
  * - Triggering phone-side sync requests.
  */

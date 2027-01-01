@@ -667,7 +667,7 @@ class RecorderViewModelTest {
             val viewModel = createViewModel()
             tap(viewModel)
 
-            repeat(80) { index ->
+            repeat(120) { index ->
                 recorder.levelFlow.value = (index % 10) / 10f + 0.01f
                 runCurrent()
             }
@@ -675,7 +675,7 @@ class RecorderViewModelTest {
             runCurrent()
 
             val live = assertIs<RecorderState.Live>(viewModel.state.value)
-            assertEquals(50, live.levels.size)
+            assertEquals(100, live.levels.size)
             assertEquals(12.seconds, live.elapsed)
         }
 

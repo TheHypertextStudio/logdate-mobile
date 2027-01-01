@@ -16,7 +16,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * Tests [WearVoiceNotePlayer]: resolving a voice note to something playable, starting it, and the
+ * Tests [WearVoiceNotePlayer]: resolving an audio note to something playable, starting it, and the
  * pause, resume and skip controls that the memory player screen offers.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
