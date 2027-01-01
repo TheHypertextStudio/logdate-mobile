@@ -82,7 +82,7 @@ fun WorkspaceListDetailLayout(
         @StaticBranch(StaticBranchReason.LayoutStructure)
         if (detail == null || open.browse != null) {
             val role = if (detail == null) PanelRole.Focus else PanelRole.Browse
-            PositionedPanel(listBounds, role, placement, sides.beside(listBounds, maxWidth)) {
+            PositionedPanel(listBounds, role, placement, sides.beside(listBounds, maxWidth, maxHeight)) {
                 CompositionLocalProvider(
                     LocalWorkspacePane provides if (detail == null) WorkspacePane.Alone else WorkspacePane.List,
                     content = list,
@@ -90,7 +90,7 @@ fun WorkspaceListDetailLayout(
             }
         }
         val detailPlacement = open.focus.placementAbove(maxHeight, otherwise = PanelPlacement.Floating)
-        val detailSides = sides.beside(open.focus, maxWidth)
+        val detailSides = sides.beside(open.focus, maxWidth, maxHeight)
         Presence(value = detail, modifier = Modifier.fillMaxSize(), axis = PresenceAxis.Fade) { shown ->
             Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
                 PositionedPanel(open.focus, PanelRole.Focus, detailPlacement, detailSides) {

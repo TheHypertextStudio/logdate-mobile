@@ -282,6 +282,11 @@ preview geometry proves layout only. Required map attribution must remain visibl
 
 WorkspaceRouteFrame supplies shared safe insets and adaptive placement for direct links and nested immediate details. Inside WorkspaceScaffold it is a pass-through; route decorators must not create a second host. LocalWorkspaceHosted indicates actual ownership, separately from feature enablement.
 
+An opened day, journal or other activity outside Home is one panel from `ActivityRouteFrame`. On phones its surface
+fills the screen behind the status bar and the gesture bar, and its content stays clear of both. A panel whose content
+scrolls passes `scrollsBehindGestureBar` and adds `LocalWorkspaceBottomInset` to its list's bottom padding. On windows
+wider than the panel's maximum it sits in the middle. Home's own bounded collections stay at the leading edge.
+
 Workspace search uses `WorkspaceAppBar` and `WorkspaceSearchBar` outside the panels. Search aligns with the leading content edge on phones and wider workspaces; the account action stays at the trailing edge. Navigation and the accessible pane title identify the destination without a competing header label. The default search action opens the existing unified search route. Collection filters remain panel content; never add another destination search bar inside a collection or viewer. Omit redundant headings such as “Your days,” “Your latest story,” and “Previous stories”; retain meaningful dates and individual story titles.
 
 Use `WorkspaceSearchScope` for a bounded contextual search in the single shared header (Your places),

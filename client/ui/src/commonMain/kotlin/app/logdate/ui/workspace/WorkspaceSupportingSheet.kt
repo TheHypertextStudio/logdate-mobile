@@ -152,7 +152,7 @@ fun WorkspaceSupportingSheet(
                 )
             }
         val sides = LocalPanelSideInsets.current
-        val mapSides = sides.beside(mapBounds, maxWidth)
+        val mapSides = sides.beside(mapBounds, maxWidth, maxHeight)
         val bottomOverlap =
             if (composition.browse ==
                 null
@@ -203,7 +203,7 @@ fun WorkspaceSupportingSheet(
             extent =
                 SupportingExtent.Peek
         }
-        CompositionLocalProvider(LocalPanelSideInsets provides sides.beside(sheetBounds, maxWidth)) {
+        CompositionLocalProvider(LocalPanelSideInsets provides sides.beside(sheetBounds, maxWidth, maxHeight)) {
             Box(Modifier.absoluteOffset { IntOffset(sheetX.roundToPx(), sheetY.roundToPx()) }.size(sheetWidth, sheetHeight)) {
                 WorkspacePanel(
                     Modifier.fillMaxSize(),

@@ -19,7 +19,10 @@ import app.logdate.ui.foldable.rememberWindowOrigin
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 
-/** Owns composition; content responds only to its panel's measured bounds. */
+/**
+ * Owns composition; content responds only to its panel's measured bounds. With [centerLoneFocus] a focus panel that is
+ * alone and held to its maximum width sits in the middle, so the room it leaves is the same on both sides.
+ */
 @Composable
 fun AdaptiveWorkspaceLayout(
     modifier: Modifier = Modifier,
@@ -27,6 +30,7 @@ fun AdaptiveWorkspaceLayout(
     browseConstraints: PanelConstraints = PanelConstraints.Browse,
     inspectorConstraints: PanelConstraints = PanelConstraints.Inspector,
     browseOnStart: Boolean = false,
+    centerLoneFocus: Boolean = false,
     browse: (@Composable () -> Unit)? = null,
     inspector: (@Composable () -> Unit)? = null,
     focus: @Composable () -> Unit,
@@ -46,6 +50,7 @@ fun AdaptiveWorkspaceLayout(
                 origin,
                 browseOnStart,
                 direction,
+                centerLoneFocus,
             ).aboveNavigation(maxWidth, maxHeight)
         val alone =
             if (composition.focus.x == DpOffset.Zero.x && composition.browse == null && composition.inspector == null) {
@@ -62,7 +67,15 @@ fun AdaptiveWorkspaceLayout(
         val fillsScreen =
             LocalWorkspaceOverBar.current && foldable.hinge?.isSeparating != true &&
                 composition.browse == null && composition.inspector == null
-        val focusSides = if (fillsScreen) sides.across(composition.focus, maxWidth) else sides.beside(composition.focus, maxWidth)
+        val focusSides =
+            if (fillsScreen) {
+                sides.across(
+                    composition.focus,
+                    maxWidth,
+                )
+            } else {
+                sides.beside(composition.focus, maxWidth, maxHeight)
+            }
         key(browse != null) {
             PositionedPanel(
                 composition.focus,
@@ -75,12 +88,12 @@ fun AdaptiveWorkspaceLayout(
         @StaticBranch(StaticBranchReason.LayoutStructure)
         composition.browse?.let { bounds ->
             val placement = bounds.placementAbove(maxHeight, otherwise = PanelPlacement.Floating)
-            PositionedPanel(bounds, PanelRole.Browse, placement, sides.beside(bounds, maxWidth), browse!!)
+            PositionedPanel(bounds, PanelRole.Browse, placement, sides.beside(bounds, maxWidth, maxHeight), browse!!)
         }
         @StaticBranch(StaticBranchReason.LayoutStructure)
         composition.inspector?.let { bounds ->
             val placement = bounds.placementAbove(maxHeight, otherwise = PanelPlacement.Floating)
-            PositionedPanel(bounds, PanelRole.Inspector, placement, sides.beside(bounds, maxWidth), inspector!!)
+            PositionedPanel(bounds, PanelRole.Inspector, placement, sides.beside(bounds, maxWidth, maxHeight), inspector!!)
         }
     }
 }

@@ -83,6 +83,8 @@ metadata and no synthetic stack entries or second view model are needed.
 
 **Framing.** `rememberWorkspaceRouteDecorator` wraps only `Collection` and `Detail` entries in
 `ActivityRouteFrame`, which supplies safe insets, the shared search header and a surface canvas.
+On phones its panel fills the screen behind the system bars and keeps content clear of them; on wide windows the panel
+sits in the middle.
 `LocalActivityHosted` and `LocalWorkspaceHosted` make the frame a pass-through when an enclosing frame or
 workspace already provides it, and it is also a pass-through while the workspace is disabled, so a nested entry never gets a second shell. Every other entry (`Replacement`, `Home`, `SettingsRoot`, `SettingsDetail` and any route that declares nothing) is unframed and draws its own chrome.
 

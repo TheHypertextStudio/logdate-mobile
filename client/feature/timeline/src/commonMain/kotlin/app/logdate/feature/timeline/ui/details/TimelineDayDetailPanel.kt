@@ -32,6 +32,7 @@ import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.profiles.PersonUiState
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.TimelineDayUiState
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import app.logdate.ui.workspace.PanelHeader
 import app.logdate.ui.workspace.WorkspacePanel
 import app.logdate.util.toReadableDateShort
@@ -101,7 +102,7 @@ fun TimelineDayDetailPanel(
         initialTargetConsumed = true
     }
 
-    WorkspacePanel(modifier) {
+    WorkspacePanel(modifier, scrollsBehindGestureBar = true) {
         Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                 PanelHeader(timestamp.toReadableDateShort(), navigation = {
@@ -125,7 +126,7 @@ fun TimelineDayDetailPanel(
                     onNoteClick,
                     madeFromDay,
                     scrollState,
-                    PaddingValues(Spacing.lg),
+                    PaddingValues(Spacing.lg, Spacing.lg, Spacing.lg, Spacing.lg + LocalWorkspaceBottomInset.current),
                 )
             }
         }

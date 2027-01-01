@@ -49,9 +49,9 @@ class WorkspaceCompositionTest {
 
     @Test fun onlyPanelsAtTheSideOfTheScreenCoverTheRoomBesideACutout() {
         val sides = PanelSideInsets(left = 40.dp, right = 24.dp)
-        assertEquals(sides, sides.beside(PanelBounds(0.dp, 0.dp, 800.dp, 280.dp), 800.dp))
-        assertEquals(PanelSideInsets(left = 40.dp), sides.beside(PanelBounds(0.dp, 0.dp, 300.dp, 280.dp), 800.dp))
-        assertEquals(PanelSideInsets(right = 24.dp), sides.beside(PanelBounds(316.dp, 0.dp, 484.dp, 280.dp), 800.dp))
+        assertEquals(sides, sides.beside(PanelBounds(0.dp, 0.dp, 800.dp, 280.dp), 800.dp, 280.dp))
+        assertEquals(PanelSideInsets(left = 40.dp), sides.beside(PanelBounds(0.dp, 0.dp, 300.dp, 280.dp), 800.dp, 280.dp))
+        assertEquals(PanelSideInsets(right = 24.dp), sides.beside(PanelBounds(316.dp, 0.dp, 484.dp, 280.dp), 800.dp, 280.dp))
     }
 
     @Test fun onlyTheLowerHalfReachesTheNavigationBarOnAHalfFoldedDevice() {

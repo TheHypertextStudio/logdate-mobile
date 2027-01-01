@@ -15,6 +15,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -37,6 +38,7 @@ import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import app.logdate.ui.workspace.WorkspacePanel
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.add_to_journal
@@ -178,7 +180,7 @@ fun JournalDetailScreenContent(
                 val journalHeaderTitle = stringResource(Res.string.journal_header_title)
 
                 JournalReadingFrame(modifier) { contextVisible ->
-                    WorkspacePanel(Modifier.fillMaxSize()) {
+                    WorkspacePanel(Modifier.fillMaxSize(), scrollsBehindGestureBar = true) {
                         Column(Modifier.fillMaxSize()) {
                             JournalReadingHeader(if (contextVisible) journalHeaderTitle else state.title, onGoBack, actions = {
                                 Box {
@@ -247,7 +249,9 @@ fun JournalDetailScreenContent(
                                 modifier = Modifier.weight(1f).fillMaxWidth(),
                                 contextVisible = contextVisible,
                             )
-                            SnackbarHost(snackbarHostState)
+                            SnackbarHost(snackbarHostState) { message ->
+                                Snackbar(message, Modifier.padding(bottom = LocalWorkspaceBottomInset.current))
+                            }
                         }
                     }
                 }
