@@ -346,6 +346,9 @@ jobs:
       - name: Check that app text uses LogDate's own words
         run: python3 -B scripts/check_app_wording.py
 
+      - name: Check device test names
+        run: python3 -B scripts/check_device_test_names.py
+
       - name: Check hardcoded Compose literals
         run: ./scripts/check_hardcoded_compose_literals.sh
 
