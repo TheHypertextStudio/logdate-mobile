@@ -240,7 +240,7 @@ class ViewerBar internal constructor(
 
 /** The canvas to look at: slides to swipe through, and pinching to look closer. While it loads, a blank slide stands in for it. */
 @Composable
-internal fun PostcardViewerContent(
+fun PostcardViewerContent(
     document: PostcardDocument?,
     images: CanvasImages,
     painter: CanvasPainter,
