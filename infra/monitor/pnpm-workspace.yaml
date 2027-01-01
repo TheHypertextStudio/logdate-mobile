@@ -1,3 +1,7 @@
 allowBuilds:
   esbuild: true
   workerd: true
+
+# cf and wrangler ask for an exact ws with denial-of-service advisories. Drop this once they ask for 8.23.4 or later.
+overrides:
+  'ws@8': ^8.23.4
