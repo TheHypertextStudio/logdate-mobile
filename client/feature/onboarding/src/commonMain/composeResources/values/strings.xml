@@ -9,7 +9,7 @@
     <string name="backup_and_sync">Backup &amp; Sync</string>
     <string
     name="onboarding_import_memories_description"
-  >By importing your memories, you&apos;ll be able to see memories from your past.</string>
+  >See photos and videos from before you started using LogDate.</string>
     <string name="choose_how_youd_like_to_proceed">Choose how you&apos;d like to proceed:</string>
     <string name="choose_memories_to_import">Choose memories to import</string>
     <string name="choose_your_storage_plan">Choose Your Storage Plan:</string>
@@ -85,9 +85,6 @@
     <string name="tell_us_a_bit_about_yourself">A bit about you</string>
     <string name="video">Video</string>
     <string
-    name="onboarding_import_media_description"
-  >These photos and videos might mean something to you. Select the ones to import.</string>
-    <string
     name="onboarding_import_photos_description"
   >Browse your photos and videos. You choose which ones become journal entries.</string>
     <string
@@ -150,7 +147,7 @@
     <string name="onboarding_birthday_card_origin_title">Your story&apos;s beginning</string>
     <string
     name="onboarding_birthday_card_origin_description"
-  >Your birthday marks the start of your personal timeline \u2014 the origin of your story.</string>
+  >Your birthday marks the start of your personal timeline.</string>
     <string name="onboarding_birthday_confirm">Confirm</string>
     <string name="onboarding_birthday_cancel">Cancel</string>
 
@@ -158,7 +155,7 @@
     <string name="onboarding_recommendations_title">Personalized suggestions</string>
     <string
     name="onboarding_recommendations_body"
-  >LogDate learns when and how you like to capture memories, then gives you a gentle nudge at just the right moment.</string>
+  >LogDate learns when you usually add memories and reminds you around then.</string>
     <string name="onboarding_recommendations_card_drafts_title">Finish what you started</string>
     <string
     name="onboarding_recommendations_card_drafts_description"
