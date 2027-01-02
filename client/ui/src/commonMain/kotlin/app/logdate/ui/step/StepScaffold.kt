@@ -149,7 +149,7 @@ const val STEP_TITLE_TAG = "step_title"
  *   the other, because a hinge or a very short window leaves no room to stack them.
  * - **Tabletop posture:** the header above the hinge, the content and actions below it. Half a
  *   folded screen is too short for a header and its content together, and splitting them this way
- *   matches book posture.
+ *   matches book posture. Both halves sit against the hinge, so the step reads as one group.
  *
  * Any region that can scroll further fades out at that edge, so content that continues past a pane
  * boundary reads as more to scroll to, not as text sliced off mid-line.
@@ -229,12 +229,14 @@ fun StepScaffold(
                 includeContent = false,
                 modifier = Modifier.fillMaxSize().windowInsetsPadding(safeDrawing.only(TabletopTopPaneSides)),
                 hostsScene = true,
+                aboveHinge = true,
             )
         },
         bottomPane = {
             StepDetailPane(
                 slots = slots,
                 modifier = Modifier.fillMaxSize().windowInsetsPadding(safeDrawing.only(TabletopBottomPaneSides)),
+                belowHinge = true,
             )
         },
         standardContent = {

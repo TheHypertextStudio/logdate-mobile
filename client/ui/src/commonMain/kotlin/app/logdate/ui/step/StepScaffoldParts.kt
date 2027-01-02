@@ -58,6 +58,10 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The back row pinned at the top, then the header -- and, where there is no separate detail pane,
  * the content -- starting at the top of the remaining space and scrolling when it doesn't fit.
+ *
+ * [aboveHinge] rests the header on the bottom of the pane instead, next to the content and buttons
+ * on the other side of a tabletop hinge. A step with a scene keeps its words at the top, since the
+ * scene fills the room under them.
  */
 @Composable
 internal fun StepHeaderPane(
@@ -65,6 +69,7 @@ internal fun StepHeaderPane(
     includeContent: Boolean,
     modifier: Modifier = Modifier,
     hostsScene: Boolean = false,
+    aboveHinge: Boolean = false,
 ) {
     val scrollState = rememberScrollState()
     @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -82,6 +87,7 @@ internal fun StepHeaderPane(
             TopScrollColumn(
                 contentMaxWidth = slots.contentMaxWidth,
                 scrollState = scrollState,
+                verticalArrangement = if (aboveHinge) Arrangement.Bottom else Arrangement.Top,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) { roomHeight ->
                 StepBody(
@@ -143,11 +149,15 @@ private fun StepBody(
  * The content and actions together, centered; the content scrolls and the actions stay put. A pane
  * wide enough for two columns -- the lower half of a tabletop-posture foldable -- puts them side by
  * side instead, since stacking them there wastes the width and forces the content to scroll.
+ *
+ * [belowHinge] starts them at the top of the pane, next to the header on the other side of a
+ * tabletop hinge, which also keeps the main button at one height on every step.
  */
 @Composable
 internal fun StepDetailPane(
     slots: StepSlots,
     modifier: Modifier = Modifier,
+    belowHinge: Boolean = false,
 ) {
     BoxWithConstraints(modifier = modifier.padding(Spacing.lg), contentAlignment = Alignment.Center) {
         val content = slots.content
@@ -157,7 +167,7 @@ internal fun StepDetailPane(
             Row(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xxl, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = if (belowHinge) Alignment.Top else Alignment.CenterVertically,
             ) {
                 ScrollingStepContent(content = content, modifier = Modifier.width(slots.contentMaxWidth))
                 Box(modifier = Modifier.width(slots.contentMaxWidth)) {
@@ -170,7 +180,7 @@ internal fun StepDetailPane(
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = if (belowHinge) Arrangement.Top else Arrangement.Center,
         ) {
             @StaticBranch(StaticBranchReason.OptionalSlot)
             if (content != null) {
@@ -395,13 +405,15 @@ internal fun StepActionColumn(slots: StepSlots) {
  * A column capped at [contentMaxWidth] whose content starts at the top and scrolls when it doesn't
  * fit. Starting at the top is what keeps the title in one place: a centered column would put it
  * higher or lower on every step, depending on how much that step holds. The content is told how
- * much height there is before it has to scroll.
+ * much height there is before it has to scroll. [verticalArrangement] places content shorter than
+ * the column.
  */
 @Composable
 private fun TopScrollColumn(
     contentMaxWidth: Dp,
     modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState(),
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable (roomHeight: Dp) -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier) {
@@ -414,6 +426,7 @@ private fun TopScrollColumn(
                     .verticalScroll(scrollState)
                     .heightIn(min = maxHeight)
                     .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+            verticalArrangement = verticalArrangement,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(modifier = Modifier.widthIn(max = contentMaxWidth).fillMaxWidth()) {
