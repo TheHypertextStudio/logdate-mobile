@@ -5,6 +5,7 @@ import app.logdate.client.database.dao.HistoryRecordDao
 import app.logdate.client.database.entities.HistoryRecordEntity
 import app.logdate.client.repository.location.HistoryRecord
 import app.logdate.client.repository.location.HistoryRecordStore
+import app.logdate.client.repository.location.forEachPage
 import app.logdate.shared.model.location.HistoryPayload
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -27,7 +28,10 @@ class RoomHistoryRecordStore(
     override suspend fun records(
         ownerId: String,
         origin: String,
-    ): List<HistoryRecord> = dao.records(ownerId, origin).map { it.toRecord() }
+    ): List<HistoryRecord> =
+        buildList {
+            forEachPage(ownerId, origin) { page -> addAll(page) }
+        }
 
     override suspend fun recordsAfter(
         ownerId: String,
