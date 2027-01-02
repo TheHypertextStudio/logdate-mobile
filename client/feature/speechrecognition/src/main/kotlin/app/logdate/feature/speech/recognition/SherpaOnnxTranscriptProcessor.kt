@@ -81,6 +81,12 @@ internal class SherpaOnnxTranscriptProcessor(
             terminalizer.complete(streamingFallback)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            Napier.e("Refinement pass ran out of memory; keeping streaming text", e)
+            terminalizer.complete(streamingFallback)
+        } catch (e: LinkageError) {
+            Napier.e("Refinement pass hit a linkage error; keeping streaming text", e)
+            terminalizer.complete(streamingFallback)
         } catch (e: Exception) {
             Napier.e("Refinement pass failed; keeping streaming text", e)
             terminalizer.complete(streamingFallback)
@@ -143,6 +149,12 @@ internal class SherpaOnnxTranscriptProcessor(
                 offlineRecognizerProvider.ensureInitialized()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: OutOfMemoryError) {
+                Napier.w("Parakeet TDT ran out of memory for file transcription; falling back to streaming recognizer", e)
+                false
+            } catch (e: LinkageError) {
+                Napier.w("Parakeet TDT hit a linkage error for file transcription; falling back to streaming recognizer", e)
+                false
             } catch (e: Exception) {
                 Napier.w("Parakeet TDT failed to load for file transcription; falling back to streaming recognizer", e)
                 false
