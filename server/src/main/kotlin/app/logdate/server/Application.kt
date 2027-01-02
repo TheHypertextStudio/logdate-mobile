@@ -16,6 +16,7 @@ import app.logdate.server.identity.handleIdentityPublishingCommand
 import app.logdate.server.identity.installPlcPublication
 import app.logdate.server.identity.installStoredKeyRewrap
 import app.logdate.server.logging.initializeSentry
+import app.logdate.server.logging.installCrashReporter
 import app.logdate.server.logging.installRequestDiagnostics
 import app.logdate.server.logging.installServerLogging
 import app.logdate.server.oauth.installOAuthKeyRotation
@@ -89,7 +90,7 @@ fun Application.module(
     require(System.getenv("ATPROTO_PLC_PUBLISH_ENABLED")?.trim()?.equals("true", ignoreCase = true) != true) {
         "Automatic PLC publication is disabled for the server"
     }
-    installRequestDiagnostics { event ->
+    installRequestDiagnostics(onCrash = installCrashReporter()::report) { event ->
         val metrics by inject<SyncMetricsRegistry>()
         metrics.recordDiagnostic(event)
     }
