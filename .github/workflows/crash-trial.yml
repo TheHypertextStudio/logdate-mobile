@@ -1,0 +1,53 @@
+# Tries the shared fix check on this branch. It merges nothing and is deleted after the trial.
+name: Crash fix trial
+on:
+  push:
+    branches: ['claude/android-trial-*']
+permissions:
+  contents: read
+  packages: read
+jobs:
+  prove:
+    name: Prove with ${{ matrix.engine }}
+    runs-on: ${{ github.event.repository.private == false && 'ubuntu-latest' || fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","studio-linux"]}') }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [claude/android-crash-proof]
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: product
+          persist-credentials: false
+          fetch-depth: 2
+          ref: 69aa11123006b8443e141e261afdf1e3a53fe9f2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: TheHypertextStudio/release-engineering
+          ref: ${{ matrix.engine }}
+          path: engine
+          persist-credentials: false
+      - uses: ./engine/actions/setup-python
+        with:
+          python-version: '3.14'
+      - uses: ./engine/actions/setup-java
+        with:
+          java-version: ''
+      - run: python -I -m pip install --disable-pip-version-check ./engine
+      - run: python -I -c "from studio.toolchains import ensure_android_sdk; ensure_android_sdk()"
+      - name: Fit Gradle to the runner
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1536M -Dfile.encoding=UTF-8' \
+            'kotlin.daemon.jvmargs=-Xmx3g' 'org.gradle.workers.max=3' >> ~/.gradle/gradle.properties
+      - name: Run the new tests with and without the fix
+        run: |
+          python -I - <<'PYTHON' | tee proof.json
+          import json
+          from studio.proof import prove, smallest
+          print('PROOF ' + json.dumps(smallest(prove('product'))))
+          PYTHON
