@@ -677,6 +677,26 @@ object OsSurfaceCapture {
         }
     }
 
+    /** How many saved text entries say exactly [text]. Runs share an emulator, so earlier ones can remain. */
+    fun countTextEntries(text: String): Int {
+        val notes = GlobalContext.get().get<JournalNotesRepository>()
+        return runBlocking { notes.allNotesObserved.first() }.count { it is JournalNote.Text && it.content == text }
+    }
+
+    /** Waits until at least [atLeast] saved text entries say exactly [text]. */
+    fun awaitTextEntries(
+        text: String,
+        atLeast: Int,
+        timeoutMs: Long = waitMs,
+    ) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        do {
+            if (countTextEntries(text) >= atLeast) return
+            Thread.sleep(250L)
+        } while (System.currentTimeMillis() < deadline)
+        error("No entry saying \"$text\" was saved")
+    }
+
     /** Waits for autosave to keep a draft whose text includes [text], and returns its id. */
     fun awaitDraftContaining(
         text: String,
