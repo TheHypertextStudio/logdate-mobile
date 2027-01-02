@@ -136,6 +136,10 @@ class SherpaOnnxTranscriptionService(
                     offlineRecognizerProvider.ensureInitialized()
                 } catch (e: Exception) {
                     Napier.w("Parakeet TDT pre-warm failed; rolling refinement will be unavailable", e)
+                } catch (e: OutOfMemoryError) {
+                    Napier.w("Parakeet TDT pre-warm ran out of memory; rolling refinement will be unavailable", e)
+                } catch (e: LinkageError) {
+                    Napier.w("Parakeet TDT pre-warm hit a linkage error; rolling refinement will be unavailable", e)
                 }
             }
 
@@ -215,6 +219,22 @@ class SherpaOnnxTranscriptionService(
                         releaseStream()
                     } catch (e: CancellationException) {
                         throw e
+                    } catch (e: OutOfMemoryError) {
+                        isListening = false
+                        audioCapture.stop()
+                        Napier.e("Live transcription ran out of memory after start", e)
+                        liveDecoder.cancelRefinementWorker()
+                        terminalizer.fail(TranscriptionFailure.NotAvailable)
+                        vadProvider.reset()
+                        releaseStream()
+                    } catch (e: LinkageError) {
+                        isListening = false
+                        audioCapture.stop()
+                        Napier.e("Live transcription hit a linkage error after start", e)
+                        liveDecoder.cancelRefinementWorker()
+                        terminalizer.fail(TranscriptionFailure.NotAvailable)
+                        vadProvider.reset()
+                        releaseStream()
                     } catch (e: Exception) {
                         if (!isListening && e is AudioCaptureException) return@launch
                         isListening = false

@@ -9,6 +9,7 @@ import app.logdate.client.media.audio.sherpa.internal.RollingClauseRefiner
 import app.logdate.client.media.audio.transcription.SpokenSegment
 import com.k2fsa.sherpa.onnx.OnlineRecognizerResult
 import com.k2fsa.sherpa.onnx.OnlineStream
+import io.github.aakira.napier.Napier
 
 internal class SherpaOnnxStreamHandle(
     val stream: OnlineStream,
@@ -65,18 +66,35 @@ internal class SherpaOnnxVadBackend(
 }
 
 internal class ParakeetRollingRefiner(
-    private val provider: SherpaOnnxOfflineRecognizerProvider,
+    private val ensureInitialized: suspend () -> Boolean,
+    private val transcribe: suspend (FloatArray) -> RefinedClauseResult?,
+    private val checkAvailable: () -> Boolean,
 ) : RollingClauseRefiner {
-    override val isAvailable: Boolean
-        get() = provider.isAvailable
+    constructor(provider: SherpaOnnxOfflineRecognizerProvider) : this(
+        ensureInitialized = provider::ensureInitialized,
+        transcribe = { samples ->
+            provider.transcribe(samples)?.let { result ->
+                RefinedClauseResult(
+                    text = result.text,
+                    tokens = result.tokens.toList(),
+                    timestamps = result.timestamps.toList(),
+                )
+            }
+        },
+        checkAvailable = { provider.isAvailable },
+    )
 
-    override suspend fun refine(samples: FloatArray): RefinedClauseResult? {
-        if (!provider.ensureInitialized()) return null
-        val result = provider.transcribe(samples) ?: return null
-        return RefinedClauseResult(
-            text = result.text,
-            tokens = result.tokens.toList(),
-            timestamps = result.timestamps.toList(),
-        )
-    }
+    override val isAvailable: Boolean
+        get() = checkAvailable()
+
+    override suspend fun refine(samples: FloatArray): RefinedClauseResult? =
+        try {
+            if (!ensureInitialized()) null else transcribe(samples)
+        } catch (e: OutOfMemoryError) {
+            Napier.w("Parakeet TDT clause refinement ran out of memory; keeping streaming draft", e)
+            null
+        } catch (e: LinkageError) {
+            Napier.w("Parakeet TDT clause refinement hit a linkage error; keeping streaming draft", e)
+            null
+        }
 }
