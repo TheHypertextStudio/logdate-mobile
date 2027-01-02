@@ -97,7 +97,7 @@ class RequestPrivacyTest {
                 app.logdate.server.sync
                     .SyncMetricsRegistry()
             application {
-                installRequestDiagnostics(metrics::recordDiagnostic)
+                installRequestDiagnostics(onEvent = metrics::recordDiagnostic)
                 routing { get("/private-route-marker") { call.respondText("Ready") } }
             }
             val id = Uuid.random().toString()

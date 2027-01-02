@@ -2,7 +2,7 @@
 
 **Authoritative reference for all environment variables used by the LogDate server.**
 
-> Last updated: 2026-10-23
+> Last updated: 2027-01-02
 
 ---
 
@@ -130,6 +130,27 @@
 - **Example**: `RELEASE_VERSION=logdate-server@0123456789abcdef0123456789abcdef01234567`
 - **Required**: Yes in production.
 - **Notes**: This is a deployment release identifier, not the API contract `version` field.
+
+### `STUDIO_VERSION`
+
+- **Description**: Version of the release this server runs, named in the crash reports it sends to the Studio's crash hub.
+- **Type**: 1 to 4 numbers separated by dots
+- **Default**: None
+- **Example**: `STUDIO_VERSION=1.4.0`
+- **Required**: No. With neither `STUDIO_VERSION` nor `STUDIO_BUILD` set to a valid value, the server sends no crash reports.
+- **Notes**:
+  - This is for the Studio's own deployments. Leave both variables unset on a server you host yourself, so its crashes stay with you.
+  - `RELEASE_VERSION` can't stand in for it, because the hub compares numbers to tell a newer release from an older one and a commit has no order.
+  - A report holds the version, the build, the exception's class name and the stack's function names, file names and line numbers. It never holds an exception's message, a request, an address or an account.
+  - Each instance sends the same crash at most once a minute, and at most 5 reports a minute.
+
+### `STUDIO_BUILD`
+
+- **Description**: Build number of the release this server runs, used the same way as `STUDIO_VERSION`.
+- **Type**: Integer of up to 12 digits
+- **Default**: None
+- **Example**: `STUDIO_BUILD=1921569`
+- **Required**: No. See `STUDIO_VERSION`.
 
 ### `HEALTH_INTERNAL_TOKEN`
 

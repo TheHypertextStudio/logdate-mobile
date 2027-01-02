@@ -41,6 +41,7 @@ private data class RequestAttempt(
 
 private val requestAttempt = AttributeKey<RequestAttempt>("SafeRequestAttempt")
 private val diagnosticObserver = AttributeKey<(SyncDiagnosticEvent) -> Unit>("SafeDiagnosticObserver")
+private val crashObserver = AttributeKey<(Throwable) -> Unit>("CrashObserver")
 
 private fun recordRequestDiagnostic(
     call: ApplicationCall,
@@ -84,6 +85,7 @@ private val requestDiagnostics =
                     ),
                 )
             }
+            if (isServerFault(cause)) call.application.attributes[crashObserver](cause)
             if (cause is CancellationException) throw cause
             if (!call.response.isCommitted) {
                 val status = if (cause is BadRequestException) HttpStatusCode.BadRequest else HttpStatusCode.InternalServerError
@@ -139,7 +141,12 @@ private val requestDiagnostics =
 
 private class SafeRequestFailure : RuntimeException("SERVER_REQUEST_FAILED")
 
-internal fun Application.installRequestDiagnostics(onEvent: (SyncDiagnosticEvent) -> Unit = {}) {
+/** [onCrash] runs before the failed request is answered, so it must return at once and never throw. */
+internal fun Application.installRequestDiagnostics(
+    onCrash: (Throwable) -> Unit = {},
+    onEvent: (SyncDiagnosticEvent) -> Unit = {},
+) {
+    attributes.put(crashObserver, onCrash)
     attributes.put(diagnosticObserver, onEvent)
     install(requestDiagnostics)
 }
