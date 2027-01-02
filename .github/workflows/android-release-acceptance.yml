@@ -72,6 +72,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       journeys: ${{ steps.read.outputs.journeys }}
+      sharded: ${{ steps.read.outputs.sharded }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -82,9 +83,11 @@ jobs:
           QUEUE_ONLY: ${{ inputs.queue_only || false }}
         run: |
           set -euo pipefail
-          journeys="$(jq -c --arg only "${ONLY:-}" --argjson queue "${QUEUE_ONLY:-false}" '[.journeys[] | select(.classes | length > 0) | select($only == "" or .id == $only) | select(($queue | not) or .queue == true) | {id, title, classes: (.classes | join(","))}]' tests/e2e/android-release-journeys.json)"
+          journeys="$(jq -c --arg only "${ONLY:-}" --argjson queue "${QUEUE_ONLY:-false}" '[.journeys[] | select(.classes | length > 0) | select($only == "" or .id == $only) | select(($queue | not) or .queue == true) | (.shards // 1) as $shards | range(0; $shards) as $shard | {id, title: (if $shards > 1 then "\(.title) (\($shard + 1)/\($shards))" else .title end), classes: (.classes | join(",")), shards: $shards, shard: $shard}]' tests/e2e/android-release-journeys.json)"
           [[ "$journeys" != "[]" ]] || { echo "No journey with classes matches '${ONLY}'." >&2; exit 1; }
           echo "journeys=$journeys" >> "$GITHUB_OUTPUT"
+          sharded="$(jq -c --arg only "${ONLY:-}" --argjson queue "${QUEUE_ONLY:-false}" '[.journeys[] | select(.classes | length > 0) | select($only == "" or .id == $only) | select(($queue | not) or .queue == true) | select((.shards // 1) > 1) | .id]' tests/e2e/android-release-journeys.json)"
+          echo "sharded=$sharded" >> "$GITHUB_OUTPUT"
 
   journey:
     name: ${{ matrix.journey.title }}
@@ -95,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       # The organization gets 20 hosted jobs at once for every product, so this takes only a few.
-      max-parallel: 3
+      max-parallel: 4
       matrix:
         journey: ${{ fromJSON(needs.plan.outputs.journeys) }}
     env:
@@ -165,25 +168,52 @@ jobs:
       - name: Run the journey on the managed device
         env:
           CLASSES: ${{ matrix.journey.classes }}
-        run: >-
-          ./gradlew ":app:android-main:${DEVICE}DebugAndroidTest"
-          "-Plogdate.androidTestClass=${CLASSES}"
-          -Pandroid.testInstrumentationRunnerArguments.clearPackageData=true
-          -Plogdate.androidTestCoverage=false
-          --max-workers=2 --continue --console=plain
+          SHARDS: ${{ matrix.journey.shards }}
+          SHARD: ${{ matrix.journey.shard }}
+        run: |
+          shard_args=()
+          if [ "$SHARDS" -gt 1 ]; then
+            shard_args+=(
+              "-Pandroid.testInstrumentationRunnerArguments.numShards=${SHARDS}"
+              "-Pandroid.testInstrumentationRunnerArguments.shardIndex=${SHARD}"
+            )
+          fi
+          run_tests() {
+            ./gradlew ":app:android-main:${DEVICE}DebugAndroidTest" \
+              "-Plogdate.androidTestClass=${CLASSES}" \
+              -Pandroid.testInstrumentationRunnerArguments.clearPackageData=true \
+              -Plogdate.androidTestCoverage=false \
+              "${shard_args[@]}" \
+              --max-workers=2 --continue --console=plain
+          }
+          if ! run_tests; then
+            xml_count="$(find app/android-main/build/outputs/androidTest-results/managedDevice -name 'TEST-*.xml' 2>/dev/null | wc -l | tr -d ' ')"
+            if [ "$xml_count" -eq 0 ]; then
+              echo "::warning::Managed emulator produced no test results (likely infrastructure loss); retrying once."
+              run_tests
+            else
+              exit 1
+            fi
+          fi
       - name: Collect journey results
         if: always()
         env:
           JOURNEY: ${{ matrix.journey.id }}
+          SHARDS: ${{ matrix.journey.shards }}
+          SHARD: ${{ matrix.journey.shard }}
         run: |
-          mkdir -p "$RUNNER_TEMP/results/$JOURNEY"
+          dest="$RUNNER_TEMP/results/$JOURNEY"
+          if [ "$SHARDS" -gt 1 ]; then
+            dest="$dest/shard-$SHARD"
+          fi
+          mkdir -p "$dest"
           find app/android-main/build/outputs/androidTest-results/managedDevice -name 'TEST-*.xml' \
-            -exec cp {} "$RUNNER_TEMP/results/$JOURNEY/" \; 2>/dev/null || true
+            -exec cp {} "$dest/" \; 2>/dev/null || true
       - name: Upload journey results
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: android-acceptance-results-${{ matrix.journey.id }}
+          name: android-acceptance-results-${{ matrix.journey.id }}${{ matrix.journey.shards > 1 && format('-shard-{0}', matrix.journey.shard) || '' }}
           path: ${{ runner.temp }}/results/
           if-no-files-found: warn
           retention-days: 90
@@ -191,7 +221,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: android-acceptance-logs-${{ matrix.journey.id }}
+          name: android-acceptance-logs-${{ matrix.journey.id }}${{ matrix.journey.shards > 1 && format('-shard-{0}', matrix.journey.shard) || '' }}
           path: |
             app/android-main/build/outputs/androidTest-results/managedDevice/**
             app/android-main/build/outputs/managed_device_android_test_additional_output/**
@@ -204,11 +234,45 @@ jobs:
         if: always()
         env:
           JOURNEY: ${{ matrix.journey.id }}
-        run: >-
-          python3 scripts/ci/android-acceptance-record.py
-          --manifest tests/e2e/android-release-journeys.json
-          --results "$RUNNER_TEMP/results"
-          --check-journey "$JOURNEY"
+          SHARDS: ${{ matrix.journey.shards }}
+        run: |
+          flag="--check-journey"
+          if [ "$SHARDS" -gt 1 ]; then
+            flag="--check-shard"
+          fi
+          python3 -B scripts/ci/android-acceptance-record.py \
+            --manifest tests/e2e/android-release-journeys.json \
+            --results "$RUNNER_TEMP/results" \
+            "$flag" "$JOURNEY"
+
+  sharded-coverage:
+    name: Verify sharded journey coverage
+    needs: [plan, journey]
+    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.sharded != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+      - name: Download sharded journey results
+        uses: actions/download-artifact@v8.0.1
+        with:
+          pattern: android-acceptance-results-*-shard-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/results
+      - name: Verify every class in each sharded journey passed a test
+        env:
+          SHARDED: ${{ needs.plan.outputs.sharded }}
+        run: |
+          set -euo pipefail
+          status=0
+          for id in $(jq -r '.[]' <<< "$SHARDED"); do
+            python3 -B scripts/ci/android-acceptance-record.py \
+              --manifest tests/e2e/android-release-journeys.json \
+              --results "$RUNNER_TEMP/results" \
+              --check-journey "$id" || status=1
+          done
+          exit "$status"
 
   play-artifact:
     name: Play-signed artifact
@@ -267,8 +331,8 @@ jobs:
   record:
     name: Acceptance record
     needs: [plan, journey, play-artifact]
-    # The queue runs a few journeys, and the record is about all of them.
-    if: ${{ always() && needs.plan.result == 'success' && !inputs.queue_only }}
+    # The queue runs a few journeys, and a single-journey dispatch is a spot check, not the full record.
+    if: ${{ always() && needs.plan.result == 'success' && !inputs.queue_only && inputs.journey == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

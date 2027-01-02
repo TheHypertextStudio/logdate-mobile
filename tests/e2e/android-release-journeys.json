@@ -17,6 +17,7 @@
     {
       "id": "every-screen",
       "queue": true,
+      "shards": 4,
       "title": "Every screen",
       "classes": [
         "app.logdate.client.e2e.RouteSmokeCoverageTest",

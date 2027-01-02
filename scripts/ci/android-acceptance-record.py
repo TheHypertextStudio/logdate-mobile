@@ -28,7 +28,9 @@ def tally(directory):
     """Count each class's passed, failed and skipped test cases under one journey's results."""
     classes = {}
     failures, skips = [], []
-    reports = sorted(Path(directory).rglob("TEST-*.xml")) if Path(directory).is_dir() else []
+    reports = (
+        sorted(Path(directory).rglob("TEST-*.xml")) if Path(directory).is_dir() else []
+    )
     for report in reports:
         for case in ET.parse(report).getroot().iter("testcase"):
             owner = case.get("classname", "")
@@ -48,7 +50,9 @@ def tally(directory):
 def reasons(directory):
     """The opening lines of each failure under one journey's results, by test name."""
     found = {}
-    reports = sorted(Path(directory).rglob("TEST-*.xml")) if Path(directory).is_dir() else []
+    reports = (
+        sorted(Path(directory).rglob("TEST-*.xml")) if Path(directory).is_dir() else []
+    )
     for report in reports:
         for case in ET.parse(report).getroot().iter("testcase"):
             failure = case.find("failure")
@@ -57,8 +61,14 @@ def reasons(directory):
             if failure is None:
                 continue
             text = (failure.text or failure.get("message") or "").strip()
-            lines = [line.strip()[:REASON_WIDTH] for line in text.splitlines() if line.strip()]
-            found[f"{case.get('classname', '')}#{case.get('name', '')}"] = lines[:REASON_LINES]
+            lines = [
+                line.strip()[:REASON_WIDTH]
+                for line in text.splitlines()
+                if line.strip()
+            ]
+            found[f"{case.get('classname', '')}#{case.get('name', '')}"] = lines[
+                :REASON_LINES
+            ]
     return found
 
 
@@ -98,7 +108,9 @@ def record(manifest, results, commit, device, run_url, version_code):
         failing.extend(failures)
         skipped.extend(skips)
         idle.extend(
-            name for name in journey["classes"] if classes and classes.get(name, {}).get("passed", 0) == 0
+            name
+            for name in journey["classes"]
+            if classes and classes.get(name, {}).get("passed", 0) == 0
         )
         lines.append(
             f"| {journey['title']} | {verdicts[journey['id']]} | {total(classes, 'passed')} | "
@@ -107,7 +119,9 @@ def record(manifest, results, commit, device, run_url, version_code):
     if failing:
         lines += ["", "## Failed tests", ""] + [f"- `{name}`" for name in failing]
     if idle:
-        lines += ["", "## Classes that passed no test", ""] + [f"- `{name}`" for name in dict.fromkeys(idle)]
+        lines += ["", "## Classes that passed no test", ""] + [
+            f"- `{name}`" for name in dict.fromkeys(idle)
+        ]
     if skipped:
         lines += ["", "## Skipped tests", ""] + [f"- `{name}`" for name in skipped]
     lines += [
@@ -124,13 +138,17 @@ def check_journey(manifest, results, journey_id):
     Gradle reports success when the instrumentation process crashes partway or when no test ran,
     so the journey job checks its own results the same way the record does.
     """
-    journey = next((item for item in manifest["journeys"] if item["id"] == journey_id), None)
+    journey = next(
+        (item for item in manifest["journeys"] if item["id"] == journey_id), None
+    )
     if journey is None:
         print(f"No journey '{journey_id}' in the manifest.", file=sys.stderr)
         return 1
     classes, failures, _ = tally(Path(results) / journey_id)
     result = verdict(journey["classes"], classes)
-    print(f"{journey['title']}: {result} ({total(classes, 'passed')} passed, {total(classes, 'failed')} failed)")
+    print(
+        f"{journey['title']}: {result} ({total(classes, 'passed')} passed, {total(classes, 'failed')} failed)"
+    )
     why = reasons(Path(results) / journey_id)
     for name in failures:
         print(f"  failed: {name}")
@@ -142,11 +160,43 @@ def check_journey(manifest, results, journey_id):
     return 0 if result in (OBSERVED, ELSEWHERE) else 1
 
 
+def check_shard(manifest, results, journey_id):
+    """Fail one shard only on failures, crashes or zero tests.
+
+    Sharding distributes test classes across runners, so a single shard may not run every class
+    named in the manifest. The combined check verifies full class coverage after all shards finish.
+    """
+    journey = next(
+        (item for item in manifest["journeys"] if item["id"] == journey_id), None
+    )
+    if journey is None:
+        print(f"No journey '{journey_id}' in the manifest.", file=sys.stderr)
+        return 1
+    classes, failures, _ = tally(Path(results) / journey_id)
+    passed = total(classes, "passed")
+    failed = total(classes, "failed")
+    print(f"{journey['title']} shard: {passed} passed, {failed} failed")
+    why = reasons(Path(results) / journey_id)
+    for name in failures:
+        print(f"  failed: {name}")
+        for line in why.get(name, []):
+            print(f"    {line}")
+    if failed > 0 or (passed == 0 and total(classes, "skipped") == 0):
+        return 1
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--results", required=True)
-    parser.add_argument("--check-journey", help="check one journey's results and write no record")
+    parser.add_argument(
+        "--check-journey", help="check one journey's results and write no record"
+    )
+    parser.add_argument(
+        "--check-shard",
+        help="check one shard's results for failures, crashes or zero tests",
+    )
     parser.add_argument("--commit")
     parser.add_argument("--device")
     parser.add_argument("--run-url")
@@ -154,17 +204,35 @@ def main(argv=None):
     parser.add_argument("--output")
     args = parser.parse_args(argv)
     manifest = json.loads(Path(args.manifest).read_text())
+    if args.check_shard:
+        return check_shard(manifest, args.results, args.check_shard)
     if args.check_journey:
         return check_journey(manifest, args.results, args.check_journey)
-    missing = [flag for flag in ("commit", "device", "run_url", "output") if not getattr(args, flag)]
+    missing = [
+        flag
+        for flag in ("commit", "device", "run_url", "output")
+        if not getattr(args, flag)
+    ]
     if missing:
-        parser.error("the record needs " + ", ".join("--" + flag.replace("_", "-") for flag in missing))
+        parser.error(
+            "the record needs "
+            + ", ".join("--" + flag.replace("_", "-") for flag in missing)
+        )
     text, verdicts = record(
-        manifest, args.results, args.commit, args.device, args.run_url, args.version_code
+        manifest,
+        args.results,
+        args.commit,
+        args.device,
+        args.run_url,
+        args.version_code,
     )
     Path(args.output).write_text(text)
-    Path(args.output).with_suffix(".json").write_text(json.dumps(verdicts, indent=2) + "\n")
-    return 0 if all(value in (OBSERVED, ELSEWHERE) for value in verdicts.values()) else 1
+    Path(args.output).with_suffix(".json").write_text(
+        json.dumps(verdicts, indent=2) + "\n"
+    )
+    return (
+        0 if all(value in (OBSERVED, ELSEWHERE) for value in verdicts.values()) else 1
+    )
 
 
 if __name__ == "__main__":
