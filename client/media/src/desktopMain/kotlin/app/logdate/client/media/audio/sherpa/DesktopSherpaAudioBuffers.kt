@@ -42,7 +42,7 @@ internal suspend fun transcribeDesktopAudioFile(
                 val utterance =
                     TimedTranscriptBuilder.buildUtterance(
                         text = result.text,
-                        utteranceStartMs = desktopSamplesToMs(segment.start.toLong()),
+                        utteranceStartMs = desktopSamplesToMs(segment.start),
                         utteranceConsumedMs = desktopSamplesToMs(segment.samples.size.toLong()),
                         tokens = result.tokens.toList(),
                         timestampsSeconds = result.timestamps.toList(),

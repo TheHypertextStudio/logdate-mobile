@@ -97,14 +97,21 @@ internal class DesktopSherpaModelManager(
     fun checkAudioTaggingModelReady(): Boolean {
         ensureMigrated()
         val spec = taggingModelSpec()
+        if (slotStore.quarantineIfPreviousLoadCrashed(spec.slot, spec.id)) return false
         return checkedModelPackageReady(modelDirectoryFor(spec).path, spec.requiredFiles)
     }
+
+    suspend fun <T> guardRefinementModelLoad(
+        spec: SpeechModelSpec,
+        load: suspend () -> T,
+    ): T? = slotStore.guardNativeModelLoad(spec.slot, spec.id, load)
 
     fun isAudioTaggingModelReady(): Boolean = modelReady { checkAudioTaggingModelReady() }
 
     private fun checkRefinementFilesReady(): Boolean {
         ensureMigrated()
         val spec = refinementModelSpec()
+        if (slotStore.quarantineIfPreviousLoadCrashed(spec.slot, spec.id)) return false
         return checkedModelPackageReady(modelDirectoryFor(spec).path, spec.requiredFiles)
     }
 

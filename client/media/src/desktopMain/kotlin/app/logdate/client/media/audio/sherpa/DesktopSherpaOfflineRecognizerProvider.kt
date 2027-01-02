@@ -46,7 +46,10 @@ internal class DesktopSherpaOfflineRecognizerProvider(
             Napier.d("Desktop offline model '${spec.id}' path: $modelPath")
 
             val config = buildRecognizerConfig(spec, File(modelPath))
-            val created = withContext(Dispatchers.IO) { OfflineRecognizer(config) }
+            val created =
+                modelManager.guardRefinementModelLoad(spec) {
+                    withContext(Dispatchers.IO) { OfflineRecognizer(config) }
+                } ?: return@withLock false
             val published =
                 lifecycleLock.withLock {
                     if (lifecycleGeneration != generation) {
@@ -72,22 +75,23 @@ internal class DesktopSherpaOfflineRecognizerProvider(
         spec: SpeechModelSpec,
         modelDir: File,
     ): OfflineRecognizerConfig {
+        val provider = resolveOfflineExecutionProvider(modelDir)
         val modelConfig =
             when (val architecture = spec.architecture) {
                 SpeechModelArchitecture.NemoTransducer -> {
-                    buildNemoTransducerConfig(spec, modelDir)
+                    buildNemoTransducerConfig(spec, modelDir, provider)
                 }
 
                 SpeechModelArchitecture.Whisper -> {
-                    buildWhisperConfig(spec, modelDir)
+                    buildWhisperConfig(spec, modelDir, provider)
                 }
 
                 SpeechModelArchitecture.SenseVoice -> {
-                    buildSenseVoiceConfig(spec, modelDir)
+                    buildSenseVoiceConfig(spec, modelDir, provider)
                 }
 
                 SpeechModelArchitecture.Moonshine -> {
-                    buildMoonshineConfig(spec, modelDir)
+                    buildMoonshineConfig(spec, modelDir, provider)
                 }
 
                 else -> {
@@ -102,7 +106,7 @@ internal class DesktopSherpaOfflineRecognizerProvider(
                 FeatureConfig
                     .builder()
                     .setSampleRate(SAMPLE_RATE)
-                    .setFeatureDim(80)
+                    .setFeatureDim(spec.featureDim)
                     .build(),
             ).setOfflineModelConfig(modelConfig)
             .setDecodingMethod("greedy_search")
@@ -112,6 +116,7 @@ internal class DesktopSherpaOfflineRecognizerProvider(
     private fun buildNemoTransducerConfig(
         spec: SpeechModelSpec,
         modelDir: File,
+        provider: String,
     ): OfflineModelConfig =
         OfflineModelConfig
             .builder()
@@ -125,12 +130,14 @@ internal class DesktopSherpaOfflineRecognizerProvider(
             ).setTokens(resolveTokensFile(modelDir, spec.requiredFiles))
             .setModelType("nemo_transducer")
             .setNumThreads(4)
-            .setProvider("cpu")
+            .setProvider(provider)
+            .setDebug(false)
             .build()
 
     private fun buildWhisperConfig(
         spec: SpeechModelSpec,
         modelDir: File,
+        provider: String,
     ): OfflineModelConfig =
         OfflineModelConfig
             .builder()
@@ -142,12 +149,14 @@ internal class DesktopSherpaOfflineRecognizerProvider(
                     .build(),
             ).setTokens(resolveTokensFile(modelDir, spec.requiredFiles))
             .setNumThreads(4)
-            .setProvider("cpu")
+            .setProvider(provider)
+            .setDebug(false)
             .build()
 
     private fun buildSenseVoiceConfig(
         spec: SpeechModelSpec,
         modelDir: File,
+        provider: String,
     ): OfflineModelConfig =
         OfflineModelConfig
             .builder()
@@ -159,12 +168,14 @@ internal class DesktopSherpaOfflineRecognizerProvider(
                     .build(),
             ).setTokens(resolveTokensFile(modelDir, spec.requiredFiles))
             .setNumThreads(4)
-            .setProvider("cpu")
+            .setProvider(provider)
+            .setDebug(false)
             .build()
 
     private fun buildMoonshineConfig(
         spec: SpeechModelSpec,
         modelDir: File,
+        provider: String,
     ): OfflineModelConfig =
         OfflineModelConfig
             .builder()
@@ -178,7 +189,8 @@ internal class DesktopSherpaOfflineRecognizerProvider(
                     .build(),
             ).setTokens(resolveTokensFile(modelDir, spec.requiredFiles))
             .setNumThreads(4)
-            .setProvider("cpu")
+            .setProvider(provider)
+            .setDebug(false)
             .build()
 
     suspend fun transcribe(samples: FloatArray): OfflineRecognizerResult? {
@@ -214,6 +226,15 @@ internal class DesktopSherpaOfflineRecognizerProvider(
     companion object {
         const val SAMPLE_RATE = 16_000
     }
+}
+
+internal fun resolveOfflineExecutionProvider(modelDir: File): String {
+    val ortConfig = modelDir.resolve("ort.config")
+    if (!ortConfig.isFile && modelDir.listFiles()?.any { it.isFile && it.name.endsWith(".weights") } == true) {
+        runCatching { ortConfig.writeText("SessionConfig.session.disable_prepacking=1\n") }
+            .onFailure { Napier.w("Could not write ort.config for ${modelDir.absolutePath}", it) }
+    }
+    return if (ortConfig.isFile) "cpu:${ortConfig.absolutePath}" else "cpu"
 }
 
 internal fun resolveModelFile(

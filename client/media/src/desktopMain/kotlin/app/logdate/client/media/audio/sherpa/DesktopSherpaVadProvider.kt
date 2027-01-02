@@ -56,6 +56,7 @@ internal class DesktopSherpaVadProvider(
                     ).setSampleRate(SAMPLE_RATE)
                     .setNumThreads(1)
                     .setProvider("cpu")
+                    .setDebug(false)
                     .build()
 
             val created =

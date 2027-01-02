@@ -66,6 +66,7 @@ abstract class GenerateSpeechModelCatalogTask : DefaultTask() {
             appendLine("    url = ${kotlinString(entry.url)},")
             appendLine("    sha256 = ${entry.sha256?.let(::kotlinString) ?: "null"},")
             appendLine("    minRamBytes = ${entry.minRamBytes}L,")
+            appendLine("    featureDim = ${entry.featureDim},")
             appendLine("    requiredFiles = ${kotlinStringList(entry.requiredFiles)},")
             appendLine("    excludePatterns = ${kotlinStringList(entry.excludePatterns)},")
             appendLine("    languages = ${kotlinStringList(entry.languages)},")

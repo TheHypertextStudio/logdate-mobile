@@ -17,14 +17,21 @@ class SpeechModelManifestTest {
         val lowRam = manifest.selectForSlot("refinement", deviceRamBytes = 4L * 1024 * 1024 * 1024)
         assertEquals("sherpa-onnx-parakeet-tdt-110m-en-int8", lowRam?.id)
         assertEquals(SpeechModelArchitecture.NemoTransducer, lowRam?.architecture)
+        assertEquals(80, lowRam?.featureDim)
 
         val highRam = manifest.selectForSlot("refinement", deviceRamBytes = 8L * 1024 * 1024 * 1024)
         assertEquals("sherpa-onnx-parakeet-tdt-0.6b-v3-int8", highRam?.id)
         assertEquals(25, highRam?.languages?.size)
+        assertEquals(128, highRam?.featureDim)
+        assertEquals(
+            listOf("encoder.int8.onnx", "encoder.int8.weights", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"),
+            highRam?.requiredFiles,
+        )
 
         val kroko = assertNotNull(manifest.findById("sherpa-onnx-stt-kroko"))
         assertEquals("c8676e5ff9ac2a85296e53ee0fd4d5fb1db6770e7a7647166eeafe349ade6834", kroko.sha256)
         assertEquals(SpeechModelArchitecture.OnlineTransducer, kroko.architecture)
+        assertEquals(80, kroko.featureDim)
 
         val ced = assertNotNull(manifest.findById("sherpa-onnx-ced-small"))
         assertNull(ced.sha256)

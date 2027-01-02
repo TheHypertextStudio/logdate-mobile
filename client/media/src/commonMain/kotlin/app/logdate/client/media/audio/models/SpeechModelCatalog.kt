@@ -55,6 +55,7 @@ data class SpeechModelSpec(
     val url: String,
     val sha256: String?,
     val minRamBytes: Long = 0L,
+    val featureDim: Int = 80,
     val requiredFiles: List<String>,
     val excludePatterns: List<String> = emptyList(),
     val languages: List<String> = emptyList(),
@@ -147,6 +148,7 @@ private fun parseManifestSpec(obj: JsonObject): SpeechModelSpec =
         url = obj.requireString("url"),
         sha256 = obj.optionalString("sha256"),
         minRamBytes = obj.requireLong("minRamBytes"),
+        featureDim = parseFeatureDim(obj),
         requiredFiles = obj.requireStringList("requiredFiles"),
         excludePatterns = obj.requireStringList("excludePatterns"),
         languages = obj.requireStringList("languages"),
@@ -212,6 +214,19 @@ private fun JsonObject.optionalString(key: String): String? =
 private fun JsonObject.requireBoolean(key: String): Boolean = getValue(key).jsonPrimitive.boolean
 
 private fun JsonObject.requireInt(key: String): Int = getValue(key).jsonPrimitive.int
+
+private fun JsonObject.optionalInt(key: String): Int? =
+    when (val value = this[key]) {
+        null, JsonNull -> null
+        is JsonPrimitive -> value.int
+        else -> throw IllegalArgumentException("Expected integer or null for field '$key' in speech model manifest")
+    }
+
+private fun parseFeatureDim(obj: JsonObject): Int {
+    val featureDim = obj.optionalInt("featureDim") ?: 80
+    require(featureDim > 0) { "Speech model '${obj.requireString("id")}' must declare a positive featureDim" }
+    return featureDim
+}
 
 private fun JsonObject.requireLong(key: String): Long = getValue(key).jsonPrimitive.long
 

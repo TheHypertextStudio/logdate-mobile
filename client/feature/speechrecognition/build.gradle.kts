@@ -25,7 +25,7 @@ android {
 dependencies {
     implementation(project(":app:android-main"))
     implementation(projects.client.media)
-    implementation(files("${rootProject.projectDir}/libs/sherpa-onnx-1.12.28.aar"))
+    implementation(files("${rootProject.projectDir}/libs/sherpa-onnx-2.0.4.aar"))
     implementation(libs.napier)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.play.services)

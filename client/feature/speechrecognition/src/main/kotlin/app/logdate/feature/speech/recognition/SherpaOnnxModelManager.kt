@@ -125,8 +125,14 @@ class SherpaOnnxModelManager(
     fun checkRefinementModelReady(): Boolean {
         ensureMigrated()
         val spec = refinementModelSpec()
+        if (slotStore.quarantineIfPreviousLoadCrashed(spec.slot, spec.id)) return false
         return checkedModelPackageReady(modelDirectoryFor(spec).path, spec.requiredFiles)
     }
+
+    internal suspend fun <T> guardRefinementModelLoad(
+        spec: SpeechModelSpec,
+        load: suspend () -> T,
+    ): T? = slotStore.guardNativeModelLoad(spec.slot, spec.id, load)
 
     fun isRefinementModelReady(): Boolean = modelReady { checkRefinementModelReady() }
 
@@ -144,6 +150,7 @@ class SherpaOnnxModelManager(
     fun checkAudioTaggingModelReady(): Boolean {
         ensureMigrated()
         val spec = taggingModelSpec()
+        if (slotStore.quarantineIfPreviousLoadCrashed(spec.slot, spec.id)) return false
         return checkedModelPackageReady(modelDirectoryFor(spec).path, spec.requiredFiles)
     }
 

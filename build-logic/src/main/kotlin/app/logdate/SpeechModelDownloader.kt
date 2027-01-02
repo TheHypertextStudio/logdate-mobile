@@ -104,7 +104,14 @@ internal class SpeechModelDownloader(
             TarArchiveInputStream(BZip2CompressorInputStream(tarBz2File.inputStream().buffered())).use { tarIn ->
                 var entry = tarIn.nextEntry
                 while (entry != null) {
-                    val entryName = entry.name
+                    var entryName = entry.name
+                    while (entryName.startsWith("./")) {
+                        entryName = entryName.removePrefix("./")
+                    }
+                    if (entryName.isEmpty()) {
+                        entry = tarIn.nextEntry
+                        continue
+                    }
                     if (topLevelPrefix == null) {
                         val slashIndex = entryName.indexOf('/')
                         if (slashIndex > 0) topLevelPrefix = entryName.substring(0, slashIndex + 1)

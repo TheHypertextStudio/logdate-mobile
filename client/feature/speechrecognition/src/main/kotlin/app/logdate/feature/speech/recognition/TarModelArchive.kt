@@ -28,7 +28,11 @@ internal fun extractModelArchive(
     TarArchiveInputStream(compressed).use { tar ->
         while (true) {
             val entry = nextModelEntry(tar) ?: break
-            val name = entry.name
+            var name = entry.name
+            while (name.startsWith("./")) {
+                name = name.removePrefix("./")
+            }
+            if (name.isEmpty()) continue
             if (topLevelPrefix == null) {
                 val slash = name.indexOf('/')
                 if (slash > 0) topLevelPrefix = name.substring(0, slash + 1)

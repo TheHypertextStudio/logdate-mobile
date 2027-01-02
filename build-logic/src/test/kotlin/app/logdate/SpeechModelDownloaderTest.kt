@@ -53,6 +53,18 @@ class SpeechModelDownloaderTest {
     }
 
     @Test
+    fun `an archive with dot-slash entries strips the real top folder`() {
+        val archive = tarBz2("dot-model.tar.bz2", "./" to null, "./pkg/" to null, "./pkg/encoder.int8.onnx" to "int8")
+        val asset = output.resolve("dot-stt.zip")
+
+        downloader.fetch(SpeechModel(archive.toURI().toString(), asset.name, sha256(archive)), asset)
+
+        ZipFile(asset).use { zip ->
+            assertEquals(listOf("encoder.int8.onnx"), zip.entries().toList().map { it.name })
+        }
+    }
+
+    @Test
     fun `a checksum mismatch fails and leaves no asset behind`() {
         val model = sources.resolve("vad.onnx").apply { writeText("truncated") }
         val asset = output.resolve("vad.zip")

@@ -78,6 +78,7 @@ internal class DesktopSherpaAudioTaggingService(
                             .setCED("$modelPath/$modelFile")
                             .setNumThreads(1)
                             .setProvider("cpu")
+                            .setDebug(false)
                             .build(),
                     ).setLabels("$modelPath/$labelsFile")
                     .setTopK(TOP_K)
