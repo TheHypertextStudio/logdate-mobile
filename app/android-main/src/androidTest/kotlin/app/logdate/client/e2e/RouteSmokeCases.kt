@@ -2,6 +2,7 @@ package app.logdate.client.e2e
 
 import androidx.navigation3.runtime.NavKey
 import app.logdate.client.domain.storage.StoredKind
+import app.logdate.client.ui.navigation.LocationTimelineDayRoute
 import app.logdate.client.ui.navigation.LocationTimelineRoute
 import app.logdate.client.ui.navigation.SearchRoute
 import app.logdate.feature.core.account.navigation.BlueskySignInRoute
@@ -171,6 +172,7 @@ internal object RouteSmokeCases {
             LocationAdvancedRoute,
             LocationIntervalRoute,
             LocationSettingsRoute,
+            LocationTimelineDayRoute(dateIso = "2026-12-01"),
             LocationTimelineRoute,
             LocationTrackingOptionsRoute,
             MediaDetailRoute(id = MISSING_ID),

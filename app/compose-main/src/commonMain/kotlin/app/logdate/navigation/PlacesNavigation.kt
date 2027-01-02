@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
+import app.logdate.client.ui.navigation.LocationTimelineDayRoute
 import app.logdate.client.ui.navigation.LocationTimelineRoute
 import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.location.timeline.ui.LocationTimelineScreen
@@ -18,13 +19,16 @@ import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.navigation.ViewModelsPerVisit
 import app.logdate.ui.navigation.taggedEntry
 import app.logdate.ui.workspace.WorkspaceRouteFrame
+import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
+
+private fun isPlacesRoute(key: NavKey): Boolean = key == LocationTimelineRoute || key is LocationTimelineDayRoute
 
 internal fun placesNavigationTarget(
     target: NavKey,
     enabled: Boolean?,
 ): NavKey? =
-    if (target != LocationTimelineRoute) {
+    if (!isPlacesRoute(target)) {
         target
     } else {
         when (enabled) {
@@ -38,9 +42,9 @@ internal fun placesBackStack(
     stack: List<NavKey>,
     enabled: Boolean,
 ): List<NavKey> {
-    if (enabled || LocationTimelineRoute !in stack) return stack
-    val remaining = stack.filterNot { it == LocationTimelineRoute }
-    return if (stack.firstOrNull() == LocationTimelineRoute && remaining.firstOrNull() != HomeRoute) {
+    if (enabled || stack.none(::isPlacesRoute)) return stack
+    val remaining = stack.filterNot(::isPlacesRoute)
+    return if (stack.firstOrNull()?.let(::isPlacesRoute) == true && remaining.firstOrNull() != HomeRoute) {
         listOf(HomeRoute) + remaining
     } else {
         remaining.ifEmpty { listOf(HomeRoute) }
@@ -61,7 +65,7 @@ internal fun rememberPlacesBetaNavigation(
         if (!onboarded || locked) return@LaunchedEffect
         val normalized = placesBackStack(stack.toList(), available)
         if (normalized != stack) {
-            stack.removeAll { it == LocationTimelineRoute }
+            stack.removeAll(::isPlacesRoute)
             if (normalized.firstOrNull() == HomeRoute && stack.firstOrNull() != HomeRoute) stack.add(0, HomeRoute)
         }
     }
@@ -71,7 +75,14 @@ internal fun rememberPlacesBetaNavigation(
 internal fun placesLocationAction(
     enabled: Boolean?,
     stack: MutableList<NavKey>,
-): (() -> Unit)? = if (enabled == true) ({ stack.add(LocationTimelineRoute) }) else null
+    date: LocalDate? = null,
+): (() -> Unit)? =
+    if (enabled == true) {
+        val target: NavKey = date?.let { LocationTimelineDayRoute(it.toString()) } ?: LocationTimelineRoute
+        ({ stack.add(target) })
+    } else {
+        null
+    }
 
 internal fun addPlacesSafeTarget(
     stack: MutableList<NavKey>,
@@ -90,8 +101,8 @@ internal suspend fun openPlacesDeepLink(
 
 /**
  * Places opened as a page of its own, from a link, a notification or a day. Each opening starts
- * fresh, on today, rather than reopening the visit detail or day that was open last time. The Home
- * destination keeps its own history state across tab switches.
+ * fresh, on the requested day or today, rather than reopening the visit detail or day that was open
+ * last time. The Home destination keeps its own history state across tab switches.
  */
 internal fun EntryProviderScope<NavKey>.locationTimelineEntry(
     placesEnabled: Boolean?,
@@ -102,6 +113,18 @@ internal fun EntryProviderScope<NavKey>.locationTimelineEntry(
         WorkspaceRouteFrame(composePanels = false) {
             Presence(visible = placesEnabled == true, axis = PresenceAxis.None) {
                 LocationTimelineScreen(onAddMemory = onAddMemory, onOpenNote = onOpenNote)
+            }
+        }
+    }
+    taggedEntry<LocationTimelineDayRoute>(metadata = ViewModelsPerVisit) { route ->
+        val day = runCatching { LocalDate.parse(route.dateIso) }.getOrNull()
+        WorkspaceRouteFrame(composePanels = false) {
+            Presence(visible = placesEnabled == true, axis = PresenceAxis.None) {
+                LocationTimelineScreen(
+                    onAddMemory = onAddMemory,
+                    onOpenNote = onOpenNote,
+                    initialDate = day,
+                )
             }
         }
     }

@@ -584,7 +584,7 @@ fun LogDateNavDisplay(
                                                     date = date,
                                                     scrollToEntryId = highlight?.uid?.toString(),
                                                     onClose = {},
-                                                    onOpenLocations = { backStack.add(LocationTimelineRoute) },
+                                                    onOpenLocations = placesLocationAction(placesEnabled, backStack, date),
                                                     onOpenEvent = { backStack.add(EventDetailRoute(it)) },
                                                     onOpenNote = { backStack.add(NoteDetailRoute(it)) },
                                                 )
@@ -605,7 +605,8 @@ fun LogDateNavDisplay(
                                             date = LocalDate.parse(route.dateIso),
                                             scrollToEntryId = route.entryId,
                                             onClose = { backStack.goBack() },
-                                            onOpenLocations = placesLocationAction(placesEnabled, backStack),
+                                            onOpenLocations =
+                                                placesLocationAction(placesEnabled, backStack, LocalDate.parse(route.dateIso)),
                                             onOpenEvent = { backStack.add(EventDetailRoute(it)) },
                                             onOpenNote = { backStack.navigateToNoteDetail(it) },
                                             canvases = canvases,

@@ -145,6 +145,11 @@ class HumanLocationHistoryViewModel(
 
     fun changeDay(offset: Int) = setDate(date.plus(DatePeriod(days = offset)))
 
+    fun applyInitialDate(value: LocalDate) {
+        if (savedState.contains("historyDate")) return
+        setDate(value)
+    }
+
     fun setDate(
         value: LocalDate,
         tab: HistoryTab = HistoryTab.Day,
