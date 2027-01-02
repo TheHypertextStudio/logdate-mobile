@@ -1,4 +1,4 @@
-"""Guard the native crash bridge against reintroducing persistent account identity."""
+"""Guard the iOS app against reintroducing a crash reporter or its stored account identity."""
 from pathlib import Path
 import unittest
 
@@ -12,8 +12,7 @@ class CrashIdentityBoundaryTest(unittest.TestCase):
         self.assertNotIn('PasskeyAccountRepository', kotlin)
         self.assertNotIn('setObject(', kotlin)
         self.assertIn('removeObjectForKey(CRASHLYTICS_USER_ID_KEY)', kotlin)
-        self.assertNotIn('setUserID(id)', swift)
-        self.assertIn('setUserID("")', swift)
+        self.assertNotIn('Crashlytics', swift)
         self.assertIn('removeObject(forKey: crashReportingUserIdKey)', swift)
 
 

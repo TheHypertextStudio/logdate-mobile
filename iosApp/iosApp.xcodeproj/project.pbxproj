@@ -14,7 +14,6 @@
 		7555FF83242A565900829871 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7555FF82242A565900829871 /* ContentView.swift */; };
 		A1B2C3D4E5F6A7B8C9D0E1F3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8C9D0E1F2 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D4E5F6A7B8C9D0E2B1 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8C9D0E2B2 /* AppDelegate.swift */; };
-		FB1A5C0AD1A0A00000000001 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = FB1A5C0AD1A0A00000000003 /* FirebaseCrashlytics */; };
 		FB1A5C0AD1A0A00000000002 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = FB1A5C0AD1A0A00000000004 /* FirebaseAnalytics */; };
 /* End PBXBuildFile section */
 
@@ -37,7 +36,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FB1A5C0AD1A0A00000000001 /* FirebaseCrashlytics in Frameworks */,
 				FB1A5C0AD1A0A00000000002 /* FirebaseAnalytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -114,7 +112,6 @@
 				B92378962B6B1156000C7307 /* Frameworks */,
 				7555FF79242A565900829871 /* Resources */,
 				A1B2C3D4E5F6A7B8C9D0E2C1 /* Copy Firebase config (Release only) */,
-				A1B2C3D4E5F6A7B8C9D0E2C2 /* Upload Crashlytics symbols (Release only) */,
 			);
 			buildRules = (
 			);
@@ -122,7 +119,6 @@
 			);
 			name = iosApp;
 			packageProductDependencies = (
-				FB1A5C0AD1A0A00000000003 /* FirebaseCrashlytics */,
 				FB1A5C0AD1A0A00000000004 /* FirebaseAnalytics */,
 			);
 			productName = iosApp;
@@ -196,25 +192,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"$CONFIGURATION\" = \"Release\" ]; then\n  echo \"Copying production GoogleService-Info.plist into app bundle\"\n  cp \"$SRCROOT/iosApp/Firebase/GoogleService-Info-Release.plist\" \"$BUILT_PRODUCTS_DIR/$PRODUCT_NAME.app/GoogleService-Info.plist\"\nelse\n  echo \"Skipping Firebase plist copy for $CONFIGURATION configuration\"\n  rm -f \"$BUILT_PRODUCTS_DIR/$PRODUCT_NAME.app/GoogleService-Info.plist\"\nfi\n";
-		};
-		A1B2C3D4E5F6A7B8C9D0E2C2 /* Upload Crashlytics symbols (Release only) */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)",
-				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Resources/DWARF/$(TARGET_NAME)",
-				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Info.plist",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
-				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
-			);
-			name = "Upload Crashlytics symbols (Release only)";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "if [ \"$CONFIGURATION\" = \"Release\" ]; then\n  \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nelse\n  echo \"Skipping Crashlytics symbol upload for $CONFIGURATION configuration\"\nfi\n";
 		};
 		F36B1CEB2AD83DDC00CB74D5 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -481,11 +458,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		FB1A5C0AD1A0A00000000003 /* FirebaseCrashlytics */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = FB1A5C0AD1A0A00000000005 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseCrashlytics;
-		};
 		FB1A5C0AD1A0A00000000004 /* FirebaseAnalytics */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = FB1A5C0AD1A0A00000000005 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

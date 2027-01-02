@@ -32,7 +32,6 @@ class AdvertisingIdPolicyTest(unittest.TestCase):
             else """
           <service android:name="com.google.firebase.components.ComponentDiscoveryService">
             <meta-data android:name="com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
-            <meta-data android:name="com.google.firebase.components:com.google.firebase.crashlytics.CrashlyticsRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
           </service>"""
         )
         path.write_text(f'''<manifest xmlns:android="{ANDROID}">
@@ -52,7 +51,7 @@ class AdvertisingIdPolicyTest(unittest.TestCase):
             )
         return path
 
-    def test_accepts_opt_out_with_analytics_and_crashlytics_retained(self):
+    def test_accepts_opt_out_with_analytics_retained(self):
         POLICY.verify_manifest(self.manifest(), require_firebase=True)
 
     def test_rejects_inherited_advertising_id_permissions(self):

@@ -38,7 +38,7 @@ Setup is safe to repeat. Its Firebase step downloads LogDate's Firebase configur
 access to the maintainers' Google Cloud project. Without that access, the step reports that it is
 waiting on you, and you can carry on: the Android build writes a placeholder
 `app/android-main/google-services.json` by itself, so debug builds compile and run with no
-Firebase access. Crash reporting does nothing with the placeholder. The deployment environments
+Firebase access. Firebase Analytics does nothing with the placeholder. The deployment environments
 (`./run setup staging` and `./run setup production`) are for maintainers.
 
 ```sh

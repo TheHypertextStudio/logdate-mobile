@@ -147,7 +147,6 @@ kover = '0.9.11'
 screenshot = '0.0.1-alpha16'
 buildConfigPlugin = '6.1.2'
 googleServicesPlugin = '4.6.0'
-crashlyticsPlugin = '3.0.8'
 gradlePlayPublisher = '4.1.2'
 benManesVersions = '0.67.0'
 dependencyAnalysis = '3.19.2'
@@ -300,7 +299,6 @@ commons-compress = { group = 'org.apache.commons', name = 'commons-compress', ve
 commons-lang3 = { group = 'org.apache.commons', name = 'commons-lang3', version.ref = 'commonsLang3' }
 firebase-analytics = { group = 'com.google.firebase', name = 'firebase-analytics' }
 firebase-bom = { group = 'com.google.firebase', name = 'firebase-bom', version.ref = 'firebase-bom' }
-firebase-crashlytics = { group = 'com.google.firebase', name = 'firebase-crashlytics' }
 firebase-installations = { group = 'com.google.firebase', name = 'firebase-installations' }
 mlkit-digital-ink = { group = 'com.google.mlkit', name = 'digital-ink-recognition', version.ref = 'mlkitDigitalInk' }
 google-code-scanner = { group = 'com.google.android.gms', name = 'play-services-code-scanner', version.ref = 'googleCodeScanner' }
@@ -434,7 +432,6 @@ detekt = { id = 'dev.detekt', version.ref = 'detekt' }
 # Tooling & Publishing
 dokka = { id = 'org.jetbrains.dokka', version.ref = 'dokkaGradlePlugin' }
 googleServices = { id = 'com.google.gms.google-services', version.ref = 'googleServicesPlugin' }
-crashlytics = { id = 'com.google.firebase.crashlytics', version.ref = 'crashlyticsPlugin' }
 gradlePlayPublisher = { id = 'com.github.triplet.play', version.ref = 'gradlePlayPublisher' }
 buildConfig = { id = 'com.github.gmazzo.buildconfig', version.ref = 'buildConfigPlugin' }
 benManesVersions = { id = 'io.github.ben-manes.versions', version.ref = 'benManesVersions' }
