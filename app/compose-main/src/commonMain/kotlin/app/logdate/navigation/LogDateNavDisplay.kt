@@ -5,7 +5,6 @@ package app.logdate.navigation
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -27,51 +26,27 @@ import androidx.navigation3.ui.NavDisplay
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.datastore.featureflags.PHONE_ACTIVITY_CONSENT_STORE
-import app.logdate.client.repository.search.SearchContentType
 import app.logdate.client.repository.search.SearchResult
 import app.logdate.client.sensor.GyroSensorProvider
 import app.logdate.client.ui.LockableContent
 import app.logdate.client.ui.navigation.DeepLinkAction
 import app.logdate.client.ui.navigation.DeepLinkBus
-import app.logdate.client.ui.navigation.LocationTimelineRoute
 import app.logdate.client.ui.navigation.SearchRoute
 import app.logdate.feature.core.GlobalAppUiLoadedState
 import app.logdate.feature.core.account.navigation.BlueskySignInRoute
-import app.logdate.feature.core.account.navigation.CloudAccountSetupRoute
 import app.logdate.feature.core.main.HomeRoute
-import app.logdate.feature.core.main.HomeScreen
 import app.logdate.feature.core.main.rememberWatchPlaybackHandoff
 import app.logdate.feature.core.navigation.BaseRoute
-import app.logdate.feature.core.profile.navigation.ProfileRoute
 import app.logdate.feature.core.profile.navigation.profileEntry
 import app.logdate.feature.core.requiresUnlock
-import app.logdate.feature.core.settings.account.plan.StorageReview
 import app.logdate.feature.core.settings.navigation.AvailableFeatureRoute
 import app.logdate.feature.core.settings.navigation.BirthdaySettingsRoute
-import app.logdate.feature.core.settings.navigation.CloudPlanRoute
-import app.logdate.feature.core.settings.navigation.DataSettingsRoute
-import app.logdate.feature.core.settings.navigation.ExportSettingsRoute
-import app.logdate.feature.core.settings.navigation.RecoveryPhraseEntrySettingsRoute
-import app.logdate.feature.core.settings.navigation.SettingsRoute
-import app.logdate.feature.core.settings.navigation.StreakSettingsRoute
-import app.logdate.feature.core.settings.navigation.SyncSettingsRoute
-import app.logdate.feature.core.settings.navigation.WatchNotificationSettingsRoute
-import app.logdate.feature.core.settings.navigation.WatchSettingsRoute
-import app.logdate.feature.core.settings.navigation.WatchTroubleshootingRoute
 import app.logdate.feature.core.settings.navigation.closeSettingsPage
-import app.logdate.feature.core.settings.navigation.leaveSettings
-import app.logdate.feature.core.settings.navigation.navigateToSettingsCategory
 import app.logdate.feature.core.settings.navigation.openDefaultSettingsCategory
-import app.logdate.feature.core.settings.navigation.settingsEntries
-import app.logdate.feature.core.settings.navigation.watchEntries
-import app.logdate.feature.core.sync.navigation.SyncIssuesRoute
 import app.logdate.feature.core.sync.navigation.syncIssuesEntry
-import app.logdate.feature.core.watch.continuity.watchHandoffEntries
-import app.logdate.feature.editor.navigation.EditorLaunchMode
 import app.logdate.feature.editor.navigation.EntryEditorRoute
 import app.logdate.feature.editor.navigation.completeEditorVisit
 import app.logdate.feature.editor.navigation.editorEntry
-import app.logdate.feature.events.navigation.EventDetailRoute
 import app.logdate.feature.events.navigation.eventDetailEntry
 import app.logdate.feature.journals.navigation.JournalContentPickerRoute
 import app.logdate.feature.journals.navigation.JournalCreationRoute
@@ -89,19 +64,14 @@ import app.logdate.feature.journals.navigation.redirectJournalDetail
 import app.logdate.feature.journals.navigation.replaceNoteDetail
 import app.logdate.feature.journals.navigation.selectJournal
 import app.logdate.feature.journals.navigation.selectJournalNote
-import app.logdate.feature.library.navigation.LibraryOverviewRoute
 import app.logdate.feature.library.navigation.libraryEntries
-import app.logdate.feature.library.ui.LibraryScreen
-import app.logdate.feature.location.timeline.ui.LocationTimelineScreen
 import app.logdate.feature.onboarding.navigation.onboardingEntries
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.postcardsEntries
 import app.logdate.feature.print.navigation.printEntries
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
 import app.logdate.feature.rewind.navigation.rewindDetailEntry
-import app.logdate.feature.search.ui.SearchScreen
 import app.logdate.feature.stickers.navigation.stickerMakerEntry
-import app.logdate.feature.timeline.ui.details.PlaceLocationMap
 import app.logdate.navigation.scenes.RelatedContentSceneStrategy
 import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
@@ -112,8 +82,6 @@ import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.keyboard.AppKeyboardShortcut
 import app.logdate.ui.keyboard.AppShortcutScope
 import app.logdate.ui.motion.LocalGyroSensorProvider
-import app.logdate.ui.navigation.ActivityPresentation
-import app.logdate.ui.navigation.asMetadata
 import app.logdate.ui.navigation.taggedEntry
 import app.logdate.ui.platform.DefaultLogDateHaptics
 import app.logdate.ui.platform.LocalLogDateHaptics
@@ -125,7 +93,6 @@ import app.logdate.ui.provenance.LocalActivityContextVisible
 import app.logdate.ui.provenance.LocalWatchProvenanceVisible
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.datetime.LocalDate
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
@@ -292,82 +259,17 @@ fun LogDateNavDisplay(
                             entryProvider =
                                 entryProvider {
                                     taggedEntry<BaseRoute> { /* loading placeholder */ }
-                                    taggedEntry<HomeRoute>(
-                                        metadata = ActivityPresentation.Home.asMetadata() + homeRouteTransitionMetadata,
-                                    ) {
-                                        val addToLibrary = rememberLibraryPicker()
-                                        val homeMessages = remember { SnackbarHostState() }
-                                        HomeScreen(
-                                            onNewEntry = backStack.homeEntryCreation(creationLauncher),
-                                            newEntryDrop = rememberNewEntryDrop(homeMessages) { backStack.add(it) },
-                                            snackbarHostState = homeMessages,
-                                            onAddToLibrary = addToLibrary,
-                                            onWriteMark = { backStack.add(EntryEditorRoute(markId = it.toString())) },
-                                            onRecordVoice = { backStack.add(EntryEditorRoute(launchMode = EditorLaunchMode.Voice)) },
-                                            onOpenNote = { backStack.navigateToNoteDetail(it) },
-                                            onOpenJournal = { backStack.add(JournalDetailsRoute(it)) },
-                                            onCreateJournal = { backStack.add(JournalCreationRoute()) },
-                                            onBrowseJournals = { backStack.add(JournalsOverviewRoute) },
-                                            onOpenRewind = { backStack.add(RewindDetailRoute(it)) },
-                                            onOpenSettings = { backStack.add(SettingsRoute()) },
-                                            onOpenSearch = { backStack.add(SearchRoute()) },
-                                            onOpenDraft = { draftId ->
-                                                backStack.add(EntryEditorRoute(draftId = draftId))
-                                            },
-                                            onImportBackup = { backStack.add(ExportSettingsRoute) },
-                                            onSignInToRestoreAccount = {
-                                                backStack.add(CloudAccountSetupRoute(startOnSignIn = true))
-                                            },
-                                            onOpenSyncSettings = { backStack.add(SyncSettingsRoute) },
-                                            onManageStorage = { backStack.add(if (cloudPlansEnabled) CloudPlanRoute else SettingsRoute()) },
-                                            onEnterRecoveryPhrase = { backStack.add(RecoveryPhraseEntrySettingsRoute) },
-                                            onOpenWatch = { backStack.pushIfNotTop(WatchSettingsRoute) },
-                                            onOpenSyncIssues = { backStack.add(SyncIssuesRoute) },
-                                            onOpenDay = { date -> backStack.add(TimelineDetailRoute(date.toString())) },
-                                            onOpenTextNote = { backStack.navigateToNoteDetail(it) },
-                                            onOpenStreak = { backStack.add(StreakSettingsRoute) },
-                                            onOpenOrders = printing?.let { it::openOrders },
-                                            hasRetainedJournalRecovery = hasPendingRetainedJournalRecovery,
-                                            onOpenRecoveryOptions = { backStack.add(DataSettingsRoute) },
-                                            aboveRewindWeeks = canvases?.let { { YearCarousel(it) } },
-                                            onLeaveDestination = library::onLeaveLibrary,
-                                            libraryContent = { modifier ->
-                                                StickerModelPrefetchEffect(enabled = makeSticker != null)
-                                                LibraryScreen(
-                                                    onOpenMediaDetail = library::open,
-                                                    openItem = library.openItem,
-                                                    onFillOtherHalf = if (gridLeavesHalfEmpty) library::openForFold else null,
-                                                    onMakeSticker = makeSticker,
-                                                    onOpenSearch = {
-                                                        backStack.add(
-                                                            SearchRoute(
-                                                                typeFtsValues =
-                                                                    listOf(
-                                                                        SearchContentType.MEDIA_CAPTION.ftsValue,
-                                                                        SearchContentType.TRANSCRIPTION.ftsValue,
-                                                                    ),
-                                                            ),
-                                                        )
-                                                    },
-                                                    modifier = modifier,
-                                                    onAddPhotos = addToLibrary,
-                                                    onWriteAbout = { backStack.add(EntryEditorRoute(attachments = it)) },
-                                                    onCreateJournal = { backStack.add(JournalCreationRoute()) },
-                                                    onOpenCanvas = { canvases?.open(it) },
-                                                    onNewPostcard = canvases?.newPostcard,
-                                                    onMakePostcard = canvases?.let { it::makePostcard },
-                                                    onMakeCarousel = canvases?.let { it::makeCarousel },
-                                                )
-                                            },
-                                            locationContent = { modifier ->
-                                                LocationTimelineScreen(
-                                                    onAddMemory = { backStack.add(EntryEditorRoute(visitContext = it)) },
-                                                    onOpenNote = { backStack.navigateToNoteDetail(it) },
-                                                    modifier = modifier,
-                                                )
-                                            },
-                                        )
-                                    }
+                                    homeEntry(
+                                        backStack = backStack,
+                                        creationLauncher = creationLauncher,
+                                        cloudPlansEnabled = cloudPlansEnabled,
+                                        hasPendingRetainedJournalRecovery = hasPendingRetainedJournalRecovery,
+                                        canvases = canvases,
+                                        printing = printing,
+                                        library = library,
+                                        gridLeavesHalfEmpty = gridLeavesHalfEmpty,
+                                        makeSticker = makeSticker,
+                                    )
                                     syncIssuesEntry(onBack = { backStack.goBack() })
                                     journalEntries(
                                         onOpenJournal = { backStack.selectJournal(it) },
@@ -443,72 +345,10 @@ fun LogDateNavDisplay(
                                         onNavigateToBirthday = { backStack.add(BirthdaySettingsRoute) },
                                     )
                                     rewindDetailEntry(onExitRewind = { backStack.goBack() })
-                                    val settingsCategories =
-                                        settingsEntries(
-                                            onBack = { backStack.closeSettingsPage(settingsTwoPanes) },
-                                            onLeaveSettings = { backStack.leaveSettings() },
-                                            onResetApp = {
-                                                backStack.clear()
-                                                backStack.add(BaseRoute)
-                                            },
-                                            onNavigateToProfile = { backStack.add(ProfileRoute) },
-                                            onNavigateToCloudAccountCreation = {
-                                                backStack.add(CloudAccountSetupRoute(startOnSignIn = false))
-                                            },
-                                            onNavigateToSignIn = {
-                                                backStack.add(CloudAccountSetupRoute(startOnSignIn = true))
-                                            },
-                                            onNavigateToEvent = { backStack.add(EventDetailRoute(it.toString())) },
-                                            onNavigateToWatch =
-                                                if (isWatchSupported) {
-                                                    { backStack.pushIfNotTop(WatchSettingsRoute) }
-                                                } else {
-                                                    null
-                                                },
-                                            onNavigateTo = { route -> backStack.add(route) },
-                                            onNavigateToCategory = { backStack.navigateToSettingsCategory(it) },
-                                            onOpenLocationTimeline = placesLocationAction(placesEnabled, backStack),
-                                            onReviewStorage = { kind ->
-                                                backStack.add(
-                                                    when (kind) {
-                                                        StorageReview.Photos, StorageReview.Videos -> {
-                                                            LibraryOverviewRoute
-                                                        }
-
-                                                        StorageReview.Recordings -> {
-                                                            SearchRoute(typeFtsValues = listOf(SearchContentType.TRANSCRIPTION.ftsValue))
-                                                        }
-
-                                                        StorageReview.WrittenEntries -> {
-                                                            SearchRoute(typeFtsValues = listOf(SearchContentType.TEXT_NOTE.ftsValue))
-                                                        }
-                                                    },
-                                                )
-                                            },
-                                        )
-                                    if (isWatchSupported) {
-                                        watchEntries(
-                                            categories = settingsCategories,
-                                            onNavigateToDetail = { backStack.pushIfNotTop(it) },
-                                            onBack = { backStack.closeSettingsPage(settingsTwoPanes) },
-                                            onNavigateToNotifications = { backStack.pushIfNotTop(WatchNotificationSettingsRoute) },
-                                            onNavigateToTroubleshooting = { backStack.pushIfNotTop(WatchTroubleshootingRoute) },
-                                        )
-                                    }
-                                    watchHandoffEntries(
-                                        onOpenDay = { day ->
-                                            backStack.removeLastOrNull()
-                                            backStack.add(TimelineDetailRoute(day.toString()))
-                                        },
-                                        onOpenEditor = { id ->
-                                            backStack.removeLastOrNull()
-                                            backStack.add(EntryEditorRoute(entryId = id))
-                                        },
-                                        onOpenPlayback = { id ->
-                                            backStack.removeLastOrNull()
-                                            backStack.navigateToNoteDetail(id)
-                                        },
-                                        onBack = { backStack.goBack() },
+                                    settingsAndWatchEntries(
+                                        backStack = backStack,
+                                        settingsTwoPanes = settingsTwoPanes,
+                                        placesEnabled = placesEnabled,
                                     )
                                     accountSetupEntries(
                                         backStack = backStack,
@@ -559,59 +399,24 @@ fun LogDateNavDisplay(
                                         onClose = { backStack.goBack() },
                                         onPrint = printing?.let { it::printSticker },
                                     )
-                                    // Search
-                                    taggedEntry<SearchRoute> { route ->
-                                        SearchScreen(
-                                            onGoBack = { backStack.goBack() },
-                                            onResultClick = { result -> backStack.add(searchResultRoute(result)) },
-                                            onResultOpenDay = { result -> backStack.add(searchResultDayRoute(result)) },
-                                            onShareResult = onShareSearchResult,
-                                            initialQuery = route.query,
-                                            initialTypeFtsValues = route.typeFtsValues,
-                                            initialDateRangeName = route.dateRangeName,
-                                            adaptive = adaptiveSearchEnabled,
-                                            showPeople = peopleEnabled,
-                                            placeMap = {
-                                                name,
-                                                latitude,
-                                                longitude,
-                                                modifier,
-                                                ->
-                                                PlaceLocationMap(name, latitude, longitude, modifier)
-                                            },
-                                            dayPreview = { date, highlight ->
-                                                TimelineDetailEntry(
-                                                    date = date,
-                                                    scrollToEntryId = highlight?.uid?.toString(),
-                                                    onClose = {},
-                                                    onOpenLocations = placesLocationAction(placesEnabled, backStack, date),
-                                                    onOpenEvent = { backStack.add(EventDetailRoute(it)) },
-                                                    onOpenNote = { backStack.add(NoteDetailRoute(it)) },
-                                                )
-                                            },
-                                        )
-                                    }
+                                    searchEntry(
+                                        backStack = backStack,
+                                        onShareSearchResult = onShareSearchResult,
+                                        adaptiveSearchEnabled = adaptiveSearchEnabled,
+                                        peopleEnabled = peopleEnabled,
+                                        placesEnabled = placesEnabled,
+                                    )
                                     // Location timeline (top-level)
                                     locationTimelineEntry(
                                         placesEnabled = placesEnabled,
                                         onAddMemory = { backStack.add(EntryEditorRoute(visitContext = it)) },
                                         onOpenNote = { backStack.navigateToNoteDetail(it) },
                                     )
-                                    // Timeline per-day detail
-                                    taggedEntry<TimelineDetailRoute>(
-                                        metadata = ActivityPresentation.Detail("timeline").asMetadata(),
-                                    ) { route ->
-                                        TimelineDetailEntry(
-                                            date = LocalDate.parse(route.dateIso),
-                                            scrollToEntryId = route.entryId,
-                                            onClose = { backStack.goBack() },
-                                            onOpenLocations =
-                                                placesLocationAction(placesEnabled, backStack, LocalDate.parse(route.dateIso)),
-                                            onOpenEvent = { backStack.add(EventDetailRoute(it)) },
-                                            onOpenNote = { backStack.navigateToNoteDetail(it) },
-                                            canvases = canvases,
-                                        )
-                                    }
+                                    timelineDetailEntry(
+                                        backStack = backStack,
+                                        placesEnabled = placesEnabled,
+                                        canvases = canvases,
+                                    )
                                 },
                         )
                     }
@@ -633,6 +438,6 @@ private fun <T : Any> rememberNavAnimatedVisibilityScopeEntryDecorator(): NavEnt
         }
     }
 
-private fun MutableList<NavKey>.pushIfNotTop(route: NavKey) {
+internal fun MutableList<NavKey>.pushIfNotTop(route: NavKey) {
     if (lastOrNull() != route) add(route)
 }
