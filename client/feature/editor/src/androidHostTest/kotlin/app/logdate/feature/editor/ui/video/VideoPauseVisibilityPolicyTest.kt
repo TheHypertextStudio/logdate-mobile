@@ -34,4 +34,12 @@ class VideoPauseVisibilityPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun `updates picture in picture params only while activity is alive`() {
+        assertTrue(shouldUpdateVideoPictureInPictureParams(isDestroyed = false, isFinishing = false))
+        assertFalse(shouldUpdateVideoPictureInPictureParams(isDestroyed = true, isFinishing = false))
+        assertFalse(shouldUpdateVideoPictureInPictureParams(isDestroyed = false, isFinishing = true))
+        assertFalse(shouldUpdateVideoPictureInPictureParams(isDestroyed = true, isFinishing = true))
+    }
 }
