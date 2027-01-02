@@ -9,11 +9,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
 import app.logdate.feature.core.main.TimelineDayViewModel
+import app.logdate.feature.events.navigation.EventDetailRoute
+import app.logdate.feature.journals.navigation.navigateToNoteDetail
 import app.logdate.feature.postcards.ui.DayCanvases
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.common.transitions.openedPageBounds
+import app.logdate.ui.navigation.ActivityPresentation
 import app.logdate.ui.navigation.RouteContent
+import app.logdate.ui.navigation.asMetadata
+import app.logdate.ui.navigation.taggedEntry
 import app.logdate.ui.timeline.ImageNoteUiState
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
@@ -68,5 +75,26 @@ internal fun TimelineDetailEntry(
                 )
             }
         }
+    }
+}
+
+internal fun EntryProviderScope<NavKey>.timelineDetailEntry(
+    backStack: MutableList<NavKey>,
+    placesEnabled: Boolean?,
+    canvases: CanvasNavigation?,
+) {
+    taggedEntry<TimelineDetailRoute>(
+        metadata = ActivityPresentation.Detail("timeline").asMetadata(),
+    ) { route ->
+        TimelineDetailEntry(
+            date = LocalDate.parse(route.dateIso),
+            scrollToEntryId = route.entryId,
+            onClose = { backStack.goBack() },
+            onOpenLocations =
+                placesLocationAction(placesEnabled, backStack, LocalDate.parse(route.dateIso)),
+            onOpenEvent = { backStack.add(EventDetailRoute(it)) },
+            onOpenNote = { backStack.navigateToNoteDetail(it) },
+            canvases = canvases,
+        )
     }
 }
