@@ -218,23 +218,7 @@ class MarketingScreenshotsTest {
     }
 
     @Test fun places() {
-        // Places says so when it is not keeping new visits, and this journal's owner does keep them.
-        val accesses = listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "ACTIVITY_RECOGNITION")
-        for (access in accesses) {
-            OsSurfaceCapture.shell("pm grant ${OsSurfaceCapture.packageName} android.permission.$access")
-        }
-        // The phone is standing in the middle of the day's visits, not where emulators start.
-        OsSurfaceCapture.shell("cmd location set-location-enabled true")
-        OsSurfaceCapture.shell("appops set com.android.shell android:mock_location allow")
-        for (provider in listOf("gps", "network", "fused")) {
-            OsSurfaceCapture.shell("cmd location providers add-test-provider $provider")
-            OsSurfaceCapture.shell("cmd location providers set-test-provider-enabled $provider true")
-            OsSurfaceCapture.shell("cmd location providers set-test-provider-location $provider --location $PARK")
-        }
-        runBlocking {
-            val settings = GlobalContext.get().get<LocationTrackingSettingsRepository>()
-            settings.updateSettings(settings.getSettings().copy(backgroundTrackingEnabled = true))
-        }
+        keepVisitsInThePark()
         // From Home, so the picture has the search bar and the navigation around the map.
         OsSurfaceCapture.waitForText("Places").click()
         // Map tiles come from the network and keep arriving after the screen first holds still.
@@ -245,7 +229,13 @@ class MarketingScreenshotsTest {
         // The day's visits are listed in the sheet over the map.
         scrollDown()
         photograph("places-list")
+    }
+
+    /** Places opened from a link, while its map loads and once it has. */
+    @Test fun placesFromLink() {
+        keepVisitsInThePark()
         open("logdate://location")
+        OsSurfaceCapture.waitForText("Your day")
         OsSurfaceCapture.capture(SURFACE, "places-from-link-loading")
         Thread.sleep(MAP_MS * 2)
         photograph("places-from-link")
@@ -328,6 +318,26 @@ class MarketingScreenshotsTest {
         while (TimeZone.currentSystemDefault().id != zone && System.currentTimeMillis() < deadline) Thread.sleep(STILL_MS)
         val now = OsSurfaceCapture.shell("date")
         OsSurfaceCapture.writeEvidence(SURFACE, "time-zone", "$zone\n$said\n$now\n${TimeZone.currentSystemDefault()}")
+    }
+
+    private fun keepVisitsInThePark() {
+        // Places says so when it is not keeping new visits, and this journal's owner does keep them.
+        val accesses = listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "ACTIVITY_RECOGNITION")
+        for (access in accesses) {
+            OsSurfaceCapture.shell("pm grant ${OsSurfaceCapture.packageName} android.permission.$access")
+        }
+        // The phone is standing in the middle of the day's visits, not where emulators start.
+        OsSurfaceCapture.shell("cmd location set-location-enabled true")
+        OsSurfaceCapture.shell("appops set com.android.shell android:mock_location allow")
+        for (provider in listOf("gps", "network", "fused")) {
+            OsSurfaceCapture.shell("cmd location providers add-test-provider $provider")
+            OsSurfaceCapture.shell("cmd location providers set-test-provider-enabled $provider true")
+            OsSurfaceCapture.shell("cmd location providers set-test-provider-location $provider --location $PARK")
+        }
+        runBlocking {
+            val settings = GlobalContext.get().get<LocationTrackingSettingsRepository>()
+            settings.updateSettings(settings.getSettings().copy(backgroundTrackingEnabled = true))
+        }
     }
 
     /** The phone's own wallpaper is pale at the top, where the launcher still draws a white clock. */
