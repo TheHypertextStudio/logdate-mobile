@@ -261,11 +261,18 @@ private fun StepTopBar(
 
 private val TopBarSlotSize = 48.dp
 private val HeroCompactSlotHeight = 56.dp
-private val HeroCollapseHeight = 520.dp
 
-// StackedStep places the action area (112dp min) and its vertical padding (12dp + 16dp) below
-// StepHeaderPane, so subtract that chrome before comparing the pane height to HeroCollapseHeight.
-private val StackedActionChromeHeight = 140.dp
+// A stacked step shares its height with fields and buttons, so its hero gives way first in a short
+// window: 520dp for the whole step, less the 140dp of actions and padding below this pane.
+private val StackedHeroMinHeight = 380.dp
+
+// Beside or above a hinge, and in landscape, the header has its pane to itself. The hero only has
+// to leave room for the back row, the title and the supporting text.
+private val SplitHeroMinHeight = 300.dp
+
+// A step without a hero keeps its slot empty so titles line up from step to step, but only in a
+// pane tall enough to spare the space.
+private val EmptyHeroMinHeight = 520.dp
 private const val HERO_SHRINK_FONT_SCALE = 1.5f
 private const val HERO_COLLAPSE_FONT_SCALE = 1.8f
 
@@ -277,8 +284,13 @@ private fun StepHeader(
 ) {
     val textAlign = if (slots.headerAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
     val fontScale = LocalDensity.current.fontScale
-    val collapseHeight = if (includeContent) HeroCollapseHeight - StackedActionChromeHeight else HeroCollapseHeight
-    val showHero = availableHeight >= collapseHeight && fontScale < HERO_COLLAPSE_FONT_SCALE
+    val heroMinHeight =
+        when {
+            includeContent -> StackedHeroMinHeight
+            slots.hero != null -> SplitHeroMinHeight
+            else -> EmptyHeroMinHeight
+        }
+    val showHero = availableHeight >= heroMinHeight && fontScale < HERO_COLLAPSE_FONT_SCALE
     val heroSlotHeight =
         if (fontScale >= HERO_SHRINK_FONT_SCALE) HeroCompactSlotHeight else StepScaffoldDefaults.HeroSlotHeight
     Column(

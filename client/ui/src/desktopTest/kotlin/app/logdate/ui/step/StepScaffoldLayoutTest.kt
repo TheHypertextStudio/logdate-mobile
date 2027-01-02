@@ -49,6 +49,7 @@ private const val HERO_TAG = "step_hero"
 private const val LAST_CONTENT_TAG = "step_last_content"
 private const val PRIMARY_ACTION_TAG = "step_primary_action"
 private const val TITLE = "Choose your handle"
+private const val SUPPORTING_TEXT = "This is how other people find you. You can change it later."
 private const val LONG_SUPPORTING_TEXT =
     "This is how other people find you. You can change it later, but people who already know it " +
         "will need the new one. Pick something you are happy to be known by in every journal you " +
@@ -130,6 +131,15 @@ class StepScaffoldLayoutTest {
     }
 
     @Test
+    fun `a landscape step without a hero leaves no gap above its title`() =
+        runDesktopComposeUiTest(width = 891, height = 411) {
+            setStep(contentItems = 0, onBack = null, withHero = false)
+
+            val title = bounds(STEP_TITLE_TAG)
+            assertTrue(title.top < 100.dp, "title starts at ${title.top}, below an empty hero")
+        }
+
+    @Test
     fun `hero sits above the title`() =
         runDesktopComposeUiTest(width = 411, height = 891) {
             setStep(contentItems = 1, withHero = true)
@@ -208,6 +218,35 @@ class StepScaffoldLayoutTest {
             val title = onNodeWithText(TITLE).getBoundsInRoot()
             val action = bounds(PRIMARY_ACTION_TAG)
             assertTrue(action.left >= title.right, "actions (left ${action.left}) are not beside the body (right ${title.right})")
+        }
+
+    @Test
+    fun `a landscape phone keeps the hero with all the words on screen`() =
+        runDesktopComposeUiTest(width = 891, height = 411) {
+            setStep(contentItems = 1, withHero = true)
+
+            val hero = bounds(HERO_TAG)
+            val title = onNodeWithText(TITLE).getBoundsInRoot()
+            assertTrue(hero.bottom <= title.top, "hero (bottom ${hero.bottom}) overlaps title (top ${title.top})")
+            val words = onNodeWithText(SUPPORTING_TEXT).fetchSemanticsNode()
+            val wordsBottom = with(density) { (words.positionInRoot.y + words.size.height).toDp() }
+            assertTrue(wordsBottom <= 411.dp, "supporting text (bottom $wordsBottom) needs scrolling")
+        }
+
+    @Test
+    fun `tabletop posture keeps the hero above the hinge`() =
+        runDesktopComposeUiTest(width = 1440, height = 900) {
+            setStep(contentItems = 1, withHero = true, foldable = tabletopPosture)
+
+            assertTrue(bounds(HERO_TAG).bottom <= 438.dp, "hero crosses the hinge")
+        }
+
+    @Test
+    fun `a short narrow window gives its room to the fields instead of the hero`() =
+        runDesktopComposeUiTest(width = 411, height = 480) {
+            setStep(contentItems = 3, withHero = true)
+
+            onAllNodesWithTag(HERO_TAG).assertCountEquals(0)
         }
 
     @Test
@@ -350,7 +389,7 @@ private fun SampleStep(
     onBack: (() -> Unit)?,
     withHero: Boolean,
     progress: StepProgress? = null,
-    supportingText: String = "This is how other people find you. You can change it later.",
+    supportingText: String = SUPPORTING_TEXT,
 ) {
     StepScaffold(
         progress = progress,
