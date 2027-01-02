@@ -39,7 +39,7 @@ val phoneContinuityModule =
                 get(),
                 Wearable.getCapabilityClient(androidContext()),
                 Wearable.getMessageClient(androidContext()),
-                get<AudioPlaybackManager>() as AndroidAudioPlaybackManager,
+                get<AudioPlaybackManager>(),
                 get(),
                 publishNote = { node, id ->
                     window.publishIfActive(node)?.let { result ->
@@ -60,39 +60,51 @@ val phoneContinuityModule =
             val peers = get<PhoneDeliveryPeers>()
             val notes = get<JournalNotesRepository>()
             val files = get<MediaFileResolver>()
-            val playback = get<AudioPlaybackManager>() as AndroidAudioPlaybackManager
+            val playback = get<AudioPlaybackManager>()
             PhonePlaybackHandoffHandler(
                 accepts = { peers.current(it) != null },
                 audience = { peers.current(it)?.toString() },
                 stopRejectedPlayback = { withContext(Dispatchers.Main.immediate) { playback.stopPlayback() } },
                 play = { id, position, speed ->
-                    val note = notes.getNoteById(id) as? JournalNote.Audio
-                    val path = note?.let { files.filePath(it.mediaRef) }
-                    if (path == null || !File(path).isFile) {
-                        HandoffFailure.AUDIO_NOT_ON_PHONE
-                    } else {
-                        withContext(Dispatchers.Main.immediate) {
-                            playback.pausePlayback()
-                            playback.startPlayback(
-                                path,
-                                AudioPlaybackMetadata(noteId = id),
-                                AudioPlaybackOptions(startPositionMs = position, speed = speed),
-                                {},
-                                {},
-                            )
-                            val status =
-                                withTimeoutOrNull(4_000) {
-                                    playback.playbackStatus.first { it.metadata?.noteId == id && (it.isPlaying || it.errorMessage != null) }
-                                }
-                            if (status?.isPlaying == true) {
-                                null
-                            } else {
-                                playback.stopPlayback()
-                                HandoffFailure.PLAYBACK_FAILED
-                            }
-                        }
-                    }
+                    startPhonePlaybackHandoff(
+                        playback = playback,
+                        path = (notes.getNoteById(id) as? JournalNote.Audio)?.let { files.filePath(it.mediaRef) },
+                        id = id,
+                        positionMs = position,
+                        speed = speed,
+                    )
                 },
             )
         }
     }
+
+internal suspend fun startPhonePlaybackHandoff(
+    playback: AudioPlaybackManager,
+    path: String?,
+    id: kotlin.uuid.Uuid,
+    positionMs: Long,
+    speed: Float,
+): HandoffFailure? {
+    val androidPlayback = playback as? AndroidAudioPlaybackManager ?: return HandoffFailure.PLAYBACK_FAILED
+    if (path == null || !File(path).isFile) return HandoffFailure.AUDIO_NOT_ON_PHONE
+    return withContext(Dispatchers.Main.immediate) {
+        androidPlayback.pausePlayback()
+        androidPlayback.startPlayback(
+            path,
+            AudioPlaybackMetadata(noteId = id),
+            AudioPlaybackOptions(startPositionMs = positionMs, speed = speed),
+            {},
+            {},
+        )
+        val status =
+            withTimeoutOrNull(4_000) {
+                androidPlayback.playbackStatus.first { it.metadata?.noteId == id && (it.isPlaying || it.errorMessage != null) }
+            }
+        if (status?.isPlaying == true) {
+            null
+        } else {
+            androidPlayback.stopPlayback()
+            HandoffFailure.PLAYBACK_FAILED
+        }
+    }
+}

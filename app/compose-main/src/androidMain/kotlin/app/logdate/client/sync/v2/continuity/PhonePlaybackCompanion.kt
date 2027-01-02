@@ -1,6 +1,7 @@
 package app.logdate.client.sync.v2.continuity
 
-import app.logdate.client.media.audio.AndroidAudioPlaybackManager
+import app.logdate.client.media.audio.AudioPlaybackManager
+import app.logdate.client.media.audio.AudioPlaybackStatusProvider
 import app.logdate.client.sync.continuity.HandoffFailure
 import app.logdate.client.sync.continuity.PlaybackHandoffResult
 import app.logdate.client.sync.continuity.WatchPlaybackCompanion
@@ -29,10 +30,11 @@ class PhonePlaybackCompanion(
     private val peers: PhoneDeliveryPeers,
     private val capabilities: CapabilityClient,
     private val messages: MessageClient,
-    private val player: AndroidAudioPlaybackManager,
+    private val player: AudioPlaybackManager,
     private val peerStates: PeerStateStore,
     private val publishNote: suspend (String, Uuid) -> Boolean,
     private val openMoment: suspend (String, Uuid) -> Boolean,
+    private val statusProvider: AudioPlaybackStatusProvider? = player as? AudioPlaybackStatusProvider,
 ) : WatchPlaybackCompanion {
     override var lastFailure: HandoffFailure? = null
         private set
@@ -49,7 +51,8 @@ class PhonePlaybackCompanion(
 
     override suspend fun available(): Boolean =
         try {
-            player.playbackStatus.value.let { it.isPlaying && it.metadata?.noteId != null } && reachable() != null
+            val status = statusProvider?.playbackStatus?.value ?: return false
+            status.isPlaying && status.metadata?.noteId != null && reachable() != null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -61,8 +64,9 @@ class PhonePlaybackCompanion(
         lastFailure = null
         var failureStage = HandoffFailure.WATCH_DID_NOT_RESPOND
         return try {
+            val provider = statusProvider ?: return fail(HandoffFailure.PHONE_PLAYBACK_CHANGED)
             val context = reachable() ?: return fail(HandoffFailure.NOT_ALLOWED)
-            val initial = player.playbackStatus.value
+            val initial = provider.playbackStatus.value
             val id = initial.metadata?.noteId ?: return fail(HandoffFailure.PHONE_PLAYBACK_CHANGED)
             if (!initial.isPlaying) return fail(HandoffFailure.PHONE_PLAYBACK_CHANGED)
             if (!publishNote(context.watchNode, id)) {
@@ -83,7 +87,7 @@ class PhonePlaybackCompanion(
             failureStage = HandoffFailure.WATCH_DID_NOT_OPEN
             if (!openMoment(context.watchNode, id)) return fail(HandoffFailure.WATCH_DID_NOT_OPEN)
             if (!peers.isCurrent(context)) return fail(HandoffFailure.NOT_ALLOWED)
-            val status = player.playbackStatus.value
+            val status = provider.playbackStatus.value
             if (status.metadata?.noteId != id || !status.isPlaying) return fail(HandoffFailure.PHONE_PLAYBACK_CHANGED)
             failureStage = HandoffFailure.WATCH_DID_NOT_RESPOND
             val result =
@@ -100,7 +104,7 @@ class PhonePlaybackCompanion(
                 return fail(result?.failure ?: HandoffFailure.WATCH_DID_NOT_RESPOND)
             }
             withContext(Dispatchers.Main.immediate) {
-                if (player.playbackStatus.value.metadata
+                if (provider.playbackStatus.value.metadata
                         ?.noteId == id
                 ) {
                     player.pausePlayback()
