@@ -209,11 +209,8 @@ class MarketingScreenshotsTest {
     /** One search that finds a caption and one that finds a spoken word. */
     @Test fun search() {
         for (word in listOf("milo", "majesty")) {
-            open("logdate://search")
-            val field =
-                checkNotNull(device.wait(Until.findObject(By.clazz("android.widget.EditText")), REWIND_WAIT_MS / 3)) { "No search field" }
-            field.text = word
-            device.waitForIdle()
+            open("logdate://search?q=$word")
+            OsSurfaceCapture.waitForText("Notes")
             // The keyboard covers half the results. Without one, Back would leave the search.
             if ("mInputShown=true" in OsSurfaceCapture.shell("dumpsys input_method")) device.pressBack()
             photograph("search-$word")
@@ -245,8 +242,13 @@ class MarketingScreenshotsTest {
         device.wait(Until.gone(By.text("Map is taking longer to load")), REWIND_WAIT_MS)
         Thread.sleep(MAP_MS)
         photograph("places")
-        device.findObject(By.desc(Pattern.compile("(?i).*expand.*")))?.click()
+        // The day's visits are listed in the sheet over the map.
+        scrollDown()
         photograph("places-list")
+        open("logdate://location")
+        OsSurfaceCapture.capture(SURFACE, "places-from-link-loading")
+        Thread.sleep(MAP_MS * 2)
+        photograph("places-from-link")
     }
 
     /** A photo shared into LogDate from another app, with words being written about it. */
@@ -297,10 +299,6 @@ class MarketingScreenshotsTest {
         Thread.sleep(ADD_WIDGET_MS * 3)
         device.pressHome()
         photograph("home-screen")
-        // The launcher puts new widgets on the page after the one it opens on.
-        val (width, middle) = device.displayWidth to device.displayHeight / 2
-        device.swipe(width * 4 / 5, middle, width / 5, middle, HOME_PAGE_STEPS)
-        photograph("home-screen-widgets")
     }
 
     /** The evening reminder in the notification shade, with its two answers. */
@@ -406,7 +404,6 @@ class MarketingScreenshotsTest {
         const val STICKER_MS = 150_000L
         const val ADD_WIDGET_MS = 12_000L
         const val SCROLL_STEPS = 40
-        const val HOME_PAGE_STEPS = 12
         const val STILL_CHECKS = 12
         const val STILL_MS = 800L
         const val REWIND_WAIT_MS = 90_000L
