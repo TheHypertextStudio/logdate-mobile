@@ -37,6 +37,7 @@ import app.logdate.ui.common.PlatformBackHandler
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
@@ -78,7 +79,11 @@ fun HumanLocationHistoryScreen(
     onAddMemory: (VisitMemoryContext) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HumanLocationHistoryViewModel = koinViewModel(),
+    initialDate: LocalDate? = null,
 ) {
+    LaunchedEffect(initialDate) {
+        if (initialDate != null) viewModel.applyInitialDate(initialDate)
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val mapSnapshot by viewModel.mapSnapshot.collectAsStateWithLifecycle()
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()

@@ -267,6 +267,11 @@ val appNavSavedStateConfiguration: SavedStateConfiguration =
                         app.logdate.client.ui.navigation.LocationTimelineRoute
                             .serializer(),
                     )
+                    subclass(
+                        app.logdate.client.ui.navigation.LocationTimelineDayRoute::class,
+                        app.logdate.client.ui.navigation.LocationTimelineDayRoute
+                            .serializer(),
+                    )
 
                     // A session saved before an update can hold a page the app no longer has.
                     defaultDeserializer { LibraryOverviewRoute.serializer() }

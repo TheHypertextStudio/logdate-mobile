@@ -11,6 +11,7 @@ import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.feature.location.timeline.ui.history.HumanLocationHistoryScreen
 import app.logdate.shared.model.location.VisitMemoryContext
+import kotlinx.datetime.LocalDate
 import org.koin.compose.koinInject
 import kotlin.uuid.Uuid
 
@@ -19,10 +20,11 @@ fun LocationTimelineScreen(
     modifier: Modifier = Modifier,
     onOpenNote: (Uuid) -> Unit = {},
     onAddMemory: (VisitMemoryContext) -> Unit = {},
+    initialDate: LocalDate? = null,
 ) {
     val flags = koinInject<FeatureFlagStore>()
     LocationHistoryBetaContent(flags) {
-        HumanLocationHistoryScreen(onOpenNote, onAddMemory, modifier)
+        HumanLocationHistoryScreen(onOpenNote, onAddMemory, modifier, initialDate = initialDate)
     }
 }
 

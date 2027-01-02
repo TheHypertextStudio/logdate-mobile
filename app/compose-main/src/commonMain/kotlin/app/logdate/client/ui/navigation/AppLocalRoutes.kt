@@ -28,3 +28,9 @@ data class SearchRoute(
 
 @Serializable
 data object LocationTimelineRoute : NavKey
+
+/** Opens Places focused on a specific calendar day (ISO-8601 `YYYY-MM-DD`). */
+@Serializable
+data class LocationTimelineDayRoute(
+    val dateIso: String,
+) : NavKey
