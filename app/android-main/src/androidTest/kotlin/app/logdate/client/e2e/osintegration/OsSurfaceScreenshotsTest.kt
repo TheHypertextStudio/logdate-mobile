@@ -244,13 +244,18 @@ class OsSurfaceScreenshotsTest {
         OsSurfaceCapture.openNotifications()
         OsSurfaceCapture.waitForText("Write").click()
         val field = OsSurfaceCapture.device.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000L)
-        field?.text = "Sunset over the bay, then dinner on the steps."
+        val reply = "Sunset over the bay, then dinner on the steps."
+        field?.text = reply
         Thread.sleep(1_000L)
         OsSurfaceCapture.capture(surface = "notification-quick-reply", state = "reply-field")
+        val savedBefore = OsSurfaceCapture.countTextEntries(reply)
         OsSurfaceCapture.device.wait(Until.findObject(By.desc("Send")), 3_000L)?.click()
-        OsSurfaceCapture.waitForText("Entry saved")
-        Thread.sleep(800L)
-        OsSurfaceCapture.capture(surface = "notification-quick-reply", state = "saved")
+        // The confirmation leaves after six seconds, which a slow emulator can miss, so it is only pictured.
+        if (OsSurfaceCapture.device.wait(Until.hasObject(By.text("Entry saved")), 5_000L) == true) {
+            Thread.sleep(800L)
+            OsSurfaceCapture.capture(surface = "notification-quick-reply", state = "saved")
+        }
+        OsSurfaceCapture.awaitTextEntries(reply, atLeast = savedBefore + 1)
     }
 
     /** On a tablet, a long-press on a journal opens its menu, whose "New entry in a new window" opens the editor beside LogDate. */
