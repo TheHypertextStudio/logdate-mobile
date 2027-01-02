@@ -125,11 +125,10 @@ fun WelcomeBackScreenContent(
         modifier = modifier,
         minPaneHeight = 220.dp,
         topPane = {
-            WelcomeBackTitlePane(name = name, modifier = Modifier.fillMaxSize())
+            // One short greeting: splitting it across the hinge would leave a gap in the middle of it.
+            WelcomeBackGroup(name = name, modifier = Modifier.fillMaxSize())
         },
-        bottomPane = {
-            WelcomeBackBodyPane(modifier = Modifier.fillMaxSize())
-        },
+        bottomPane = {},
         standardContent = {
             FoldableBookLayout(
                 modifier = Modifier.fillMaxSize(),
@@ -141,21 +140,29 @@ fun WelcomeBackScreenContent(
                     WelcomeBackBodyPane(modifier = Modifier.fillMaxSize())
                 },
                 standardContent = {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(Spacing.xl),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        WelcomeBackMonogram(name = name)
-                        Spacer(modifier = Modifier.height(Spacing.xl))
-                        WelcomeBackTitle(name = name)
-                        Spacer(modifier = Modifier.height(Spacing.md))
-                        WelcomeBackBody()
-                    }
+                    WelcomeBackGroup(name = name, modifier = Modifier.fillMaxSize())
                 },
             )
         },
     )
+}
+
+@Composable
+private fun WelcomeBackGroup(
+    name: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(Spacing.xl),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        WelcomeBackMonogram(name = name)
+        Spacer(modifier = Modifier.height(Spacing.xl))
+        WelcomeBackTitle(name = name)
+        Spacer(modifier = Modifier.height(Spacing.md))
+        WelcomeBackBody()
+    }
 }
 
 @Composable

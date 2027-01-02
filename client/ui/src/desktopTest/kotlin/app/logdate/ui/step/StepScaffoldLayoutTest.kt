@@ -274,6 +274,19 @@ class StepScaffoldLayoutTest {
         }
 
     @Test
+    fun `tabletop posture keeps the words and the content close to the hinge between them`() =
+        runDesktopComposeUiTest(width = 1440, height = 900) {
+            setStep(contentItems = 1, withHero = true, foldable = tabletopPosture)
+
+            val words = onNodeWithText(SUPPORTING_TEXT).getBoundsInRoot()
+            val content = bounds(LAST_CONTENT_TAG)
+            val action = bounds(PRIMARY_ACTION_TAG)
+            assertTrue(438.dp - words.bottom <= 40.dp, "words end at ${words.bottom}, far above the hinge")
+            assertTrue(content.top - 462.dp <= 40.dp, "content starts at ${content.top}, far below the hinge")
+            assertTrue(action.top - 462.dp <= 40.dp, "actions start at ${action.top}, far below the hinge")
+        }
+
+    @Test
     fun `tabletop posture puts content below the hinge, not cut off above it`() =
         runDesktopComposeUiTest(width = 1440, height = 900) {
             setStep(contentItems = 3, foldable = tabletopPosture)
