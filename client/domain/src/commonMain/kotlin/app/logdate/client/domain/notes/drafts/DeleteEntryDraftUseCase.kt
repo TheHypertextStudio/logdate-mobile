@@ -7,6 +7,7 @@ import app.logdate.client.repository.journals.EntryDraft
 import app.logdate.client.repository.journals.EntryDraftRepository
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.mediaRefOrNull
+import app.logdate.client.repository.journals.quietSaveMediaPaths
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -47,6 +48,7 @@ class DeleteEntryDraftUseCase(
         try {
             val candidates = draft.collectMediaPaths().distinct()
             if (candidates.isEmpty()) return
+            val protectedQuietSave = draft.quietSaveMediaPaths().map(mediaReferences::storedReference).toSet()
             val remainingDrafts = entryDraftRepository.getDrafts().first().filterNot { it.id == draftId }
             val covers = journalCoverUris() ?: return
             val candidateSpellings = candidates.associateWith(mediaReferences::storedReference)
@@ -59,7 +61,7 @@ class DeleteEntryDraftUseCase(
             mediaCleaner.deleteAll(
                 candidates.filter { path ->
                     val stored = candidateSpellings.getValue(path)
-                    stored !in publishedReferences && stored !in otherReferences
+                    stored !in protectedQuietSave && stored !in publishedReferences && stored !in otherReferences
                 },
             )
         } catch (cancellation: CancellationException) {

@@ -1,27 +1,22 @@
 package app.logdate.client.data.notes.drafts
 
 import app.logdate.client.media.storage.MediaReclamationJournal
-import app.logdate.client.media.storage.MediaReference
 import app.logdate.client.repository.journals.EntryDraft
 import app.logdate.client.repository.journals.EntryDraftRecoveryRepository
 import app.logdate.client.repository.journals.EntryDraftRepository
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalRepository
 import app.logdate.client.repository.journals.PendingMediaRecord
-import app.logdate.client.repository.journals.mediaRefOrNull
 import app.logdate.shared.model.location.VisitMemoryContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.uuid.Uuid
@@ -96,12 +91,7 @@ class OfflineFirstEntryDraftRepository(
         }
     }
 
-    private suspend fun saveRecordingDraft(draft: EntryDraft): Uuid {
-        draftsFlow.value[draft.id]?.let { recordRemovedReclamationCandidates(it, draft) }
-        draftStore.saveDraft(draft)
-        draftsFlow.value = draftsFlow.value + (draft.id to draft)
-        return draft.id
-    }
+    private suspend fun saveRecordingDraft(draft: EntryDraft): Uuid = saveDraftRecord(draftStore, draftsFlow, mediaReclamation, draft)
 
     // StateFlow to store and emit drafts
     private val draftsFlow = MutableStateFlow<Map<Uuid, EntryDraft>>(emptyMap())
@@ -130,7 +120,7 @@ class OfflineFirstEntryDraftRepository(
         return withDraftMutation(admitContent = false) {
             if (!canCommit() || draftsFlow.value[expected.id] != expected) return@withDraftMutation false
             val recoveryStore = draftStore as? RecoveryEntryDraftStore ?: error("Draft store cannot commit guarded recovery")
-            recordRemovedReclamationCandidates(expected, replacement)
+            mediaReclamation.recordRemovedDraftMedia(expected, replacement)
             try {
                 val applied = scopeFence { recoveryStore.compareAndSetForRecovery(expected, replacement, canCommit) }
                 if (applied) {
@@ -218,7 +208,7 @@ class OfflineFirstEntryDraftRepository(
         initializationComplete.await()
         return withDraftMutation {
             if (draftsFlow.value[replacement.id] != expected) return@withDraftMutation false
-            expected?.let { recordRemovedReclamationCandidates(it, replacement) }
+            expected?.let { mediaReclamation.recordRemovedDraftMedia(it, replacement) }
             draftStore.saveDraft(replacement)
             draftsFlow.value = draftsFlow.value + (replacement.id to replacement)
             true
@@ -230,43 +220,17 @@ class OfflineFirstEntryDraftRepository(
         initializationComplete.await()
         return withDraftMutation {
             if (draftsFlow.value[expected.id] != expected) return@withDraftMutation false
-            recordAllReclamationCandidates(expected)
+            mediaReclamation.recordAllDraftMedia(expected)
             draftStore.deleteDraft(expected.id)
             draftsFlow.value = draftsFlow.value - expected.id
             true
         }
     }
 
-    private suspend fun reconcileStoredDraft(id: Uuid) =
-        withContext(NonCancellable) {
-            val stored = draftStore.getDraft(id)
-            draftsFlow.value = if (stored == null) draftsFlow.value - id else draftsFlow.value + (id to stored)
-        }
+    private suspend fun reconcileStoredDraft(id: Uuid) = reconcileDraftFromStore(draftStore, draftsFlow, id)
 
     init {
-        // Load existing drafts from storage on initialization
-        val initializationJob =
-            coroutineScope.launch {
-                try {
-                    mutationMutex.withLock {
-                        val storedDrafts = draftStore.getAllDrafts()
-                        draftsFlow.value = storedDrafts.associateBy { it.id }
-                    }
-                    initializationComplete.complete(Unit)
-                } catch (error: Throwable) {
-                    initializationComplete.completeExceptionally(error)
-                    throw error
-                }
-            }
-        initializationJob.invokeOnCompletion { error ->
-            if (error != null) {
-                initializationComplete.completeExceptionally(error)
-            } else if (!initializationComplete.isCompleted) {
-                initializationComplete.completeExceptionally(
-                    IllegalStateException("Draft repository initialization ended without a result"),
-                )
-            }
-        }
+        initializeDraftRepository(coroutineScope, mutationMutex, draftStore, draftsFlow, initializationComplete)
     }
 
     override fun getDrafts(): Flow<List<EntryDraft>> =
@@ -295,7 +259,7 @@ class OfflineFirstEntryDraftRepository(
                     updatedAt = Clock.System.now(),
                     selectedJournalIds = resolveSelection(draft.selectedJournalIds),
                 )
-            existing?.let { recordRemovedReclamationCandidates(it, saved) }
+            existing?.let { mediaReclamation.recordRemovedDraftMedia(it, saved) }
             draftStore.saveDraft(saved)
             draftsFlow.value = draftsFlow.value + (saved.id to saved)
             saved.id
@@ -348,7 +312,7 @@ class OfflineFirstEntryDraftRepository(
                 )
 
             // The store is authoritative: expose the draft only after its complete snapshot is durable.
-            existing?.let { recordRemovedReclamationCandidates(it, draft) }
+            existing?.let { mediaReclamation.recordRemovedDraftMedia(it, draft) }
             draftStore.saveDraft(draft)
             draftsFlow.value = draftsFlow.value + (uid to draft)
             uid
@@ -433,24 +397,14 @@ class OfflineFirstEntryDraftRepository(
 
     override suspend fun deleteDraft(uid: Uuid) =
         withDraftMutation {
-            if (mediaReclamation !== MediaReclamationJournal.None) {
-                findDraft(uid)?.let { recordAllReclamationCandidates(it) }
-            }
+            findDraft(uid)?.let { mediaReclamation.recordAllDraftMedia(it) }
             draftStore.deleteDraft(uid)
             draftsFlow.value = draftsFlow.value - uid
         }
 
     override suspend fun deleteAllDrafts() =
         withDraftMutation {
-            if (mediaReclamation !== MediaReclamationJournal.None) {
-                val knownDrafts =
-                    if (initializationComplete.isCompleted) {
-                        draftsFlow.value.values
-                    } else {
-                        (draftStore.getAllDrafts() + draftsFlow.value.values).distinctBy(EntryDraft::id)
-                    }
-                knownDrafts.forEach { recordAllReclamationCandidates(it) }
-            }
+            allKnownDrafts().forEach { mediaReclamation.recordAllDraftMedia(it) }
             draftStore.clearAllDrafts()
             draftsFlow.value = emptyMap()
         }
@@ -462,17 +416,9 @@ class OfflineFirstEntryDraftRepository(
         }
         return withDraftMutation {
             val now = Clock.System.now()
-            val knownDrafts =
-                if (initializationComplete.isCompleted) {
-                    draftsFlow.value.values
-                } else {
-                    (draftStore.getAllDrafts() + draftsFlow.value.values)
-                        .associateBy { it.id }
-                        .values
-                }
-            val expired = knownDrafts.filter { now - it.updatedAt > maxAge }
+            val expired = allKnownDrafts().filter { now - it.updatedAt > maxAge }
             expired.forEach { draft ->
-                recordAllReclamationCandidates(draft)
+                mediaReclamation.recordAllDraftMedia(draft)
                 draftStore.deleteDraft(draft.id)
             }
             if (expired.isNotEmpty()) {
@@ -482,28 +428,28 @@ class OfflineFirstEntryDraftRepository(
         }
     }
 
+    private suspend fun allKnownDrafts(): Collection<EntryDraft> =
+        if (initializationComplete.isCompleted) {
+            draftsFlow.value.values
+        } else {
+            (draftStore.getAllDrafts() + draftsFlow.value.values).associateBy(EntryDraft::id).values
+        }
+
     private suspend fun <T> withDraftMutation(
         admitContent: Boolean = true,
         block: suspend () -> T,
     ): T = draftStore.withEntryDraftMutation(mutationMutex, admitContent, block)
 
-    private suspend fun resolveSelection(ids: List<Uuid>): List<Uuid> =
-        if (ids.isEmpty()) {
-            emptyList()
-        } else {
-            ids.map { journalRepository?.resolveJournalId(it) ?: it }.distinct()
-        }
+    private suspend fun findDraft(uid: Uuid): EntryDraft? =
+        findStoredDraft(draftStore, draftsFlow.value, initializationComplete.isCompleted, uid)
+
+    private suspend fun requireDraft(uid: Uuid): EntryDraft =
+        findDraft(uid) ?: throw IllegalArgumentException("Draft with ID $uid not found")
+
+    private suspend fun resolveSelection(ids: List<Uuid>): List<Uuid> = resolveDraftJournalSelection(journalRepository, ids)
 
     private suspend fun resolveDraft(draft: EntryDraft): EntryDraft =
         draft.copy(selectedJournalIds = resolveSelection(draft.selectedJournalIds))
-
-    private suspend fun findDraft(uid: Uuid): EntryDraft? =
-        draftsFlow.value[uid]
-            ?: if (initializationComplete.isCompleted) null else draftStore.getDraft(uid)
-
-    private suspend fun requireDraft(uid: Uuid): EntryDraft =
-        findDraft(uid)
-            ?: throw IllegalArgumentException("Draft with ID $uid not found")
 
     private suspend fun persistUpdatedDraft(
         existingDraft: EntryDraft,
@@ -512,58 +458,17 @@ class OfflineFirstEntryDraftRepository(
         selectedJournalIds: List<Uuid>,
         visitContext: VisitMemoryContext? = existingDraft.visitContext,
         markId: String? = existingDraft.markId,
-    ): Uuid {
-        val updatedDraft =
-            existingDraft.mergeRecordingSnapshot(
-                existingDraft.copy(
-                    notes = notes,
-                    pendingMedia = pendingMedia,
-                    selectedJournalIds = resolveSelection(selectedJournalIds),
-                    updatedAt = Clock.System.now(),
-                    visitContext = visitContext,
-                    markId = markId,
-                ),
-            )
-        recordRemovedReclamationCandidates(existingDraft, updatedDraft)
-        draftStore.saveDraft(updatedDraft)
-        draftsFlow.value = draftsFlow.value + (existingDraft.id to updatedDraft)
-        return existingDraft.id
-    }
-
-    /** Journals media references dropped when [previous] is replaced by [replacement]. */
-    private suspend fun recordRemovedReclamationCandidates(
-        previous: EntryDraft,
-        replacement: EntryDraft,
-    ) {
-        if (mediaReclamation === MediaReclamationJournal.None) return
-        val retained = mediaReferencesOf(replacement)
-        recordReclamationCandidates(mediaReferencesOf(previous).filterNot { it in retained })
-    }
-
-    /** Journals every media reference owned by a deleted [draft]. */
-    private suspend fun recordAllReclamationCandidates(draft: EntryDraft) {
-        if (mediaReclamation === MediaReclamationJournal.None) return
-        recordReclamationCandidates(mediaReferencesOf(draft))
-    }
-
-    private suspend fun recordReclamationCandidates(references: Iterable<String>) {
-        references.forEach { reference ->
-            if (MediaReference.parse(reference) !is MediaReference.External) {
-                mediaReclamation.recordCandidate(reference)
-            }
-        }
-    }
-
-    private fun mediaReferencesOf(draft: EntryDraft): Set<String> =
-        buildSet {
-            draft.notes.mapNotNullTo(this, JournalNote::mediaRefOrNull)
-            draft.editBase
-                ?.original
-                ?.mediaRefOrNull()
-                ?.let(::add)
-            draft.pendingMedia.forEach { pending ->
-                pending.filePath?.let(::add)
-                pending.fallbackFilePath?.let(::add)
-            }
-        }
+    ): Uuid =
+        saveUpdatedDraft(
+            draftStore,
+            draftsFlow,
+            mediaReclamation,
+            journalRepository,
+            existingDraft,
+            notes,
+            pendingMedia,
+            selectedJournalIds,
+            visitContext,
+            markId,
+        )
 }

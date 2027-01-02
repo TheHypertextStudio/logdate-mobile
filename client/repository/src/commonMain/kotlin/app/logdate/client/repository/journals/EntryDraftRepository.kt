@@ -234,6 +234,34 @@ data class QuietSaveOutcome(
     val blockId: String? = null,
 )
 
+/**
+ * Media paths saved by Quiet Save that must survive deleting or discarding the draft.
+ *
+ * When [QuietSaveOutcome.blockId] is null (a draft written before the block ID was stored),
+ * every audio path in the draft is treated as protected.
+ */
+fun EntryDraft.quietSaveMediaPaths(): Set<String> {
+    val outcome = quietSave ?: return emptySet()
+    val protectedBlockId = outcome.blockId
+    return buildSet {
+        notes
+            .filterIsInstance<JournalNote.Audio>()
+            .filter { protectedBlockId == null || it.uid.toString() == protectedBlockId }
+            .forEach { add(it.mediaRef) }
+        pendingMedia
+            .filter {
+                if (protectedBlockId == null) {
+                    it.mediaType == PendingMediaType.AUDIO
+                } else {
+                    it.blockId.toString() == protectedBlockId
+                }
+            }.forEach { pending ->
+                pending.filePath?.let(::add)
+                pending.fallbackFilePath?.let(::add)
+            }
+    }
+}
+
 /** Type of pending media awaiting finalization or a durable destination claim. */
 @Serializable
 enum class PendingMediaType {
