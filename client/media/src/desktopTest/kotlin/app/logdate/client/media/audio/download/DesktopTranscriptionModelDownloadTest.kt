@@ -138,6 +138,26 @@ class DesktopTranscriptionModelDownloadTest {
         }
     }
 
+    @Test
+    fun dotSlashTarEntriesExtractRequiredFilesAtDestinationRoot() {
+        val archive =
+            createTarBz2(
+                folder = "./sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8",
+                names = refinementSpec.requiredFiles,
+                contentSize = 0,
+                includeDotRoot = true,
+            )
+        withServer(archive, streamingArchive()) { root, manager, _ ->
+            val statuses = runBlocking { manager.downloadRefinementModel().toList() }
+            assertEquals(ModelDownloadStatus.Completed, statuses.last())
+            assertTrue(manager.isRefinementModelReady())
+            val destination = root.resolve("${refinementSpec.slot}/${refinementSpec.id}")
+            for (name in refinementSpec.requiredFiles) {
+                assertTrue(destination.resolve(name).isFile, "Expected $name directly in $destination")
+            }
+        }
+    }
+
     private fun parakeetArchive(contentSize: Int = 0): ByteArray = createTarBz2("parakeet", refinementSpec.requiredFiles, contentSize)
 
     private fun streamingArchive(): ByteArray = createTarBz2("kroko", streamingSpec.requiredFiles, contentSize = 0)
@@ -146,9 +166,16 @@ class DesktopTranscriptionModelDownloadTest {
         folder: String,
         names: List<String>,
         contentSize: Int,
+        includeDotRoot: Boolean = false,
     ): ByteArray {
         val output = ByteArrayOutputStream()
         TarArchiveOutputStream(BZip2CompressorOutputStream(output)).use { tar ->
+            if (includeDotRoot) {
+                tar.putArchiveEntry(TarArchiveEntry("./"))
+                tar.closeArchiveEntry()
+                tar.putArchiveEntry(TarArchiveEntry("$folder/"))
+                tar.closeArchiveEntry()
+            }
             for (name in names) {
                 val contents = if (contentSize > 0) ByteArray(contentSize) { 1 } else "test model contents for $name".toByteArray()
                 val entry = TarArchiveEntry("$folder/$name").apply { size = contents.size.toLong() }

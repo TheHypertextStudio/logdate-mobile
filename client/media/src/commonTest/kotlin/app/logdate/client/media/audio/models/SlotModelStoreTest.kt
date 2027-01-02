@@ -1,12 +1,16 @@
 package app.logdate.client.media.audio.models
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.fakefilesystem.FakeFileSystem
 import okio.use
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SlotModelStoreTest {
@@ -121,6 +125,102 @@ class SlotModelStoreTest {
 
         assertFalse(fs.exists(root))
     }
+
+    @Test
+    fun guardNativeModelLoadClearsSentinelAndKeepsModelOnSuccess() =
+        runTest {
+            val fs = FakeFileSystem()
+            val root = "/models".toPath()
+            val store = SlotModelStore(root, fs)
+            val modelDir = store.modelDirectory("refinement", "parakeet")
+            writeText(fs, store.downloadMarkerPath("refinement"), "1")
+            writeText(fs, modelDir / "encoder.int8.onnx", "weights")
+
+            val result = store.guardNativeModelLoad("refinement", "parakeet") { "loaded" }
+
+            assertEquals("loaded", result)
+            assertFalse(fs.exists(modelDir / SlotModelStore.NATIVE_LOAD_SENTINEL))
+            assertTrue(fs.exists(modelDir / "encoder.int8.onnx"))
+            assertTrue(fs.exists(store.downloadMarkerPath("refinement")))
+        }
+
+    @Test
+    fun guardNativeModelLoadClearsSentinelAndKeepsModelOnCancellation() =
+        runTest {
+            val fs = FakeFileSystem()
+            val root = "/models".toPath()
+            val store = SlotModelStore(root, fs)
+            val modelDir = store.modelDirectory("refinement", "parakeet")
+            writeText(fs, store.downloadMarkerPath("refinement"), "1")
+            writeText(fs, modelDir / "encoder.int8.onnx", "weights")
+
+            assertFailsWith<CancellationException> {
+                store.guardNativeModelLoad("refinement", "parakeet") { throw CancellationException("stopped") }
+            }
+
+            assertFalse(fs.exists(modelDir / SlotModelStore.NATIVE_LOAD_SENTINEL))
+            assertTrue(fs.exists(modelDir / "encoder.int8.onnx"))
+            assertTrue(fs.exists(store.downloadMarkerPath("refinement")))
+        }
+
+    @Test
+    fun guardNativeModelLoadPreservesWeightsOnRuntimeError() =
+        runTest {
+            val fs = FakeFileSystem()
+            val root = "/models".toPath()
+            val store = SlotModelStore(root, fs)
+            val modelDir = store.modelDirectory("refinement", "parakeet")
+            writeText(fs, store.downloadMarkerPath("refinement"), "1")
+            writeText(fs, modelDir / "encoder.int8.onnx", "weights")
+
+            val result = store.guardNativeModelLoad<String>("refinement", "parakeet") { throw AssertionError("oom") }
+
+            assertNull(result)
+            assertFalse(fs.exists(modelDir / SlotModelStore.NATIVE_LOAD_SENTINEL))
+            assertTrue(fs.exists(modelDir / "encoder.int8.onnx"))
+            assertTrue(fs.exists(store.downloadMarkerPath("refinement")))
+        }
+
+    @Test
+    fun guardNativeModelLoadQuarantinesModelOnException() =
+        runTest {
+            val fs = FakeFileSystem()
+            val root = "/models".toPath()
+            val store = SlotModelStore(root, fs)
+            val modelDir = store.modelDirectory("refinement", "parakeet")
+            writeText(fs, store.downloadMarkerPath("refinement"), "1")
+            writeText(fs, modelDir / "encoder.int8.onnx", "corrupt")
+
+            val result = store.guardNativeModelLoad<String>("refinement", "parakeet") { error("invalid onnx") }
+
+            assertNull(result)
+            assertFalse(fs.exists(modelDir))
+            assertFalse(fs.exists(store.downloadMarkerPath("refinement")))
+        }
+
+    @Test
+    fun leftoverNativeLoadSentinelQuarantinesPoisonedModelWithoutInvokingLoad() =
+        runTest {
+            val fs = FakeFileSystem()
+            val root = "/models".toPath()
+            val store = SlotModelStore(root, fs)
+            val modelDir = store.modelDirectory("refinement", "parakeet")
+            writeText(fs, store.downloadMarkerPath("refinement"), "1")
+            writeText(fs, modelDir / "encoder.int8.onnx", "weights")
+            writeText(fs, modelDir / SlotModelStore.NATIVE_LOAD_SENTINEL, "loading\n")
+
+            var invoked = false
+            val result =
+                store.guardNativeModelLoad("refinement", "parakeet") {
+                    invoked = true
+                    "should not run"
+                }
+
+            assertFalse(invoked)
+            assertNull(result)
+            assertFalse(fs.exists(modelDir))
+            assertFalse(fs.exists(store.downloadMarkerPath("refinement")))
+        }
 
     private fun writeText(
         fs: FakeFileSystem,

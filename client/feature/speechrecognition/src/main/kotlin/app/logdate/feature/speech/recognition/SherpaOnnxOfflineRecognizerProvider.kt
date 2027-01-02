@@ -51,9 +51,11 @@ class SherpaOnnxOfflineRecognizerProvider(
             Napier.d("Offline model '${spec.id}' path: $modelPath")
 
             val created =
-                withContext(modelLoadDispatcher) {
-                    OfflineRecognizer(assetManager = null, config = config)
-                }
+                modelManager.guardRefinementModelLoad(spec) {
+                    withContext(modelLoadDispatcher) {
+                        OfflineRecognizer(assetManager = null, config = config)
+                    }
+                } ?: return@withLock false
             val published =
                 lifecycleLock.withLock {
                     if (lifecycleGeneration != generation) {
@@ -79,22 +81,23 @@ class SherpaOnnxOfflineRecognizerProvider(
         spec: SpeechModelSpec,
         modelDir: File,
     ): OfflineRecognizerConfig {
+        val provider = resolveOfflineExecutionProvider(modelDir)
         val modelConfig =
             when (val architecture = spec.architecture) {
                 SpeechModelArchitecture.NemoTransducer -> {
-                    buildNemoTransducerConfig(modelDir)
+                    buildNemoTransducerConfig(modelDir, provider)
                 }
 
                 SpeechModelArchitecture.Whisper -> {
-                    buildWhisperConfig(spec, modelDir)
+                    buildWhisperConfig(spec, modelDir, provider)
                 }
 
                 SpeechModelArchitecture.SenseVoice -> {
-                    buildSenseVoiceConfig(spec, modelDir)
+                    buildSenseVoiceConfig(spec, modelDir, provider)
                 }
 
                 SpeechModelArchitecture.Moonshine -> {
-                    buildMoonshineConfig(spec, modelDir)
+                    buildMoonshineConfig(spec, modelDir, provider)
                 }
 
                 else -> {
@@ -104,13 +107,16 @@ class SherpaOnnxOfflineRecognizerProvider(
                 }
             }
         return OfflineRecognizerConfig(
-            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
+            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = spec.featureDim),
             modelConfig = modelConfig,
             decodingMethod = "greedy_search",
         )
     }
 
-    private fun buildNemoTransducerConfig(modelDir: File): OfflineModelConfig {
+    private fun buildNemoTransducerConfig(
+        modelDir: File,
+        provider: String,
+    ): OfflineModelConfig {
         val files =
             modelManager.resolveTransducerFiles(modelDir)
                 ?: throw IllegalStateException("Transducer files missing at ${modelDir.absolutePath}")
@@ -124,13 +130,14 @@ class SherpaOnnxOfflineRecognizerProvider(
             tokens = files.tokens,
             modelType = "nemo_transducer",
             numThreads = 4,
-            provider = "cpu",
+            provider = provider,
         )
     }
 
     private fun buildWhisperConfig(
         spec: SpeechModelSpec,
         modelDir: File,
+        provider: String,
     ): OfflineModelConfig =
         OfflineModelConfig(
             whisper =
@@ -140,12 +147,13 @@ class SherpaOnnxOfflineRecognizerProvider(
                 ),
             tokens = requireTokens(modelDir, spec),
             numThreads = 4,
-            provider = "cpu",
+            provider = provider,
         )
 
     private fun buildSenseVoiceConfig(
         spec: SpeechModelSpec,
         modelDir: File,
+        provider: String,
     ): OfflineModelConfig =
         OfflineModelConfig(
             senseVoice =
@@ -155,12 +163,13 @@ class SherpaOnnxOfflineRecognizerProvider(
                 ),
             tokens = requireTokens(modelDir, spec),
             numThreads = 4,
-            provider = "cpu",
+            provider = provider,
         )
 
     private fun buildMoonshineConfig(
         spec: SpeechModelSpec,
         modelDir: File,
+        provider: String,
     ): OfflineModelConfig =
         OfflineModelConfig(
             moonshine =
@@ -172,7 +181,7 @@ class SherpaOnnxOfflineRecognizerProvider(
                 ),
             tokens = requireTokens(modelDir, spec),
             numThreads = 4,
-            provider = "cpu",
+            provider = provider,
         )
 
     suspend fun transcribe(samples: FloatArray): OfflineRecognizerResult? {
@@ -225,4 +234,18 @@ class SherpaOnnxOfflineRecognizerProvider(
     companion object {
         const val SAMPLE_RATE = 16000
     }
+}
+
+/**
+ * Uses the model directory's `ort.config` when present so ONNX Runtime keeps
+ * external weight sidecars memory-mapped instead of prepacking them onto the
+ * native heap.
+ */
+internal fun resolveOfflineExecutionProvider(modelDir: File): String {
+    val ortConfig = modelDir.resolve("ort.config")
+    if (!ortConfig.isFile && modelDir.listFiles()?.any { it.isFile && it.name.endsWith(".weights") } == true) {
+        runCatching { ortConfig.writeText("SessionConfig.session.disable_prepacking=1\n") }
+            .onFailure { Napier.w("Could not write ort.config for ${modelDir.absolutePath}", it) }
+    }
+    return if (ortConfig.isFile) "cpu:${ortConfig.absolutePath}" else "cpu"
 }

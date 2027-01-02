@@ -39,6 +39,7 @@ class AudioAvailabilityStartupTest {
             try {
                 for (path in listOf(
                     "sherpa-onnx-parakeet-tdt-0.6b-v3-int8/encoder.int8.onnx",
+                    "sherpa-onnx-parakeet-tdt-0.6b-v3-int8/encoder.int8.weights",
                     "sherpa-onnx-parakeet-tdt-0.6b-v3-int8/decoder.int8.onnx",
                     "sherpa-onnx-parakeet-tdt-0.6b-v3-int8/joiner.int8.onnx",
                     "sherpa-onnx-parakeet-tdt-0.6b-v3-int8/tokens.txt",

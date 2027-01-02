@@ -41,7 +41,14 @@
       "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
       "sha256": "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d",
       "minRamBytes": 6442450944,
-      "requiredFiles": ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"],
+      "featureDim": 128,
+      "requiredFiles": [
+        "encoder.int8.onnx",
+        "encoder.int8.weights",
+        "decoder.int8.onnx",
+        "joiner.int8.onnx",
+        "tokens.txt"
+      ],
       "excludePatterns": [],
       "languages": [
         "en-US",

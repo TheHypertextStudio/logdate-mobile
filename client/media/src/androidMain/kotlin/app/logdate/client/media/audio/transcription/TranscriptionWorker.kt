@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import java.io.File
 import kotlin.uuid.Uuid
 
 /**
@@ -59,6 +60,10 @@ class TranscriptionWorker(
                     }
 
                 Napier.d("Starting transcription for note $noteId, URI: $audioUri")
+                val crashGuard =
+                    TranscriptionCrashGuard(
+                        File(applicationContext.noBackupFilesDir, TranscriptionCrashGuard.DIRECTORY_NAME),
+                    )
                 val outcome =
                     runAndroidTranscriptionWork(
                         noteId,
@@ -67,6 +72,7 @@ class TranscriptionWorker(
                         transcriptionService,
                         mediaFiles,
                         runAttemptCount,
+                        crashGuard,
                     )
                 when (outcome) {
                     TranscriptionWorkOutcome.Success -> Result.success()
@@ -89,11 +95,45 @@ internal suspend fun runAndroidTranscriptionWork(
     service: TranscriptionService,
     mediaFiles: MediaFileResolver,
     attempt: Int = 0,
+    crashGuard: TranscriptionCrashGuard? = null,
 ): TranscriptionWorkOutcome {
     val runner =
         TranscriptionWorkRunner(
             update = repository::updateTranscription,
-            transcribe = { stored -> service.transcribeAudioFile(mediaFiles.filePath(stored) ?: stored, this) },
+            transcribe = { stored ->
+                if (crashGuard != null && !crashGuard.beforeNativeTranscribe(noteId, stored)) {
+                    return@TranscriptionWorkRunner TranscriptionResult.Error(TranscriptionFailure.AudioError)
+                }
+                val parentProgress = this
+                val progress =
+                    if (crashGuard == null) {
+                        parentProgress
+                    } else {
+                        object : FileTranscriptionProgress {
+                            override val resumeFrom: TimedTranscript?
+                                get() = parentProgress.resumeFrom
+
+                            private var lastReportedCount =
+                                parentProgress.resumeFrom
+                                    ?.utterances
+                                    .orEmpty()
+                                    .size
+
+                            override suspend fun report(transcript: TimedTranscript) {
+                                if (transcript.utterances.size > lastReportedCount) {
+                                    lastReportedCount = transcript.utterances.size
+                                    crashGuard.recordProgress(noteId, stored)
+                                }
+                                parentProgress.report(transcript)
+                            }
+                        }
+                    }
+                try {
+                    service.transcribeAudioFile(mediaFiles.filePath(stored) ?: stored, progress)
+                } finally {
+                    crashGuard?.afterNativeTranscribeReturned(noteId)
+                }
+            },
             repository = repository,
             retryAllowed = attempt + 1 < TRANSCRIPTION_MAX_ATTEMPTS,
         )

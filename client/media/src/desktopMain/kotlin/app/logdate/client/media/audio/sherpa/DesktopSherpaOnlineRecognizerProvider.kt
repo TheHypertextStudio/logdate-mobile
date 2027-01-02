@@ -83,6 +83,7 @@ internal class DesktopSherpaOnlineRecognizerProvider(
                         ).setTokens(tokens)
                         .setNumThreads(2)
                         .setProvider("cpu")
+                        .setDebug(false)
                         .build()
                 }
 
