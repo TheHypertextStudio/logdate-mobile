@@ -43,7 +43,7 @@ jobs:
             screens: search,places,rewind,timelineAtNight
           - name: phone-system
             device: flagshipPhoneApi37
-            screens: homeScreenWidget,reminder
+            screens: homeScreenWidget,reminder,placesFromLink
           - name: tablet
             device: largeScreenTabletApi37
             screens: timeline,day,library,journals
