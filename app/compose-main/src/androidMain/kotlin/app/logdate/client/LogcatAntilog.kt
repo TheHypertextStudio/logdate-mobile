@@ -14,8 +14,7 @@ import io.github.aakira.napier.LogLevel
  * under minification.
  *
  * Warnings and errors are kept in release builds because a release install that fails is
- * otherwise undiagnosable on-device: Crashlytics receives the breadcrumb, but nothing reaches
- * `adb logcat`. Lower levels stay debug-only so release logging stays quiet.
+ * otherwise undiagnosable on-device. Lower levels stay debug-only so release logging stays quiet.
  *
  * Messages are redacted to fixed codes because they can carry journal content. On a debuggable build, a developer
  * can see the original message and stack trace on a test device by opting in with

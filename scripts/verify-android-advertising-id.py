@@ -36,25 +36,19 @@ def verify_manifest(path, require_firebase=False):
         )
     for name in (
         "firebase_analytics_collection_enabled",
-        "firebase_crashlytics_collection_enabled",
         "firebase_data_collection_default_enabled",
     ):
         if metadata.get(name) == "false":
-            raise ValueError(
-                f"Analytics or Crashlytics collection was disabled by {name}"
-            )
+            raise ValueError(f"Analytics collection was disabled by {name}")
     if metadata.get("firebase_analytics_collection_deactivated") == "true":
         raise ValueError("Analytics collection must not be deactivated")
     if require_firebase:
         names = {
             node.get(ANDROID + "name", "") for node in application.iter("meta-data")
         }
-        for suffix in (
-            "analytics.connector.internal.AnalyticsConnectorRegistrar",
-            "crashlytics.CrashlyticsRegistrar",
-        ):
-            if not any(name.endswith(suffix) for name in names):
-                raise ValueError(f"Firebase component is missing: {suffix}")
+        suffix = "analytics.connector.internal.AnalyticsConnectorRegistrar"
+        if not any(name.endswith(suffix) for name in names):
+            raise ValueError(f"Firebase component is missing: {suffix}")
 
 
 def verify_bundle(path):

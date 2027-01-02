@@ -763,9 +763,8 @@ journal content, file name, URL, account identity or exception message.
 The same rule applies to logs, because a log line is the easiest place for an entry's text or an
 account's address to leak. The local log sink (`PrivateLocalAntilog`) passes on a diagnostic event
 that validates, or else one of three fixed codes (`APP_ERROR`, `APP_WARNING`, `APP_NOTICE`), and
-never the message it was given. The crash-reporting sink (`PrivateCrashAntilog`) passes on only
-`APP_ERROR` or `APP_WARNING` as a breadcrumb, never a log message or an exception object, and crash
-reporting is given no account identifier. The HTTP client installs no request logger
+never the message it was given. The apps contain no crash-reporting SDK, because one would send the
+messages of exceptions, which can quote an entry. The HTTP client installs no request logger
 (`configureClientDefaults` in
 [`Client.kt`](../../client/networking/src/commonMain/kotlin/app/logdate/client/networking/Client.kt)),
 so request and response bodies, addresses, headers and query values are never logged.
@@ -922,5 +921,5 @@ Four further properties hold that the six above do not state:
    Media uses upload receipts, and records are settled on download when the server's copy already
    matches.
 10. **Diagnostics carry no content and cannot affect sync.** Events and logs are fixed codes and
-    counters, HTTP requests and responses are not logged, crash reports carry no account
-    identifier, and diagnostic storage is separate from the queues.
+    counters, HTTP requests and responses are not logged, the apps send no crash reports of their
+    own, and diagnostic storage is separate from the queues.

@@ -10,7 +10,6 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.gradlePlayPublisher)
     alias(libs.plugins.googleServices)
-    alias(libs.plugins.crashlytics)
     alias(libs.plugins.screenshot)
     alias(libs.plugins.androidx.baselineprofile)
     id("app.logdate.android-release")
@@ -168,11 +167,6 @@ extensions.configure<ApplicationExtension> {
                 "proguard-rules.pro",
             )
             isDebuggable = false
-            // Debug-signed release builds (CI's R8 check) never ship, so their
-            // mapping files must not reach Crashlytics.
-            configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
-                mappingFileUploadEnabled = !release.allowDebugReleaseSigning
-            }
         }
         // The baseline profile plugin records on nonMinifiedRelease and measures on benchmarkRelease. It sets
         // shrinking and profiling on both; declaring them here lets journeys start past onboarding, as debug
@@ -182,9 +176,6 @@ extensions.configure<ApplicationExtension> {
                 initWith(getByName("release"))
                 matchingFallbacks += listOf("release")
                 manifestPlaceholders["acceptsTestFixtures"] = "true"
-                configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
-                    mappingFileUploadEnabled = false
-                }
             }
         }
         create("dogfood") {
@@ -305,7 +296,6 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)
     baselineProfile(project(":benchmark:phone-macro"))
     implementation(libs.androidx.work.runtime)

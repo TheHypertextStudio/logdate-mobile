@@ -2,7 +2,6 @@ package app.logdate.client.launch
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
-import app.logdate.client.CrashlyticsAntilog
 import app.logdate.client.LogcatAntilog
 import app.logdate.client.data.notes.NativeMediaQuarantine
 import app.logdate.client.database.LogDateDatabase
@@ -35,7 +34,6 @@ internal val processDependenciesStarted: StateFlow<Boolean> = mutableProcessDepe
 internal fun Application.initializeLoggingAndKoin() {
     if (GlobalContext.getOrNull() == null) {
         Napier.base(LogcatAntilog(isDebuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0))
-        Napier.base(CrashlyticsAntilog())
         initializeKoin()
     }
     mutableProcessDependenciesStarted.value = true

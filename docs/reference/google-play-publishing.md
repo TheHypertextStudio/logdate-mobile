@@ -392,12 +392,12 @@ watch changes so a broken watch release cannot reach `main`.
 
 ## Local Verification
 
-Advertising-ID collection is disabled on phone and watch while ordinary Firebase Analytics and
-Crashlytics remain enabled. `verifyAdvertisingIdReleaseBundle` checks the merged release manifest
-and every packaged module manifest before either app can publish. It rejects advertising-ID
-permissions, a missing collection opt-out, or disabled Firebase collection; the phone also requires
-both Firebase component registrations. This keeps the existing no-advertising-ID Play declaration
-consistent with dependency updates.
+Advertising-ID collection is disabled on phone and watch while ordinary Firebase Analytics remains
+enabled. `verifyAdvertisingIdReleaseBundle` checks the merged release manifest and every packaged
+module manifest before either app can publish. It rejects advertising-ID permissions, a missing
+collection opt-out, or disabled Firebase collection; the phone also requires the Firebase Analytics
+component registration. This keeps the existing no-advertising-ID Play declaration consistent with
+dependency updates.
 
 To verify the Android release bundle still builds locally without
 publishing:

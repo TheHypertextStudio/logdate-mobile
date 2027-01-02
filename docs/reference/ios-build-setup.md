@@ -99,7 +99,7 @@ installation containing real journal data.
 
 ## Firebase Setup
 
-Firebase Crashlytics and Analytics ship with **Release builds only**. Debug
+Firebase Analytics ships with **Release builds only**. Debug
 builds run without Firebase so dev devices stay decoupled from the production
 project.
 

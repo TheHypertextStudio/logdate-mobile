@@ -42,6 +42,6 @@
 }
 
 # --- Diagnostics ---------------------------------------------------------------------------------
-# Keep line numbers so Crashlytics stack traces stay actionable, and hide the original file name.
+# Keep line numbers so the crashes Google Play reports stay readable, and hide the original file name.
 -keepattributes SourceFile, LineNumberTable
 -renamesourcefileattribute SourceFile

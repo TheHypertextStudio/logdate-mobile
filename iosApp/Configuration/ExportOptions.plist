@@ -36,8 +36,7 @@
     <false/>
 
     <!-- Symbols are required for App Store Connect crash symbolication.
-         Without them, Crashlytics still works but App Store Connect's
-         built-in crash analytics is symbol-less. -->
+         Without them, the crash logs Apple collects name no functions. -->
     <key>uploadSymbols</key>
     <true/>
 
