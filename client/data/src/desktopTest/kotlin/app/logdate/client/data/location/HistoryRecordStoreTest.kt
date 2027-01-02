@@ -375,6 +375,28 @@ class HistoryRecordStoreTest {
             }
         }
 
+    @Test
+    fun recordsReadsAcrossMultipleKeysetPagesIncludingTombstones() =
+        runTest {
+            withStore { _, store ->
+                val expectedIds = (1..1_005).map { "observation:${it.toString().padStart(4, '0')}" }
+                store.putBatch(
+                    owner,
+                    origin,
+                    expectedIds.mapIndexed { index, id ->
+                        HistoryRecord(id, "observation", if (index == 500) null else "p-$index", "phone", deleted = index == 500)
+                    },
+                )
+                store.put("someone-else", origin, HistoryRecord("observation:9999", "observation", "other", "phone"))
+                store.put(owner, "https://other.example", HistoryRecord("observation:9998", "observation", "other", "phone"))
+
+                val all = store.records(owner, origin)
+
+                assertEquals(expectedIds, all.map { it.id })
+                assertTrue(all[500].deleted)
+            }
+        }
+
     private fun record(
         version: Long,
         server: Long,
